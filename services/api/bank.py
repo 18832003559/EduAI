@@ -1,0 +1,483 @@
+from io import BytesIO
+import json, re, hashlib, base64
+from fastapi import UploadFile
+from PIL import Image, ImageOps
+from pypdf import PdfReader
+from sqlalchemy import func, or_
+from validation.zujuan import question
+from .auth import *
+
+router = APIRouter()
+TYPES = {
+    "single_choice": "单选题",
+    "multiple_choice": "多选题",
+    "blank": "填空题",
+    "experiment": "实验题",
+    "solution": "应用题",
+}
+LEVELS = {"basic": "简单", "medium": "中等", "hard": "困难"}
+ORDER = list(TYPES.values())
+
+
+def asset(db, u, id, sid=None):
+    f = one(db, files, files.c.org == u["org"], files.c.id == int(id))
+    if not f:
+        fail()
+    if f["student"]:
+        scope(db, u, f["student"])
+        if sid != f["student"]:
+            fail()
+    elif f["owner"] != u["id"] and not f["public"]:
+        fail()
+    return f, DATA / f["sha"]
+
+
+def raw(file):
+    data = file.file.read(16 * 1024 * 1024 + 1)
+    if not data or len(data) > 16 * 1024 * 1024:
+        fail("文件为空或超过 16 MB", 422)
+    return data
+
+
+@router.post("/files")
+def upload(file: UploadFile, student: int | None = None, ctx=Ctx):
+    db, u = ctx
+    if student:
+        scope(db, u, student)
+    data = raw(file)
+    text = []
+    try:
+        if data.startswith(b"%PDF-"):
+            reader = PdfReader(BytesIO(data))
+            if len(reader.pages) > 60:
+                fail("最多支持 60 页", 422)
+            text = [(page.extract_text() or "")[:20000] for page in reader.pages]
+            mime = "application/pdf"
+        else:
+            img = Image.open(BytesIO(data))
+            if img.width * img.height > 20000000:
+                fail("图片过大", 422)
+            img = ImageOps.exif_transpose(img).convert("RGB")
+            out = BytesIO()
+            img.save(out, "JPEG", quality=92)
+            data = out.getvalue()
+            mime = "image/jpeg"
+    except HTTPException:
+        raise
+    except Exception:
+        fail("仅接受有效图片或 PDF", 422)
+    sha = hashlib.sha256(data).hexdigest()
+    (DATA / sha).write_bytes(data)
+    fid = add(
+        db,
+        files,
+        org=u["org"],
+        owner=u["id"],
+        student=student,
+        mime=mime,
+        sha=sha,
+        name=file.filename,
+    )
+    return {
+        "id": str(fid),
+        "mime": mime,
+        "pages": text,
+        "pending": not any(x.strip() for x in text),
+    }
+
+
+@router.get("/files/{fid}/download")
+def download(fid: int, student: int | None = None, ctx=Ctx):
+    f, p = asset(*ctx, fid, student)
+    return Response(
+        p.read_bytes(),
+        media_type=f["mime"],
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+def clean_question(db, u, b, public_scope=False):
+    v = fields(b, "stem", "kind", "level", "grade", "book", "chapter")
+    if v["kind"] not in ORDER or v["level"] not in LEVELS.values():
+        fail("请确认难度和题型", 422)
+    d = {
+        k: b.get(k, "")
+        for k in [
+            "options",
+            "answer",
+            "analysis",
+            "knowledge",
+            "method",
+            "rubric",
+            "file",
+            "points",
+            "verified",
+        ]
+    }
+    slots = set(re.findall(r"【题图([0-9]+)】", v["stem"] + str(d["options"])))
+    d["imageUrls"] = b.get("imageUrls", [])
+    d["images"] = {}
+    for slot in slots:
+        fid = (b.get("images") or {}).get(slot)
+        if not fid:
+            if b.get("verified"):
+                fail("题图 " + slot + " 尚未补齐", 422)
+            continue
+        f, _ = asset(db, u, fid)
+        if f["mime"] != "image/jpeg":
+            fail("题图须为图片", 422)
+        if public_scope and not f["public"]:
+            change(db, files, f["id"], public=True)
+        d["images"][slot] = str(f["id"])
+    if d["file"]:
+        f, _ = asset(db, u, d["file"])
+        if public_scope and not f["public"]:
+            if f["owner"] != u["id"]:
+                fail()
+            change(db, files, f["id"], public=True)
+    if v["kind"] in ORDER[:2] and not d["options"]:
+        fail("请补齐选项", 422)
+    if (
+        b.get("verified")
+        and "【题图】" in v["stem"] + str(d["options"])
+        and not d["file"]
+    ):
+        fail("请补齐题图或替换占位符", 422)
+    d["verified"] = bool(d["answer"] and d["verified"] is True)
+    return dict(
+        **v, subject="physics", data=d, state="published" if d["verified"] else "draft"
+    )
+
+
+def saveq(db, u, v, q=None, batch=None, external=None, expected=None):
+    if q:
+        qid = q["id"]
+        change(db, questions, qid, expected, **v)
+    else:
+        qid = add(
+            db,
+            questions,
+            org=u["org"],
+            owner=u["id"],
+            public=bool(batch),
+            external=external,
+            **v,
+        )
+    add(db, history, org=u["org"], question=qid, batch=batch, data=v)
+    return str(qid)
+
+
+def getq(db, u, qid, ready=False):
+    q = one(
+        db,
+        questions,
+        visible(u),
+        questions.c.id == int(qid),
+        questions.c.state != "deleted",
+    )
+    if not q or (q["public"] and q["state"] != "published" and u["role"] != "admin"):
+        fail()
+    if ready and q["state"] != "published":
+        fail("题目尚未核验", 422)
+    return q
+
+
+@router.get("/questions")
+def search(request: Request, ctx=Ctx):
+    db, u = ctx
+    params = request.query_params
+    conditions = [visible(u), questions.c.state != "deleted"]
+    if u["role"] != "admin":
+        conditions.append(
+            or_(questions.c.public == False, questions.c.state == "published")
+        )
+    for k in ["grade", "level", "kind", "book", "chapter", "state"]:
+        if params.get(k):
+            conditions.append(questions.c[k] == params[k])
+    if params.get("scope"):
+        conditions.append(questions.c.public == (params["scope"] == "公共"))
+    if params.get("knowledge"):
+        conditions.append(
+            questions.c.data["knowledge"]
+            .as_string()
+            .contains(params["knowledge"], autoescape=True)
+        )
+    if params.get("q"):
+        conditions.append(questions.c.stem.contains(params["q"], autoescape=True))
+    query = select(questions).where(*conditions)
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    page = max(1, int(params.get("page", 1)))
+    return dict(
+        total=total,
+        items=[
+            public(r)
+            for r in db.execute(
+                query.order_by(questions.c.id.desc()).limit(20).offset(20 * (page - 1))
+            ).mappings()
+        ],
+    )
+
+
+@router.post("/questions")
+def save(b: dict, ctx=Ctx):
+    db, u = ctx
+    if (
+        b.get("public")
+        or str(b.get("visibility", "")).upper() == "PUBLIC"
+        or str(b.get("scope", "")).upper() == "PUBLIC"
+    ):
+        fail("禁止指定公共范围", 403)
+    q = getq(db, u, b["id"]) if b.get("id") else None
+    if q and q["public"]:
+        admin(u)
+    v = clean_question(db, u, b, bool(q and q["public"]))
+    if (
+        q
+        and q["public"]
+        and q["data"].get("needsImage")
+        and not v["data"]["file"]
+        and "【题图】" in v["stem"]
+    ):
+        fail("请上传缺失题图", 422)
+    if q and q["data"].get("mistake"):
+        v["data"]["mistake"] = q["data"]["mistake"]
+    if q and q["public"]:
+        v["data"]["source"] = q["data"].get("source")
+    return {"id": saveq(db, u, v, q, expected=b["version"] if q else None)}
+
+
+@router.post("/questions/{qid}/copy")
+def copy(qid: int, request: Request, ctx=Ctx):
+    db, u = ctx
+    q = getq(db, u, qid, True)
+    v = {
+        k: q[k]
+        for k in [
+            "subject",
+            "stem",
+            "kind",
+            "level",
+            "grade",
+            "book",
+            "chapter",
+            "state",
+            "data",
+        ]
+    }
+    return once(db, u, request, {}, lambda: {"id": saveq(db, u, v)})
+
+
+@router.delete("/questions/{qid}")
+def delete(qid: int, ctx=Ctx):
+    db, u = ctx
+    q = getq(db, u, qid)
+    if q["public"]:
+        admin(u)
+    change(db, questions, qid, state="deleted")
+    return {}
+
+
+def preview(row):
+    q = question(row)
+
+    urls = []
+
+    def slot(n):
+        url = n.get("src", "")
+        if url not in urls:
+            urls.append(url)
+        return f"【题图{urls.index(url)+1}】"
+
+    def render(nodes):
+        return "".join(
+            {
+                "text": n.get("value") or "",
+                "blank": "____",
+                "image": slot(n) if n["kind"] == "image" else "",
+                "break": "\n",
+            }.get(n["kind"], render(n.get("children", [])))
+            for n in nodes
+        )
+
+    return dict(
+        stem=render(q["stem"]),
+        kind=TYPES.get(q["kind"]),
+        level=LEVELS.get(q["level"]),
+        options="\n".join(
+            label + ". " + render(content) for label, content in q["options"].items()
+        ),
+        answer=q["answer"]["text"],
+        analysis=q["analysis"]["text"],
+        external=q["id"],
+        knowledge=json.dumps(q["knowledge"], ensure_ascii=False),
+        issues=q["issues"],
+        imageUrls=urls,
+        needsImage=bool(urls),
+        verified=False,
+    )
+
+
+@router.post("/admin/imports")
+def parse(file: UploadFile, ctx=Ctx):
+    db, u = ctx
+    admin(u)
+    data = json.loads(raw(file).decode("utf-8-sig"))
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("questions"), list)
+        or not 1 <= len(data["questions"]) <= 2000
+    ):
+        fail("需要 1–2000 条 questions", 422)
+    result = []
+    for i, row in enumerate(data["questions"]):
+        try:
+            v = preview(row)
+            old = one(
+                db,
+                questions,
+                questions.c.org == u["org"],
+                questions.c.external == v["external"],
+            )
+            state = (
+                "新增"
+                if not old
+                else "重复" if old["data"].get("source") == row else "变化"
+            )
+            result.append(
+                dict(
+                    **v,
+                    index=i,
+                    state=state,
+                    previous=public(old) if old and state == "变化" else None,
+                )
+            )
+        except (AttributeError, TypeError, KeyError, ValueError):
+            result.append(dict(index=i, state="异常"))
+    bid = add(db, imports, org=u["org"], owner=u["id"], state="preview", data=data)
+    return dict(id=str(bid), items=result, meta=data.get("meta", {}))
+
+
+@router.post("/admin/imports/{bid}/{action}")
+def commit(bid: int, action: str, b: dict, ctx=Ctx):
+    db, u = ctx
+    admin(u)
+    batch = one(
+        db,
+        imports,
+        imports.c.org == u["org"],
+        imports.c.owner == u["id"],
+        imports.c.id == bid,
+        lock=True,
+    )
+    if not batch:
+        fail()
+    if action == "undo" and batch["state"] == "committed":
+        for h in rows(db, history, history.c.batch == bid):
+            versions = rows(db, history, history.c.question == h["question"])
+            if versions[0]["id"] != h["id"]:
+                fail("已有后续版本，请人工核对", 409)
+            change(
+                db,
+                questions,
+                h["question"],
+                **(
+                    versions[1]["data"]
+                    if len(versions) > 1
+                    else {"state": "deleted", "external": None}
+                ),
+            )
+        change(db, imports, bid, state="undone")
+        return {}
+    if action != "commit" or batch["state"] != "preview":
+        fail("批次状态已变化", 409)
+    catalog_fields = fields(b, "book", "grade", "chapter")
+    count = 0
+    errors = []
+    for index in set(b["indices"]):
+        if not 0 <= index < len(batch["data"]["questions"]):
+            fail("行号无效", 422)
+        row = batch["data"]["questions"][index]
+        try:
+            v = preview(row)
+        except (AttributeError, TypeError, KeyError, ValueError):
+            errors.append(index + 1)
+            continue
+        if not v["external"]:
+            errors.append(index + 1)
+            continue
+        old = one(
+            db,
+            questions,
+            questions.c.org == u["org"],
+            questions.c.external == v["external"],
+            lock=True,
+        )
+        if old and old["data"].get("source") == row:
+            continue
+        if old and not b.get("overwrite"):
+            errors.append(index + 1)
+            continue
+        attrs = {k: v.pop(k) or "" for k in ["kind", "level", "stem"]}
+        saveq(
+            db,
+            u,
+            dict(
+                **attrs,
+                **catalog_fields,
+                data=dict(**v, source=row),
+                subject="physics",
+                state="draft",
+            ),
+            old,
+            bid,
+            v["external"],
+        )
+        count += 1
+    change(db, imports, bid, state="committed")
+    log(db, u, "import", bid)
+    return dict(count=count, errors=errors)
+
+
+@router.post("/admin/questions/{qid}/images")
+def fetch_images(qid: int, ctx=Ctx):
+    from urllib.parse import urlsplit
+    import httpx
+
+    db, u = ctx
+    admin(u)
+    q = getq(db, u, qid)
+    if not q["public"]:
+        fail()
+    urls = preview(q["data"]["source"])["imageUrls"]
+    if len(urls) > 40:
+        fail("请分批手工上传题图", 422)
+    result = {}
+    with httpx.Client(timeout=5, trust_env=False, follow_redirects=False) as client:
+        for i, url in enumerate(urls, 1):
+            try:
+                parsed = urlsplit(url)
+                if (
+                    parsed.scheme != "https"
+                    or parsed.netloc != "staticzujuan.xkw.com"
+                    or not parsed.path.startswith("/quesimg/")
+                ):
+                    continue
+                with client.stream("GET", url) as response:
+                    if response.status_code != 200:
+                        continue
+                    stream = BytesIO()
+                    for chunk in response.iter_bytes(65536):
+                        stream.write(chunk)
+                        if stream.tell() > 4 * 1024 * 1024:
+                            break
+                    if stream.tell() > 4 * 1024 * 1024 or stream.getvalue().startswith(
+                        b"%PDF-"
+                    ):
+                        continue
+                    stream.seek(0)
+                    result[str(i)] = upload(
+                        UploadFile(stream, filename=f"figure-{i}.jpg"), None, ctx
+                    )["id"]
+            except (HTTPException, httpx.HTTPError, ValueError):
+                continue
+    return result

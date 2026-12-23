@@ -1,0 +1,507 @@
+import os, tempfile, unittest, secrets
+from pathlib import Path
+from unittest.mock import patch
+from io import BytesIO
+from docx import Document
+from fastapi.testclient import TestClient
+
+folder = tempfile.TemporaryDirectory()
+os.environ["EDUAI_DATA"] = folder.name
+os.environ["DATABASE_URL"] = "sqlite:///" + str(Path(folder.name) / "test.db")
+from services.api.main import app
+from services.api.init import bootstrap
+from services.worker.run import run_once
+from packages.ai_core import gateway
+
+
+def call(c, path, b=None, status=200, key=None):
+    r = c.request(
+        "GET" if b is None else "POST",
+        "/api/v1" + path,
+        json=b,
+        headers={"Idempotency-Key": key or secrets.token_hex(8)},
+    )
+    assert r.status_code == status, (path, r.status_code, r.text[:200])
+    return r.json()
+
+
+from services.api.db import engine
+
+
+def tearDownModule():
+    engine.dispose()
+    folder.cleanup()
+
+
+class Flow(unittest.TestCase):
+    def setUp(self):
+        engine.dispose()
+        dbfile=Path(folder.name)/"test.db"
+        if dbfile.exists():
+            dbfile.rename(dbfile.with_name(secrets.token_hex(8)+".db"))
+        self.pw = secrets.token_hex(12)
+        bootstrap("admin", self.pw)
+        self.admin = self.login("admin")
+        self.users = []
+        for login in ["a", "b"]:
+            user = dict(
+                login=login,
+                name=login,
+                role="teacher",
+                status="active",
+                password=self.pw,
+            )
+            user.update(call(self.admin, "/admin/users", user))
+            self.users.append(user)
+        self.a, self.b = self.login("a"), self.login("b")
+        self.sid = self.student(self.a, "1")
+
+    def login(self, name):
+        c = TestClient(app, headers={"x-eduai": "1"})
+        call(c, "/auth/login", dict(login=name, password=self.pw))
+        return c
+
+    def student(self, c, n):
+        return call(
+            c,
+            "/students",
+            dict(
+                name="同名",
+                grade="八年级",
+                stage="初中",
+                book="八上",
+                status="在读",
+                number=n,
+            ),
+        )["id"]
+
+    def question(self, i=1, kind="应用题"):
+        return dict(
+            grade="八年级",
+            book="八上",
+            chapter="机械运动",
+            level="中等",
+            kind=kind,
+            options="A.甲 B.乙",
+            stem=f"{kind}速度题{i}",
+            answer="教师专属答案",
+            analysis="解题过程",
+            verified=True,
+            points=5,
+        )
+
+    def paper(self, items=None):
+        if items is None:
+            items = [
+                dict(id=call(self.a, "/questions", self.question(i))["id"], points=5)
+                for i in range(2)
+            ]
+        draft = call(self.a, "/drafts", dict(items=items, student=self.sid))
+        path = f'/drafts/{draft["id"]}/finalize'
+        body = dict(studentSubjectId=self.sid, expectedVersion=draft["version"])
+        a = call(self.a, path, body, key=path)
+        self.assertEqual(a, call(self.a, path, body, key=path))
+        return a["assignmentId"]
+
+    def grade(self, pid, scores, version=1, action="confirm", day="2026-01-01"):
+        body = dict(
+            version=version,
+            date=day,
+            reason="更正",
+            answers=[
+                dict(
+                    score=s,
+                    confirmed=True,
+                    focusSelected=True,
+                    retestErrorReason="单位",
+                )
+                for s in scores
+            ],
+        )
+        path = f"/attempts/{pid}/{action}"
+        self.assertEqual(
+            call(self.a, path, body, key=path), call(self.a, path, body, key=path)
+        )
+        return body
+
+    def test_inline_figures(self):
+        from PIL import Image
+
+        image = BytesIO()
+        Image.new("RGB", (200, 40)).save(image, "PNG")
+        fid = self.a.post(
+            "/api/v1/files", files={"file": ("diagram.png", image.getvalue())}
+        ).json()["id"]
+        question = dict(self.question(), stem="甲【题图1】乙【题图1】丙")
+        call(self.a, "/questions", question, 422)
+        q = call(self.a, "/questions", dict(question, images={"1": fid}))
+        pid = self.paper([dict(id=q["id"], points=4)])
+        response = self.a.get("/api/v1/paper-versions/" + pid + "/exports")
+        self.assertEqual(len(Document(BytesIO(response.content)).inline_shapes), 2)
+        call(self.b, "/files/" + fid + "/download", status=404)
+
+    def test_scope(self):
+        self.student(self.b, "2")
+        call(self.b, "/students/" + self.sid, status=404)
+        call(self.b, "/jobs", dict(student=self.sid, feature="助教"), 404)
+        call(self.a, "/admin/users", status=403)
+        call(self.a, "/questions", dict(self.question(), public=True), 403)
+        pid = self.paper()
+        call(self.b, f"/paper-versions/{pid}/exports", status=404)
+        self.assertEqual(call(self.b, "/questions")["total"], 0)
+        self.assertEqual(call(self.admin, "/questions")["total"], 0)
+
+    def test_transfer_excludes_private_questions(self):
+        pid = self.paper()
+        self.grade(pid, [0, 5])
+        call(
+            self.admin,
+            "/admin/users",
+            dict(self.users[0], password="", transfer=self.users[1]["id"], version=1),
+        )
+        profile = call(self.b, "/students/" + self.sid)
+        for key in ["exams", "mistakes", "focus"]:
+            self.assertEqual(profile[key], [])
+        call(self.b, f"/paper-versions/{pid}/exports", status=404)
+        call(
+            self.b,
+            "/jobs",
+            dict(feature="阅卷", student=self.sid, paper=pid, prompt="test"),
+            404,
+        )
+        call(self.a, "/students/" + self.sid, status=404)
+
+    def test_single_admin(self):
+        with self.assertRaises(ValueError):
+            bootstrap("second", self.pw)
+        teacher = dict(self.users[0],version=1,role="admin")
+        call(self.admin,"/admin/users",teacher,409)
+        teacher.pop("id")
+        call(self.admin,"/admin/users",dict(teacher,login="other"),409)
+        me=call(self.admin,"/me")
+        for change in [dict(status="disabled"),dict(role="teacher")]:
+            call(self.admin,"/admin/users",dict(me,**change),409)
+        self.assertEqual(sum(x["role"]=="admin" for x in call(self.admin,"/admin/users")),1)
+
+    def test_accounts(self):
+        user = self.users[0]
+        call(
+            self.admin,
+            "/admin/users",
+            dict(user, status="disabled", transfer=self.users[1]["id"], version=1),
+        )
+        call(self.a, "/me", status=401)
+        call(self.b, "/students/" + self.sid)
+        call(
+            self.admin,
+            "/admin/users",
+            dict(call(self.admin, "/me"), status="deleted"),
+            409,
+        )
+
+    def test_grade(self):
+        pid = self.paper()
+        for role in ["true", "false"]:
+            res = self.a.get(f"/api/v1/paper-versions/{pid}/exports?teacher=" + role)
+            text = "".join(p.text for p in Document(BytesIO(res.content)).paragraphs)
+            self.assertEqual("教师专属答案" in text, role == "true")
+            self.assertIn("同名", text)
+        self.grade(pid, [1, 5])
+        profile = call(self.a, "/students/" + self.sid)
+        self.assertEqual(len(profile["mistakes"]), 1)
+        self.assertEqual(len(profile["focus"]), 2)
+        body = self.grade(pid, [5, 5], 2, "correct")
+        call(self.a, f"/attempts/{pid}/correct", body, 409)
+        self.assertEqual(len(call(self.a, "/students/" + self.sid)["mistakes"]), 0)
+
+    def test_retest(self):
+        self.grade(self.paper(), [0, 0])
+        ms = call(self.a, "/students/" + self.sid)["mistakes"]
+        items = [dict(self.question(i), mistake=m["id"]) for m in ms for i in range(5)]
+        call(self.a, f"/profiles/{self.sid}/variant-drafts", dict(items=items))
+        draft = call(self.a, "/drafts")[0]
+        pid = self.paper(draft["data"]["items"])
+        self.grade(pid, [1] + [5] * 9, day="2026-01-02")
+        ms = call(self.a, "/students/" + self.sid)["mistakes"]
+        self.assertEqual(
+            [(m["status"], m["due"]) for m in ms],
+            [("复测错误", "2026-01-03"), ("复测正确", "2026-01-05")],
+        )
+
+    def test_compose(self):
+        counts = {"单选题": 10, "填空题": 3, "实验题": 1, "应用题": 5}
+        points = dict(zip(counts, [3, 4, 13, 9]))
+        for kind, n in counts.items():
+            for i in range(n):
+                if kind == "应用题" and i == 3:
+                    self.assertEqual(
+                        call(self.a, "/compose", dict(counts=counts, points=points))[
+                            "missing"
+                        ],
+                        {kind: 2},
+                    )
+                call(self.a, "/questions", self.question(i, kind))
+        result = call(self.a, "/compose", dict(counts=counts, points=points))
+        self.assertEqual(len(result["items"]), 19)
+        self.assertEqual(sum(r["points"] for r in result["items"]), 100)
+
+    def test_jobs(self):
+        os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()
+        call(
+            self.admin,
+            "/admin/models",
+            dict(
+                name="demo",
+                features="*",
+                url="https://api.openai.com/v1",
+                secret=secrets.token_hex(),
+                enabled=True,
+            ),
+        )
+        job = call(self.a, "/jobs", dict(feature="助教", prompt="速度"))
+        with patch.object(
+            gateway,
+            "complete",
+            return_value={
+                "id": "abc",
+                "choices": [{"message": {"content": '{"text":"答案"}'}}],
+                "usage": {"prompt_tokens": 5, "completion_tokens": 4},
+            },
+        ):
+            run_once()
+        self.assertEqual(call(self.a, "/jobs/" + job["id"])["state"], "succeeded")
+        self.assertIsNone(call(self.admin, "/admin/usage")[0]["cost"])
+
+
+class ImportsAndAI(unittest.TestCase):
+    setUp = Flow.setUp
+    login = Flow.login
+    student = Flow.student
+
+    @unittest.skipUnless(os.getenv("PHYSICSOS_SOURCE"), "Local samples unavailable")
+    def test_real_files(self):
+        for n in ("136255", "136268"):
+            data = (
+                Path(os.environ["PHYSICSOS_SOURCE"]) / "tmp" / ("zujuan-" + n + ".json")
+            ).read_bytes()
+
+            def upload(c):
+                return c.post(
+                    "/api/v1/admin/imports",
+                    files={"file": ("bank.json", data, "application/json")},
+                )
+
+            self.assertEqual(upload(self.a).status_code, 403)
+            for expected in (10, 0):
+                result = upload(self.admin).json()
+                self.assertEqual(len(result["items"]), 10)
+                self.assertTrue(
+                    all(x["answer"] and x["analysis"] for x in result["items"])
+                )
+                body = dict(
+                    indices=list(range(10)),
+                    book="必修第一册",
+                    chapter="测试",
+                    grade="高一",
+                )
+                path = "/admin/imports/" + result["id"] + "/commit"
+                call(self.a, path, body, 403)
+                self.assertEqual(call(self.admin, path, body)["count"], expected)
+        self.assertEqual(call(self.admin, "/questions")["total"], 20)
+        self.assertEqual(call(self.a, "/questions")["total"], 0)
+
+    def test_external(self):
+        from PIL import Image
+
+        buf = BytesIO()
+        Image.new("RGB", (40, 40)).save(buf, "PNG")
+        r = self.a.post(
+            "/api/v1/files?student=" + self.sid,
+            files={"file": ("example.png", buf.getvalue())},
+        ).json()
+        call(self.b, "/files/" + r["id"] + "/download?student=" + self.sid, status=404)
+        pid = call(
+            self.a,
+            "/profiles/" + self.sid + "/attempts",
+            dict(
+                title="外部",
+                verified=True,
+                paperFile=r["id"],
+                items=[dict(kind="实验题", points=4, stem="速度", answer="1")],
+            ),
+        )["id"]
+        Flow.grade(self, pid, [2])
+        self.assertEqual(len(call(self.a, "/students/" + self.sid)["mistakes"]), 1)
+
+    def test_public_copy(self):
+        import json
+
+        raw = dict(
+            questions=[
+                dict(
+                    questionId="42",
+                    type="解答题",
+                    stemText="合力",
+                    difficulty={"name": "适中"},
+                    answerText="0",
+                )
+            ]
+        )
+        res = self.admin.post(
+            "/api/v1/admin/imports",
+            files={"file": ("f.json", json.dumps(raw).encode())},
+        ).json()
+        call(
+            self.admin,
+            "/admin/imports/" + res["id"] + "/commit",
+            dict(indices=[0], book="八下", grade="八年级", chapter="力"),
+        )
+        q = call(self.admin, "/questions")["items"][0]
+        call(self.admin, "/questions", dict(q, public=False, answer="0", verified=True))
+        path = "/questions/" + q["id"] + "/copy"
+        copy = call(self.a, path, {}, key="duplicate")
+        self.assertEqual(call(self.a, path, {}, key="duplicate"), copy)
+        self.assertEqual(call(self.a, "/questions")["total"], 2)
+        self.assertEqual(call(self.b, "/questions")["total"], 1)
+        self.assertEqual(call(self.admin, "/questions")["total"], 1)
+        call(self.b, "/questions/" + copy["id"] + "/copy", {}, 404)
+
+    def test_diagnosis(self):
+        os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()
+        call(
+            self.admin,
+            "/admin/models",
+            dict(
+                name="demo",
+                features="*",
+                url="https://api.openai.com/v1",
+                secret=secrets.token_hex(),
+                enabled=True,
+            ),
+        )
+        kb = call(
+            self.a,
+            "/resources",
+            dict(
+                kind="知识库",
+                stage="初中",
+                text="速度是描述运动快慢的物理量",
+                enabled=True,
+                name="运动",
+            ),
+        )
+        call(self.b, "/resources/" + kb["id"] + "/search", dict(query="速度"), 404)
+        skill = dict(
+            kind="技能",
+            text="诊断",
+            feature="诊断",
+            knowledge=kb["id"],
+            enabled=True,
+            name="示例",
+        )
+        call(self.a, "/resources", dict(skill, stage="高中"), 422)
+        sid = call(self.a, "/resources", dict(skill, stage="初中"))["id"]
+        for kind in ["入学", "阶段"]:
+            j = call(
+                self.a,
+                "/jobs",
+                dict(
+                    student=self.sid,
+                    feature="诊断",
+                    skill=sid,
+                    type=kind,
+                    prompt="速度换算",
+                ),
+            )
+            with patch.object(
+                gateway,
+                "complete",
+                return_value={
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"findings":[{"evidence":["teacher"]}]}'
+                            }
+                        }
+                    ]
+                },
+            ):
+                run_once()
+            for _ in range(2):
+                call(self.a, "/jobs/" + j["id"] + "/archive", {})
+        self.assertEqual(
+            [x["baseline"] for x in call(self.a, "/students/" + self.sid)["reports"]],
+            [False, True],
+        )
+
+    def test_workflow_resume(self):
+        import json
+
+        os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()
+        call(
+            self.admin,
+            "/admin/models",
+            dict(
+                name="demo",
+                features="*",
+                url="https://api.openai.com/v1",
+                secret=secrets.token_hex(),
+                enabled=True,
+            ),
+        )
+        docs = {"first/SKILL.md": "分析", "second/SKILL.md": "复核"}
+        docs["workflow.json"] = json.dumps(dict(steps=list(docs)))
+        skill = call(
+            self.a,
+            "/resources",
+            dict(
+                kind="技能",
+                name="多步",
+                stage="初中",
+                text="汇总",
+                enabled=True,
+                feature="助教",
+                docs=docs,
+            ),
+        )
+        body = dict(feature="助教", skill=skill["id"], prompt="速度")
+        path = "/jobs/" + call(self.a, "/jobs", body)["id"]
+
+        def reply(text):
+            return {
+                "usage": {"prompt_tokens": 3, "completion_tokens": 2},
+                "choices": [{"message": {"content": json.dumps({"text": text})}}],
+            }
+
+        with patch.object(
+            gateway,
+            "complete",
+            side_effect=[
+                reply("a"),
+                gateway.httpx.ReadTimeout("test"),
+                reply("b"),
+                reply("done"),
+            ],
+        ) as mock:
+            run_once()
+            self.assertEqual(call(self.a, path)["completed"], ["first/SKILL.md"])
+            call(self.a, path + "/retry", {})
+            run_once()
+            self.assertEqual(mock.call_count, 4)
+            self.assertEqual(call(self.a, path)["result"]["text"], "done")
+        self.assertEqual(len(call(self.admin, "/admin/usage")), 3)
+        path = "/jobs/" + call(self.a, "/jobs", body)["id"]
+        call(self.a, path + "/cancel", {})
+        self.assertFalse(run_once())
+        self.assertEqual(call(self.a, path)["state"], "cancelled")
+
+    def test_computation(self):
+        check = dict(meters=8, seconds=4, candidate="7.2", unit="km/h")
+        self.assertIn("一致", gateway.verify_calculation(dict(speedCheck=check)))
+        self.assertIn(
+            "差异", gateway.verify_calculation(dict(speedCheck=dict(check, unit="m/s")))
+        )
+        self.assertEqual(
+            "未核验",
+            gateway.verify_calculation(dict(speedCheck=dict(check, seconds=0))),
+        )

@@ -1,0 +1,39 @@
+name: eduai
+x-app: &app
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  environment:
+    DATABASE_URL: postgresql+psycopg://eduai:${EDUAI_DB_PASSWORD:?set a URL safe password}@db/eduai
+    EDUAI_MASTER_KEY: ${EDUAI_MASTER_KEY:?provide a Fernet key}
+    EDUAI_MODEL_HOSTS: ${EDUAI_MODEL_HOSTS:-api.openai.com}
+    COOKIE_SECURE: "1"
+  volumes:
+    - assets:/data
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: eduai
+      POSTGRES_DB: eduai
+      POSTGRES_PASSWORD: ${EDUAI_DB_PASSWORD:?set a password}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U eduai"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:8765:8765"
+  worker:
+    <<: *app
+    command: ["python","-m","services.worker.run"]
+volumes:
+  assets:
+  database:

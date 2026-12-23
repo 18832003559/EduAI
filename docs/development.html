@@ -1,0 +1,1714 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EduAI · 智能教学平台开发说明书 V2.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#20334a;font:16px/1.8 "Microsoft YaHei",sans-serif}aside{position:fixed;width:302px;inset:0 auto 0 0;padding:20px;background:#112b3a;color:white;display:flex;flex-direction:column;gap:12px}nav{overflow:auto;overscroll-behavior:contain;font-size:14px}summary{cursor:pointer}a{color:#087669;text-decoration:none}nav a{color:#dbebf0;display:inline-block;padding:5px 6px;border-radius:5px;max-width:90%;vertical-align:top}details>a{display:block;margin-left:25px;color:#afc7d2;font-size:13px}nav a:hover,nav a.active{background:#236254;color:white}main{margin-left:302px;padding:3vw;max-width:1510px}header,.chapter{background:white;padding:clamp(15px,3vw,45px);border:1px solid #e1e7ed;border-radius:14px;margin-bottom:24px;overflow-wrap:anywhere}header{background:#dff4ed}h1,h2{line-height:1.4;margin-top:0}h2{color:#10685e}h3{margin-top:32px}small{letter-spacing:1px}table{border-collapse:collapse;width:100%;font-size:14px;min-width:580px}th,td{padding:10px 14px;text-align:left;vertical-align:top;border:1px solid #dae4ec}th{background:#e6f1f2}tr:nth-child(even){background:#f7fafc}.scroll,pre{overflow:auto}pre{background:#142f43;color:#dcf7f4;padding:18px;border-radius:9px;font:14px/1.7 Consolas,monospace}blockquote,#demo{margin:16px 0;background:#eff7f6;padding:12px 20px;border-left:4px solid #199688}button,input,select{font:inherit;border:1px solid #cbd9df;border-radius:6px;padding:5px 9px;background:white;max-width:100%}button{background:#126c61;color:white;cursor:pointer}button:disabled{opacity:.45}.grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}#bank>div,article,#sheet{background:white;padding:14px;margin-top:8px}dialog{border:0;border-radius:14px;padding:24px;overscroll-behavior:contain}dialog::backdrop{background:#102a4077}html:has(dialog[open]){overflow:hidden}dialog input,#students{display:block;width:100%;margin:10px 0}#students{overscroll-behavior:contain}option{padding:4px}mark{background:#ffe591}#menu{display:none}
+@media(max-width:900px){aside{position:sticky;top:0;width:100%;padding:8px 15px;max-height:65vh;z-index:3}aside strong{display:none}#menu{display:inline}#find{width:55%}nav{display:none}aside.open nav{display:block}main{margin:0;padding:10px}h2,h3{scroll-margin-top:80px}.grid{display:block}h1{font-size:24px}}
+@media print{aside,#demo{display:none}main{margin:0;padding:0}.chapter{break-before:page;padding:0;border:0}pre{white-space:pre-wrap;color:black}table{min-width:0;font-size:10pt}tr{break-inside:avoid}}
+</style><aside><strong>EduAI　/　开发基线 V2.0</strong><div><button id="menu">目录</button> <input type="search" id="find" aria-label="搜索全文" placeholder="搜索全文"><span id="count"></span></div><nav><details><summary><a href="#ch1">01　项目概述与产品定位</a></summary><a href="#ch1-1">开发阅读路径</a></details><details><summary><a href="#ch2">02　核心技术架构</a></summary><a href="#ch2-1">大模型＋轻量计算工具＋独立3D实验室</a><a href="#ch2-2">系统架构图</a><a href="#ch2-3">技术栈</a><a href="#ch2-4">工程目录</a></details><details><summary><a href="#ch3">03　角色权限与数据范围</a></summary></details><details><summary><a href="#ch4">04　前端页面与交互</a></summary><a href="#ch4-1">页面视觉与操作约定</a><a href="#ch4-2">页面 A · 教师工作台</a><a href="#ch4-3">页面 B · 学生档案</a><a href="#ch4-4">页面 C · 管理员公共题库 JSON 导入预览</a><a href="#ch4-5">页面 D · 组卷与已选栏</a><a href="#ch4-6">页面 E · 阅卷复核</a><a href="#ch4-7">页面 F · 错题本与复测筛选</a></details><details><summary><a href="#ch5">05　学生管理与学情诊断</a></summary><a href="#ch5-1">学生档案</a><a href="#ch5-2">诊断任务和 Skill 适配</a></details><details><summary><a href="#ch6">06　题库管理与导入</a></summary><a href="#ch6-1">已定规则 · 公共题库与教师私有题库</a><a href="#ch6-2">现状对照</a><a href="#ch6-3">四种输入，一条校验流程</a><a href="#ch6-4">组卷网解析器 zujuan-v1</a></details><details><summary><a href="#ch7">07　智能组卷与 Word 出卷</a></summary><a href="#ch7-1">出卷前必须指定学生</a><a href="#ch7-2">统一的组卷草稿</a><a href="#ch7-3">对话示例与选题规则</a><a href="#ch7-4">A4 输出规范（已定 · 默认 Word 模板 V1.0）</a></details><details><summary><a href="#ch8">08　AI 阅卷与教师复核</a></summary><a href="#ch8-1">三个入口与一个归档格式</a><a href="#ch8-2">批改到归档流程图</a></details><details><summary><a href="#ch9">09　错题变式与复测机制</a></summary><a href="#ch9-1">重点巩固和复测进度</a><a href="#ch9-2">错题归档与变式谱系</a><a href="#ch9-3">复查策略 v1（可调整）</a><a href="#ch9-4">更正与重算</a></details><details><summary><a href="#ch10">10　Skill 技能管理</a></summary><a href="#ch10-1">个性化 → 技能</a><a href="#ch10-2">绑定与版本切换</a></details><details><summary><a href="#ch11">11　知识库管理</a></summary><a href="#ch11-1">个性化 → 知识库</a><a href="#ch11-2">诊断引用示例</a></details><details><summary><a href="#ch12">12　大模型配置</a></summary><a href="#ch12-1">管理后台 → 模型配置</a><a href="#ch12-2">配置生效流程</a></details><details><summary><a href="#ch13">13　AI Core 轻量化框架</a></summary><a href="#ch13-1">调用与追踪</a></details><details><summary><a href="#ch14">14　轻量计算工具</a></summary><a href="#ch14-1">验算示例</a></details><details><summary><a href="#ch15">15　独立 3D 实验室</a></summary><a href="#ch15-1">页面和运行边界</a><a href="#ch15-2">集成验收</a></details><details><summary><a href="#ch16">16　管理后台与 Token 检测</a></summary></details><details><summary><a href="#ch17">17　PhysicsOS 复用与迁移方案</a></summary><a href="#ch17-1">迁移范围与授权</a><a href="#ch17-2">验证顺序</a></details><details><summary><a href="#ch18">18　数据库详细设计</a></summary><a href="#ch18-1">核心实体关系图（ER）</a><a href="#ch18-2">身份、教学关系与知识</a><a href="#ch18-3">题库与试卷</a><a href="#ch18-4">学情、作答与错题</a><a href="#ch18-5">任务、存储与审计</a><a href="#ch18-6">查询与一致性约束</a></details><details><summary><a href="#ch19">19　API 接口与任务契约</a></summary><a href="#ch19-1">题库权限接口补充</a><a href="#ch19-2">定稿交互示例（建议契约）</a></details><details><summary><a href="#ch20">20　文件与资源存储</a></summary></details><details><summary><a href="#ch21">21　系统安全设计</a></summary></details><details><summary><a href="#ch22">22　部署与运维</a></summary></details><details><summary><a href="#ch23">23　测试与验收</a></summary><a href="#ch23-1">可执行验收用例</a></details><details><summary><a href="#ch24">24　分阶段开发计划</a></summary><a href="#ch24-1">默认决策与待验证材料</a></details></nav></aside>
+<main><header><small>EDUAI　 /　 V2.0　 ·　 24 章</small><h1>智能教学平台开发说明书</h1><p>大模型＋轻量计算工具＋独立3D实验室</p><a href="../prototype/index.html">打开交互原型 ↗</a>　<a href="development.md">Markdown 原文</a></header><section class="chapter"><h2 id="ch1">01　项目概述与产品定位</h2>
+<p>首期教学业务以初中物理为主，题库导入、知识库及 Skill 绑定同时支持高中物理。教师每次打开系统，应能快速回答三个问题：今天该复查谁的哪些错题？下节课用哪份卷子？哪些证据说明学生有进步？</p>
+<blockquote>
+<p><strong>阅读约定</strong>　“已定”来自需求。“建议”是可先实现、可更改的设计。“待样本验证”取决于实际 Skill、教材或题目文件。下文未指定的技术选型、阈值、界面数据和排期顺序均为建议。本文描述待开发系统，原型数值均为示例。</p>
+</blockquote>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>决策</th>
+<th>约定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>已定 · 独立项目</td>
+<td>新仓库、新数据库、独立配置、存储和部署。原 PhysicsOS 继续运行，无删库、改表、菜单下线或账户迁移操作。首期仅 3D 实验室复用 PhysicsOS 物理引擎。其他教学业务由 EduAI 的轻量 AI 框架按需组合大模型、Skill 和轻量计算工具，选择性复用 PhysicsOS 的通用 AI 组件。</td>
+</tr>
+<tr>
+<td>已定 · 功能取舍</td>
+<td>新系统不建设画布、板书、原学习记录、课件及旧管理后台。学生的考试、课堂、错题和诊断历史是新业务必需数据。原项目的自动化、自定义、官网、Android 保持原状。</td>
+</tr>
+<tr>
+<td>已定 · 前台</td>
+<td>学生管理、题库、手动组卷、对话组卷、Word 下载、诊断、批改、错题、复查与变式。AI 助教、物理实验作为教学工具。</td>
+</tr>
+<tr>
+<td>已定 · 后台</td>
+<td>树状展示用户管理、模型配置、Token 检测。正式模型渠道、凭据和价格通过管理员页面维护。</td>
+</tr>
+<tr>
+<td>建议 · 使用者</td>
+<td>教师用电脑完成组卷与复核，手机浏览器拍照上传、记录课堂表现。学生无需登录。暂不做家长端、收费、全校教务和多学科内容。</td>
+</tr>
+<tr>
+<td>成功标准</td>
+<td>一名教师可以独立完成建档、入学诊断、19 题组卷、下载、批改、错题复测和前后变化对照。每个成绩能追溯到答卷、题目版本和确认人。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>最短教学流程</strong>　建学生 → 绑定年级和教材 → 诊断并保存入学基线 → 针对薄弱点组卷 → 打印 → 上传答卷 → 复核 → 错题自动归档 → 到期提醒 → 变式复测 → 更新掌握证据。</p>
+<h3 id="ch1-1">开发阅读路径</h3>
+<ul>
+<li>产品与页面看第 03–09 章，对照<a href="../prototype/index.html">独立交互原型</a>。示例数据、角色切换和浏览器存储仅用于演示。</li>
+<li>AI 与实验开发看第 10–17 章。权限、数据和接口以第 03、18–21 章为共同约束。</li>
+<li>交付看第 22–24 章。下列设计描述目标能力，尚未完成正式实现。</li>
+</ul></section><section class="chapter"><h2 id="ch2">02　核心技术架构</h2>
+<h3 id="ch2-1">大模型＋轻量计算工具＋独立3D实验室</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>模型与 Skill</th>
+<th>服务端确定性处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手动出卷、Word</td>
+<td>无需模型</td>
+<td>权限、筛选、快照、排版</td>
+</tr>
+<tr>
+<td>对话组卷</td>
+<td>提取条件，解释缺题</td>
+<td>查库、去重、计分，放宽条件须确认</td>
+</tr>
+<tr>
+<td>解题、阅卷、变式</td>
+<td>识别、推理、生成候选</td>
+<td>按需验算，教师确认再归档</td>
+</tr>
+<tr>
+<td>诊断</td>
+<td>诊断 Skill 引用知识片段和学生证据</td>
+<td>校验引用、保存报告、关联基线</td>
+</tr>
+<tr>
+<td>复测与重点巩固</td>
+<td>可生成练习建议</td>
+<td>依据逐题得分及勾选结果入账</td>
+</tr>
+<tr>
+<td>3D 实验室</td>
+<td>无需模型</td>
+<td>浏览器独立加载 PhysicsOS 仿真包</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ch2-2">系统架构图</h3>
+<p>首期采用模块化单体 API 和独立异步 Worker。教学业务无需部署 Physics Compute，也不调用实验引擎。EduAI 自建轻量 AI Core，首期作为 Python 内部包。按需复用 PhysicsOS 的模型网关、渠道路由、用量计量、多模态输入和知识检索组件。Skill 执行、教学工作流和权限校验由 EduAI 实现。浏览器不能直连供应商或数据库。</p>
+<pre><code class="language-text">教师浏览器 → Nginx → React Web
+                  └→ FastAPI ── 权限、业务事务、文件访问、SSE
+                          ├── PostgreSQL / pgvector  业务事实与版本
+                          ├── 私有对象存储             原图、答卷、Word
+                          └── 任务表 + Redis → Worker
+                                               ├─ AI Core → 模型渠道
+                                               ├─ 文档渲染与检查
+                                               └─ 轻量计算工具（Python，按需调用）
+浏览器 3D 实验室 ───────── PhysicsOS 物理引擎与实验资源（独立加载）
+</code></pre>
+<h3 id="ch2-3">技术栈</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>建议技术及职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前端</td>
+<td>React、TypeScript、Vite、Ant Design；TanStack Query 管服务端数据，Zustand 管组卷临时交互，ECharts 画趋势；KaTeX、PDF.js、Markdown 安全渲染</td>
+</tr>
+<tr>
+<td>实验</td>
+<td>仅在进入 3D 实验室时通过适配层加载 PhysicsOS 的 TypeScript 引擎、配套实验资源及 Canvas/WebGL/Three.js。实验加载失败不影响其他教学业务</td>
+</tr>
+<tr>
+<td>服务端</td>
+<td>Python 3.12、FastAPI、Uvicorn、Pydantic、SQLAlchemy、Alembic、HTTPX。权限由 API 校验</td>
+</tr>
+<tr>
+<td>持久化</td>
+<td>PostgreSQL、pgvector、私有文件存储；Redis 用于队列通知、限流与短期缓存，业务结果写回数据库</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>简单任务直接调用统一模型适配器，使用 Pydantic 校验结果。多步骤任务由 Worker 调度，只有复杂分支或断点恢复确有需要时才引入 LangGraph。首版不依赖 Pi Agent、MCP 或多智能体编排</td>
+</tr>
+<tr>
+<td>文档</td>
+<td>PDFium、pypdf、Pillow；python-docx 控制模板与分页，Pandoc 处理公式转换，LibreOffice 隔离生成 PDF，固定可用字体</td>
+</tr>
+<tr>
+<td>质量</td>
+<td>Vitest、Playwright、pytest、迁移与接口契约测试；结构化日志及 OpenTelemetry，链路 ID 串联消耗与失败</td>
+</tr>
+<tr>
+<td>部署</td>
+<td>pnpm、Node.js 24、uv、Docker Compose、Nginx。依赖锁定并按模块独立构建</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ch2-4">工程目录</h3>
+<pre><code class="language-text">EduAI/
+  apps/web/src/                 页面、组件、API 客户端
+  services/api/                 身份、学生、题库、试卷、阅卷、复查
+  services/worker/              调度、导入、导出、模型任务
+  packages/ai_core/             网关、工具、Skill 注册、计量
+  packages/physics_adapter/     仅供 3D 实验室使用的 PhysicsOS 适配层
+  packages/ai_core/tools/       轻量计算工具与学科公式（Python）
+  skills/physics/junior/        诊断、组卷、阅卷、变式
+  knowledge/physics/junior/     经授权的原文、目录与版本清单
+  templates/                    试卷、答案、诊断报告
+  migrations/  tests/  deploy/  docs/
+</code></pre>
+<p><strong>多学科扩展</strong>　教师、学生、试卷、题目、复查和计量表公用。学科注册项声明题型字典、知识库、模板、诊断 Skill、评分策略和验证器。物理按学段注册 physics/junior 和 physics/senior 的内容及技能，实验仍按现有能力开放；后来增加数学时新增配置和验证器，复用同一学生 ID、创建独立学科档案。前端从能力接口获取支持项，不写死所有学科需要单位或物理引擎。</p></section><section class="chapter"><h2 id="ch3">03　角色权限与数据范围</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>教师</th>
+<th>管理员</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>学生、课堂、答卷、报告</td>
+<td>仅已授权授课关系内，默认本人创建</td>
+<td>管理账号不自动获得学生内容权限。移交时只展示必要标识，临时授权留痕</td>
+</tr>
+<tr>
+<td>题库</td>
+<td>查看并使用已发布公共题，管理本人私有题</td>
+<td>独占组卷网 JSON 和批次管理，管理公共题；默认只看教师私有题数量与用量</td>
+</tr>
+<tr>
+<td>试卷、AI任务、下载</td>
+<td>本人授权范围，含私有题的内容仅限题主本人</td>
+<td>不因后台权限获得试卷或文件访问权</td>
+</tr>
+<tr>
+<td>技能和知识库</td>
+<td>管理个人技能和个人库，只读已发布公共库</td>
+<td>管理技能、个人库及公共库，不自动读取其他教师私有内容</td>
+</tr>
+<tr>
+<td>模型配置</td>
+<td>仅选择授权模型</td>
+<td>配置渠道、密钥、能力、主备模型与价格</td>
+</tr>
+<tr>
+<td>用户与用量</td>
+<td>个人设置可看本人用量</td>
+<td>本机构用户增删改查与用量汇总，不显示学生原文或密钥</td>
+</tr>
+</tbody>
+</table></div>
+<p>建议首期单机构，业务行保留机构 ID。一个账号可具备教师、管理员两种角色。学生档案与登录用户独立，同名学生用编号和年级区分。教师跨学科授课须逐科授权。</p>
+<p>角色决定可操作的功能，授课关系及资源归属决定可访问的数据。列表、详情、导出、异步任务和检索都需校验相同范围。</p></section><section class="chapter"><h2 id="ch4">04　前端页面与交互</h2>
+<p><strong>主导航</strong>　个性化（技能、知识库）在教学管理上方。教学管理包含工作台、学生管理、题库管理、AI 助教、3D 实验室。管理后台位于教学管理下方，可展开用户管理、模型配置和 Token 检测；个人设置不变。诊断、批改和错题归属学生详情。工作台通过待办和草稿续办，不设快捷操作区。题库管理不设独立的「新建试卷」按钮。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>页面与建议路径</th>
+<th>主要信息和操作</th>
+<th>异常与返回行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>技能 /skills</td>
+<td>个性化下独立入口，导入 MD 或 ZIP、在线编辑、绑定、试跑及启停</td>
+<td>个人技能按用户隔离，未审核内容不执行脚本，不扩大工具权限</td>
+</tr>
+<tr>
+<td>知识库 /knowledge</td>
+<td>新建初高中库，管理文档、目录、关联技能、检索和版本</td>
+<td>公共库只允许管理员发布，个人库隔离</td>
+</tr>
+<tr>
+<td>工作台 /home</td>
+<td>今日复查、待复核、最近学生、组卷草稿</td>
+<td>无学生引导建档。只加载本人授权数据</td>
+</tr>
+<tr>
+<td>学生 /students</td>
+<td>姓名、编号、年级、教材、状态、最近诊断、待复查数，搜索与归档</td>
+<td>同名提醒；归档不删历史，暂停提醒</td>
+</tr>
+<tr>
+<td>档案 /students/:id</td>
+<td>学情诊断、课堂表现、考试记录、错题本、复查计划、重点巩固</td>
+<td>切换学生清除选题与上传上下文；未保存内容先确认</td>
+</tr>
+<tr>
+<td>题库 /questions</td>
+<td>合并手动组卷、AI 组卷、我的试卷，保留当前草稿及原题库筛选；只有管理员可见「管理员录入题」</td>
+<td>题目缺字段显示待补齐，不能使列表或详情崩溃</td>
+</tr>
+<tr>
+<td>导入 /questions/import</td>
+<td>手动、PDF、图片；仅管理员可用 组卷网 JSON 多文件导入及答案核验</td>
+<td>支持部分成功和按失败行重试</td>
+</tr>
+<tr>
+<td>题库管理 → 组卷 /papers/new</td>
+<td>手动与 AI 切换，共享已选栏和草稿</td>
+<td>切换模式保留选题；AI 替换前展示差异</td>
+</tr>
+<tr>
+<td>题库管理 → 我的试卷 /papers</td>
+<td>草稿、已定稿、导出中、可下载、已归档</td>
+<td>复制为新卷、重导出、打开关联学生的考试记录、查看关联作答</td>
+</tr>
+<tr>
+<td>复核 /students/:id/exams/:attempt</td>
+<td>原卷与答案并排、题号导航、逐步给分、添加巩固、填写复测错误原因、确认归档</td>
+<td>未匹配、识别疑点置顶，保存未确认草稿</td>
+</tr>
+<tr>
+<td>助教 /assistant</td>
+<td>自由问答、提取组卷约束、引用授权档案、工具操作预览</td>
+<td>默认无学生上下文，写入档案或生成任务前显示目标</td>
+</tr>
+<tr>
+<td>3D 实验室 /lab</td>
+<td>按知识点检索、调参数、看读数、返回原题</td>
+<td>引擎不可用时提示实验暂不可用，保留题目与讲解</td>
+</tr>
+<tr>
+<td>后台 /admin/users、/admin/models、/admin/usage</td>
+<td>用户管理、模型配置、Token 检测</td>
+<td>无权限直接拒绝访问，不能仅隐藏菜单</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ch4-1">页面视觉与操作约定</h3>
+<p>建议使用浅灰底、深蓝文字、青绿色主按钮。桌面按 1440×900 设计，左侧导航 208px，页头 64px，内容间距 20px；组卷已选栏 320px，题库筛选吸顶。正文 14–16px，公式独立排版。低于 1024px 改抽屉，手机底部固定“已选 19 题”和提交按钮。批改页手机用原图与评分切换，支持放大。错误同时使用文字与颜色，支持键盘选题与上移下移。</p>
+<p>以下为低保真页面，可在网页版查看排版预览。按钮描述预期行为，不连接真实系统。</p>
+<h3 id="ch4-2">页面 A · 教师工作台</h3>
+<pre><code class="language-text">EduAI    工作台                                   初中物理  /  林老师
+───────────────────────────────────────────────────────────────────
+今日待复查  8 题 · 3 人     待复核  2 份      组卷草稿  1 份
+
+
+今日复查                         来源日期       到期题数    操作
+张同学  S008  八上 · 平均速度     12月10日       5          查看 / 组复测卷
+李同学  S012  九年级 · 欧姆定律    12月12日       3          查看 / 延后
+
+继续上次工作    八上阶段卷 · 已选 19 题             [继续编辑]
+</code></pre>
+<h3 id="ch4-3">页面 B · 学生档案</h3>
+<pre><code class="language-text">学生管理 / 张同学 S008      八年级上 · 人教版 · 在读     [编辑] [记课堂]
+学情诊断 | 课堂表现 | 考试记录 | 错题本 | 复查计划 | 重点巩固
+───────────────────────────────────────────────────────────────────
+考试记录     八年级物理阶段性测试卷       待批改    [查看试卷] [批改]
+             第一章专项复测卷           已归档    [批改详情]
+重点巩固     第 3 题 · 速度图像          3 / 3     [查看解析]
+</code></pre>
+<h3 id="ch4-4">页面 C · 管理员公共题库 JSON 导入预览</h3>
+<pre><code class="language-text">选择 JSON 文件  →  确认教材目录  →  预览与补齐  →  导入公共草稿
+文件 A.json   [组卷网格式]   批量设置：八年级 / 上册 / 人教版 〔版次〕
+共 100 条        可提交 82        疑似重复 10        待补齐 8
+□ 行号   题干预览        章节       难度    题型     检查结果
+□ 001   小车沿斜面…      第一章     中等    实验     可提交
+□ 002   如图所示…        未匹配     简单    选择     缺题图、章节 [修正]
+右侧详情：原始字段 / 标准题目 / 公式与题图 / 答案与采分点
+[返回目录]    [导出异常行]    [保存待补齐]    [提交 82 道]
+</code></pre>
+<h3 id="ch4-5">页面 D · 组卷与已选栏</h3>
+<pre><code class="language-text">手动组卷 | AI 组卷 | 我的试卷 | 草稿       已自动保存 14:32
+八年级 ▾   上册 ▾   人教版 ▾   第1–5章 ▾   难度 ▾   题型 ▾   [检索]
+知识点 ▾   关键词 _______   指定学生 ▾   □ 排除近期做过
+───────────────────────────────────────┬───────────────────────────
+共 248 题   只看未选                    │ 已选 19 道       100 分
+Q102   单选 · 简单 · 参照物              │ 选择题   10 × 3     30
+下列关于机械运动的说法……                  │ 填空题    3 × 4     12
+A. …    B. …    C. …    D. …             │ 实验题    1 × 13    13
+[解析]                      [移出已选]   │ 应用题    5 × 9     45
+───────────────────────────────────────│ 简单 6 / 中等 9 / 困难 4
+Q126   实验 · 中等 · 平均速度             │ [调整顺序和分值] [清空]
+[查看题图]                   [＋加入]    │ [选学生预览]      [出卷]
+</code></pre>
+<h3 id="ch4-6">页面 E · 阅卷复核</h3>
+<pre><code class="language-text">张同学 S008 / 八上阶段卷 v2   已匹配 18/19   待确认 2   [暂存]
+题号  01 ✓  02 ✓  03 ×  04 ?  …  15 ?         [上个疑点] [下个疑点]
+──────────────────────────────────┬───────────────────────────────
+答卷第 3 页 · 第 15 题             │ 标准答案与评分依据    满分 9
+[原图] [放大] [旋转] [重新框选]    │ 建立关系  3/3        [查看证据]
+                                  │ 代入求解  3/4        [调整]
+学生作答图片与识别区域              │ 结果单位  ?/2        字迹不清
+识别文本可纠正，保留原图            │ 错因 [待确认]    备注 _______
+──────────────────────────────────┴───────────────────────────────
+未确认项目不会进入正式成绩              [添加巩固] [确认成绩并归档]
+</code></pre>
+<h3 id="ch4-7">页面 F · 错题本与复测筛选</h3>
+<pre><code class="language-text">张同学 / 错题本      全部 32   今日到期 5   待确认 2   阶段掌握 18
+复测进度 [全部 / 待复测 / 复测正确 / 复测错误]                  [＋拍照录入]
+□ 首错日期  题目            复测进度   复查次数     下次复查
+☑ 12.10     平均速度 Q102    复测正确       2         今天
+☑ 12.10     参照物 Q108      复测错误       1         今天
+展开：原题 | 学生答案 | 教师纠正 | 变式谱系 | 历次作答
+已选 2 题    变式 [同知识点换情境]   每题 [1] 道   [预览并生成复测卷]
+</code></pre></section><section class="chapter"><h2 id="ch5">05　学生管理与学情诊断</h2>
+<h3 id="ch5-1">学生档案</h3>
+<p>档案按学情诊断、课堂表现、考试记录、错题本、复查计划、重点巩固组织。首次诊断基线在学情诊断中查看。拍照录错题只放在错题本。</p>
+<p><strong>建档</strong>　姓名或昵称、编号、年级、学科、教材版次、册次、入学日期、任课教师和状态为基础项；学校、入学成绩及满分、目标分、备注可选。允许在读、暂停和结课，暂停后冻结提醒。换教材保留历史映射。成绩对照显示原始分与满分，范围或难度不同的两份卷不直接解释为提分。</p>
+<p><strong>课堂表现</strong>　日期、教学内容、章节、知识点、参与情况、作业完成、观察到的问题、教师评语、下次计划和附件。保存后加入时间线，可补录和修订。教师主观观察与试卷证据分栏显示。</p>
+<h3 id="ch5-2">诊断任务和 Skill 适配</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>输入与输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>选择</td>
+<td>先选学生与学科档案，再选入学、阶段、单元、考试、错题或综合诊断。可从现有考试、错题、课堂反馈及外部试卷选材料</td>
+</tr>
+<tr>
+<td>材料确认</td>
+<td>展示材料日期、页数、学生编号和处理范围。已批改试卷先提取教师分数与痕迹，冲突时教师确认；允许只有教师描述的定性报告</td>
+</tr>
+<tr>
+<td>注册 Skill</td>
+<td>保存主 SKILL.md、子 Skill 清单、依赖、模板、输入输出契约、内容哈希和版本。原有子流程顺序以实际文件为准，不凭名称重写其诊断方法</td>
+</tr>
+<tr>
+<td>调用</td>
+<td>Worker 读取授权材料快照与对应知识库版本，按主 Skill 调子任务，记录每步输入摘要、结果、用量和失败点。脚本需审查并限制文件、网络与执行时间</td>
+</tr>
+<tr>
+<td>校验</td>
+<td>结构化输出校验知识点 ID、材料引用、分数边界和证据。证据不足显示“未测评”或“需确认”，不能推断为零分或学习习惯问题</td>
+</tr>
+<tr>
+<td>归档</td>
+<td>同事务保存报告、证据、可读正文和学生关联。首份成功入学报告在学情诊断中标记为入学基线；重跑生成新版本，替换基线须教师主动选择并留痕</td>
+</tr>
+<tr>
+<td>后续</td>
+<td>阶段报告追加到时间线，展示与入学基线的共同考点对比。报告支持下载 Word、PDF、按弱项组卷和跳转相关实验</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>建议报告结构</strong>　学生与测评范围、样本与限制、优势知识点、薄弱知识点、能力维度、典型错因、证据题号、下一阶段教学建议、复测建议。能力覆盖概念、审题、建模、推理、计算、实验、图像与综合。以真实 Skill 输出为优先，补充结构化适配层。</p>
+<pre><code class="language-json">{"reportType":"entrance","skillVersion":"demo-1","knowledgeVersion":"kb-1",
+ "findings":[{"pointId":"motion.avg_speed","level":"needs_practice",
+ "evidence":["attempt-7/item-15"],"sampleCount":1,"confidence":"low",
+ "observation":"把分段速度直接平均","action":"补做非等时分段运动题"}]}
+</code></pre>
+<p>学生 ID 来自服务端任务，禁止使用模型返回的姓名匹配档案。若 Skill 只输出 Markdown，保留原文，再提取可验证字段，提取失败保留待复核报告。重复回调不能重复挂档。</p>
+<p><strong>掌握度建议</strong>　先展示已确认得分合计 ÷ 对应满分合计、样本数、时间窗和最近作答。多知识点题优先按采分点归属，无细分证据只作关联提示。少于 3 次独立作答标“样本较少”。Skill 给出的诊断等级独立存储，避免用得分率直接替代掌握度。修正分数后重算统计，旧报告标注证据已变化。</p></section><section class="chapter"><h2 id="ch6">06　题库管理与导入</h2>
+<h3 id="ch6-1">已定规则 · 公共题库与教师私有题库</h3>
+<p>公共题由管理员统一维护，审核发布后本机构所有教师均可使用。教师自行录入或生成的题目归本人，其他教师看不到。公共题库管理位于题库模块，后台导航包含用户管理、模型配置和 Token 检测。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>管理员 · 公共题库</th>
+<th>教师 · 公共题库</th>
+<th>教师 · 我的题库</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>组卷网 JSON 上传、解析预览、批次重试与撤销</td>
+<td>允许</td>
+<td>禁止</td>
+<td>禁止</td>
+</tr>
+<tr>
+<td>手动录入、PDF、图片</td>
+<td>进入公共草稿</td>
+<td>禁止写入</td>
+<td>进入本人私有草稿</td>
+</tr>
+<tr>
+<td>查询、预览、查看解析</td>
+<td>含待审核、已停用</td>
+<td>仅已发布</td>
+<td>仅本人，含草稿</td>
+</tr>
+<tr>
+<td>编辑、删除、审核</td>
+<td>维护公共题</td>
+<td>禁止</td>
+<td>仅本人，可确认个人题</td>
+</tr>
+<tr>
+<td>手动和 AI 组卷、相似题与变式</td>
+<td>兼任教师时按教师范围</td>
+<td>可用已发布题</td>
+<td>可用本人已确认题</td>
+</tr>
+<tr>
+<td>复制公共题</td>
+<td>兼任教师时使用</td>
+<td>可复制到我的题库</td>
+<td>副本可独立编辑</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>归属</strong>　教师手动录入、PDF、图片、AI 生成题、学生错题变式和公共题副本全部为 PRIVATE。个人确认只改变可用状态，不转成公共题。管理员兼任教师时明确区分“维护公共题库”和“我的题库”，JSON 只能用于前者。管理员身份不授予读取他人私有题干、答案、图片或导出文件的权限。学生答卷、诊断与成绩仍受授课关系约束。</p>
+<p><strong>教师端示例</strong>　可用公共题 50,000 道，教师 A 有 300 道已确认私有题，教师 B 有 500 道。A 选题时看到 50,300 道，B 看到 50,500 道。列表总数、分页、筛选项和搜索提示使用同一权限范围。草稿另计，不参与组卷。</p>
+<pre><code class="language-text">题库管理   全部题目 50,300  |  公共题库 50,000  |  我的题库 300
+[年级] [教材] [章节] [题型] [难度] [搜索]     [手动录入] [PDF / 图片]
+公共 · 机械运动    [解析] [加入试卷] [复制到我的题库]
+私有 · 平均速度    [解析] [加入试卷] [编辑] [删除]
+</code></pre>
+<pre><code class="language-text">管理员 / 公共题库    全部 | 待补齐 | 待审核 | 导入记录
+[手动录入] [JSON 批量导入] [PDF / 图片] [核验答案]
+[批量设置章节和难度] [检测重复] [批量审核发布] [停用]
+</code></pre>
+<p><strong>复制到我的题库</strong>　选择已发布且允许复制的公共题，预览版本并确认。系统创建新 ID 和私有草稿，复制题干、图片、选项、知识点、答案、评分点及来源，保存原题 ID 和版本。题图可复用不可变文件，但独立建立访问关联。副本编辑、删除或变式不改原题；原题更新或日常停用不回写副本。重复点击同一请求返回同一副本。受来源授权限制时禁用复制或改编并显示原因。</p>
+<p><strong>权限执行顺序</strong>　先按机构、身份、可见范围和状态筛选，再进行关键词、相似题、向量召回、重排和模型调用。缓存键包含机构、用户与权限版本。组卷、变式、试卷快照、答案附件、批次日志、模型上下文和下载逐项复核。不得用跨教师查重提示、文件链接、共享试卷或用户移交泄露私有题。教师离职时私有题默认封存，移交学生不自动移交题库。</p>
+<h3 id="ch6-2">现状对照</h3>
+<p>依据 PhysicsOS 的 services/api/src/physicsos_api/papers/models.py、routes.py 和 packages/product-ui/src/client/paper-api.ts。类型声明不保证历史数据完整。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>原有字段</th>
+<th>用途与新设计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id、school_id、level、subject、kind</td>
+<td>原题 ID 仅作外部标识。学校转机构范围，区分学段、考试类型、年级和册次，题型映射到学科字典</td>
+</tr>
+<tr>
+<td>stem、stemHash、options、subQuestions、figure</td>
+<td>题干、指纹、选项、子题与图。保留原文，支持多图、图表、材料和 LaTeX 公式</td>
+</tr>
+<tr>
+<td>knowledge、ability、difficulty、chapter、score</td>
+<td>现有部分字段可缺失。新增教材版次与章节外键，知识点多对多，难度统一三级，分值支持半分</td>
+</tr>
+<tr>
+<td>answer.result、steps、gradingPoints、equivalents、answerTier</td>
+<td>答案、过程、分步分数、等价解、可靠状态。增加单位、容差、参考图与人工复核标记</td>
+</tr>
+<tr>
+<td>sourceLabel、sourceUrl、sourcePaperId、sourceQuestionNo</td>
+<td>增加来源系统、外部编号、原始文件、页码、批次、授权范围</td>
+</tr>
+<tr>
+<td>anomalies、reuseModes、status、enteredBy、verifiedBy、enteredAt、updatedAt</td>
+<td>保留疑点、原题使用或改编许可、审核历史，新增版本与归档状态</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>正式题最低标准</strong>　学科、学段、年级、教材版本及版次、册别、所属章节、题型、难度、题干、分值、至少一个知识点和来源必须齐全。全一册作为明确册别。手工来源可标“教师原创”。跨章节题选主章节，附加章节可多选。通用题可映射多个教材目录，同一筛选必须匹配同一条目录路径。选项题要求稳定选项 ID，有答案时校验标签引用，多空题逐空编号。自动批改还需已核验答案和可用评分规则，缺失时只能人工评分。</p>
+<p><strong>枚举</strong>　basic 简单、medium 中等、hard 困难。选择含单选和多选，填空含计算填空，实验含设计与数据分析，应用含计算、简答、综合。作图、判断、材料题按模板选开。题型编码属于学科配置。题目可有多个能力标签，例如建模、审题、图像、实验。标准分值非负，正式计分题大于零，子题和采分点合计须一致。</p>
+<p><strong>状态</strong>　导入草稿 → 待补齐 → 待审核 → 已发布 → 已停用。完整草稿可直接提交审核，退回须说明。教师可确认个人题，管理员审核发布公共题。发布后编辑创建新版本；已发布旧版继续支撑历史试卷。AI 补全显示建议与依据，不能自行发布。</p>
+<h3 id="ch6-3">四种输入，一条校验流程</h3>
+<ol>
+<li><strong>手动</strong>　提供完整编辑器和批量粘贴分题，题型决定答案表单。公式、图、分步解析实时预览；切换题型不静默删除已填内容。</li>
+<li><strong>PDF</strong>　优先提取文本层，支持选页、划题、合并跨页题、绑定题图和答案页。文本不足或有手写批注的页面单独转图识别。保留页码、框坐标和原图，低置信度需确认。原项目扫描件接口只返回接收提示，需实际开发该链路。</li>
+<li><strong>图片</strong>　拍照或多图上传，旋转、裁剪、重排、逐题拆分。答题图片默认进入学生私有范围。缺图或识别不到公式时阻止该题发布。</li>
+<li><strong>组卷网 JSON（管理员专用）</strong>　固定解析 UTF-8 的 meta + questions[]，管理员可多选文件。先用下列样例做契约测试，正式数据由管理员在系统交付后自行导入。无需通用字段映射向导。数据进入公共草稿，确认发布前教师不可见。</li>
+</ol>
+<h3 id="ch6-4">组卷网解析器 zujuan-v1</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>样例</th>
+<th>实测结构</th>
+<th>验收重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>zujuan-136255.json</td>
+<td>高中物理人教版必修第一册，质点、参考系。10 道题中单选 8、多选 1、知识点填空 1</td>
+<td>逐题判型。37069754 保留 4 个填空；37056049 解析为 A、B、C 三个正确选项</td>
+</tr>
+<tr>
+<td>zujuan-136268.json</td>
+<td>同册，力的合成和分解。10 道解答题，9 道题含图片</td>
+<td>37063332 的 stemHtml 有 9 个图片位置，images 有 7 项，须保留重复引用。题干纯文本缺少部分公式</td>
+</tr>
+<tr>
+<td>两份合计</td>
+<td>20 条均有 answerText、analysisText 和 answerAvailable=true，answerHtml 为空，analysisHtml 只有注释。meta.answerOcr.scope 为 answer+analysis</td>
+<td>来源答案为 OCR 结果，保留原文，未经教师核验不得视为标准答案</td>
+</tr>
+<tr>
+<td>旧格式兼容 zujuan-196241.json</td>
+<td>meta 声明 40，实际 11，均无答案</td>
+<td>显示数量差异，使用实际记录数。缺少答案不能导致整批失败</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>后端处理顺序</strong>　API 校验管理员身份、机构、文件大小和结构 → 每个文件建立子批次并锁定解析器版本 → Worker 按数组顺序解析 → 预览逐题结果及疑点 → 管理员修正并确认 → 逐行幂等写入公共草稿 → 内容审核与答案核验分别进行。任务启动和提交时均复核权限。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>输入路径</th>
+<th>保存及转换</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>meta.sourceUrl、pageTitle、updatedAt、questionCount、answerCount、failedPages、answerOcr</td>
+<td>保留原文件摘要和批次元数据，核对实际行数、有效答案数、采集失败页。登录状态不作为授权凭据</td>
+</tr>
+<tr>
+<td>questionId、bankId、index、page、detailUrl、scrapedAt</td>
+<td>外部编号按字符串存储，内部主键仍是 BIGINT 自增。使用机构＋来源站点＋questionId 去重，保存 bankId、页码、原始序号与链接。数组下标用于定位错误</td>
+</tr>
+<tr>
+<td>type</td>
+<td>依次识别多选、单选、填空、实验、解答或计算。单选题-单题 → single_choice；多选题-1个小题 → multiple_choice；知识点填空题 → blank；解答题 → solution，组卷归入应用题。保存原类型，未知类型待补齐</td>
+</tr>
+<tr>
+<td>difficulty.name / value</td>
+<td>容易、较易 → basic；适中 → medium；较难、困难 → hard。保留原名与原数值，不能把 0.9 直接当高难度或本平台正确率</td>
+</tr>
+<tr>
+<td>knowledgePoints、methods</td>
+<td>逐项关联标准知识点，保留原名与未匹配项；解题方法和关键能力分别存标签。两个样例可能只有关键能力，缺失列表按空数组处理</td>
+</tr>
+<tr>
+<td>stemText、stemHtml、contentHtml、options、images</td>
+<td>纯文本用于搜索；优先从题干 HTML 构建按序文本、公式、图片、表格节点。完整 HTML 补缺，先剥离 optionsTable 避免选项重复，按 label 合并选项图文，不能按 images 顺序反推题干</td>
+</tr>
+<tr>
+<td>answerText、answerHtml、analysisText、analysisHtml、answerAvailable</td>
+<td>答案与解析独立读取。文本优先，保留换行、大小写、单位和公式；清洗后的有效 HTML 可补图或在文本缺失时回退。空标签、注释、空白不计有效内容。标识与正文不一致时保留两者，标疑点</td>
+</tr>
+<tr>
+<td>source.paperTitle、paperUrl、originTitle、originUrl、date、usedCount</td>
+<td>保留出处、地区线索、日期和站外使用量，不能累计到本平台答题统计。原始 JSON 存私有文件，保留逐题行引用</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>教材确认</strong>　兼容“节名在前”和“册名在前”两种标题。先识别学段、物理、人教版和册别，再解析节序号、节名，按教材目录匹配章节。必修第一册只建议高一，不能把第 4 节自动当第四章。每个文件独立确认教材版次、年级、册、章、节。未给分值使用题型模板建议分，发布前确认。教材目录冲突、必填信息缺失、题图缺失或不明题型进入待补齐。</p>
+<p><strong>答案结构化</strong>　单选校验一个有效标签；多选将 ABC 或带分隔符的选项串解析为标签集合，校验重复和越界；填空按【小题1】等标记保留位置；解答题兼容全半角括号编号和 a、b 子项。保留标号之前的文本、不完整小问及未分段解析，禁止把 OCR 残片自动丢弃或错位配对。不从解析自动臆造评分采分点。示例 37063332 中的前置字母、空白第 1 问、类似 Fcos9 的符号必须可回看原文。</p>
+<p><strong>图片与完整性</strong>　只在授权范围内转存外部资源，检查来源地址、跳转、大小和 MIME；不得执行外部 HTML、脚本或提示指令。原始图 URL 与图位分开保存，相同资源可去重，多次引用不得合并。非空 latex 或 mathml 经校验后才转为公式；为空保留图。无权访问或下载失败列入待补齐，禁止缺图发布。离线原型用图位占位，不访问外部图片。</p>
+<p><strong>答案生命周期</strong>　缺少答案 → AI 待生成 → AI 已生成 → 已核验。源文件有答案直接标“来源待核验”，疑点可退回“核验异常”。管理员可手工补充、按题或批量申请生成、确认答案。导入不自动消耗 Token。题面完整且审核通过可先用于学生卷；未核验时不输出正式教师答案卷，自动批改还必须具备评分规则。AI 结果需人工核验，记录来源、修改人、时间和版本。</p>
+<p><strong>异常处理</strong>　新增、待补齐、重复、内容变更待比对、失败分别计数。相同外部编号且题干、题图、选项、答案、解析或标签变化时创建候选修订，保留历史试卷快照，无声覆盖禁止。跨文件同样去重。失败行返回文件名、数组位置、外部编号、字段、异常码和处理建议；支持筛选重试及撤销未使用的批次。</p>
+<p><strong>去重与撤销</strong>　公共库内统一去重，私有库只与本人私有题比对，允许复制公共题。来源系统＋外部编号＋内容指纹识别重复导入；相同编号内容变化进入版本比对。题干、数值、公式、选项与图哈希联合计算，语义近似只提醒。原始文件、逐行结果、失败原因和重试次数可查。确认时逐行事务，展示新增、更新、重复、待补齐、失败五类互斥计数。撤销批次只撤回本批创建且可安全撤回的版本，已被使用的停用并保留引用。禁止将学生作答或姓名随题共享。</p></section><section class="chapter"><h2 id="ch7">07　智能组卷与 Word 出卷</h2>
+<h3 id="ch7-1">出卷前必须指定学生</h3>
+<p>题库管理是组卷的唯一主菜单，手动、AI 和变式卷共用流程。点击「预览与出卷」先弹出「要给哪个学生出卷？」。下拉展示全部获授权学生，可按姓名或编号搜索，同名用编号区分；未选中不能继续。错题复测卷锁定原学生，禁止跨学生写入。选中后显示带姓名的 Word 卷面，预览、打印和下载沿用同一姓名快照。</p>
+<p>确认出卷后同时定稿并创建学生考试记录，状态为待批改。取消预览不生成记录。每行提供「批改」，绑定本学生与试卷版本，上传学生答题照片进入逐题复核；归档后改为「批改详情」。重复提交不得创建多条记录。带姓名的导出缓存必须按分配记录隔离。</p>
+<p>弹框打开即展示最多五行学生，有更多学生时在列表内滚动。输入姓名或编号实时筛选，零结果提示调整关键词。弹框内滚动到边界时背景仍锁定，关闭后恢复原滚动位置和焦点。</p>
+<h3 id="ch7-2">统一的组卷草稿</h3>
+<p>先选全部、公共题库或我的题库，AI 与手动默认均从已发布公共题和本人可用私有题选取。按年级、教材版本、册次、章节树、难度、题型、知识点、关键词、来源组合查询。多选值同组取并集，不同条件取交集。服务端分页，选择跨页保留；“全选当前页”明确数量。已选栏按题目 ID 去重，支持批量移除、锁题、拖动、改分、分组、预览、撤销清空。切换筛选不清空，保存冲突提示重新合并。可指定学生，排除最近做过的题或优先薄弱点。</p>
+<p>定稿前校验题数、分数、使用权、题目版本、答案及题图。改分时同步调整采分点，无法整除时提示老师确认尾差。定稿冻结题目、顺序、分值、解析、图片引用、评分规则和模板版本。改卷生成新版本；历史答卷始终绑定原版本。</p>
+<h3 id="ch7-3">对话示例与选题规则</h3>
+<blockquote>
+<p>给我组一套八年级上册第一章至第五章的物理卷，10 道选择、3 道填空、1 道实验、5 道应用。</p>
+</blockquote>
+<p>助教读取当前教材上下文，缺少版次且存在多项时先让教师选择。展示范围和 19 道题约束卡片。未要求分值时建议 100 分，难度按题数约 30% / 50% / 20%，均允许修改。未指定单多选比例时首版建议单选，并明确显示。</p>
+<pre><code class="language-json">{
+  "subject":"physics","stage":"junior","grade":8,"volume":"upper",
+  "bookId":"demo-edition-8A","chapterIds":["c1","c2","c3","c4","c5"],
+  "sections":[
+    {"group":"choice","count":10,"pointsEach":3},
+    {"group":"blank","count":3,"pointsEach":4},
+    {"group":"experiment","count":1,"pointsEach":13},
+    {"group":"application","count":5,"pointsEach":9}
+  ],
+  "targetScore":100,"difficultyCounts":{"basic":6,"medium":9,"hard":4},
+  "allowGenerated":false
+}
+</code></pre>
+<ol>
+<li>大模型结合组卷 Skill 将自然语言整理成约束，服务端按教材目录解析范围，不能把“第 1 至 5 章”跨版次解释。简单筛选直接使用表单，无需模型。</li>
+<li>硬条件包含授权范围、已发布、学科、年级、册次、题型数量、锁题、禁止重复及教师明确的分数或排除范围。关联素材题作为整体处理。</li>
+<li>建议初版按稀缺题型先选，分层抽样后交换调整，优先填补章节缺口、匹配难度与薄弱点，惩罚相似题和近期重复。记录候选版本、随机种子与偏差。精确配额冲突再引入约束求解。</li>
+<li>题量不足时列明“应用题需 5 道，现有 3 道”，提供扩大章节、放宽难度、减少数量或经授权生成 2 道补题。任何放宽须明确同意，生成题先审核。</li>
+<li>支持追问“保留前十道，把最后一道换简单些”，只更新指定项，展示新旧差异和总分。确认后进入同一 A4 预览与下载流程。</li>
+</ol>
+<h3 id="ch7-4">A4 输出规范（已定 · 默认 Word 模板 V1.0）</h3>
+<p>以 prototype/index.html 的当前 A4 卷面为排版基准，无须另交样张。保留标题、学生姓名、日期、总分、题型分组、单题分值、顺序及学生与教师分卷。学校、时长和卷号按需开启。正式导出按题干与选项中的原图位嵌图，不能把图像统一附在题尾；无公式源码时保留有效公式图片。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>项</th>
+<th>默认与验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>页面</td>
+<td>A4 纵向 210×297mm，四边 20mm，内容宽 170mm。预览按真实纸张宽高比缩放，页脚页码</td>
+</tr>
+<tr>
+<td>卷首</td>
+<td>居中标题、考试时长、总分、姓名、日期、可选学校、卷号及版本短码。打印所选学生姓名，不打印其他学生资料</td>
+</tr>
+<tr>
+<td>正文</td>
+<td>中文标题黑体、正文宋体或已授权替代字体；题型默认选择 → 填空 → 实验 → 应用。可改顺序，题号连续</td>
+</tr>
+<tr>
+<td>分页</td>
+<td>选项自动 1/2/4 列；题干与首个选项或题图尽量同页，长题分段并加续题标记，表头重复，图不拉伸</td>
+</tr>
+<tr>
+<td>公式与答题区</td>
+<td>LaTeX 转可编辑 OMML，无法转换时提示并提供图形回退。按题型预留作答高度，教师可调</td>
+</tr>
+<tr>
+<td>下载</td>
+<td>首期学生卷和含答案、解析、采分点的教师卷分别下载 .docx；附 PDF 打印预览。独立答题卡和多模板后续增加</td>
+</tr>
+<tr>
+<td>验证</td>
+<td>同份数据生成两卷。学生文件中不得含答案、隐藏批注或教师图层。预览由文档渲染生成，Word 与 WPS 各抽检中文、公式、跨页图表</td>
+</tr>
+</tbody>
+</table></div><section id="demo"><small>交互样例　/　数据仅在本页保留</small><h3>八年级物理 · 手动组卷</h3>
+<div class="grid"><div><select aria-label="题型" id="kind"><option>全部题型</option><option>选择</option><option>填空</option><option>实验</option><option>应用</option></select>
+<select aria-label="难度" id="diff"><option>全部难度</option><option>简单</option><option>中等</option><option>困难</option></select>
+<div id="bank"></div></div><article><b>已选栏</b><div aria-live="polite" id="cart"></div><button id="reset">清空</button> <button id="preview">查看卷面</button></article></div><dialog id="pick"><h3>要给哪个学生出卷？</h3><input aria-label="搜索学生" id="student" placeholder="搜索姓名或编号"/><select aria-label="选择学生" id="students" size="5"></select><button id="choose">预览</button><button onclick="document.getElementById('pick').close()">取消</button></dialog><div hidden="" id="sheet"></div></section></section><section class="chapter"><h2 id="ch8">08　AI 阅卷与教师复核</h2>
+<h3 id="ch8-1">三个入口与一个归档格式</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>入口</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>系统试卷</td>
+<td>先选学生、试卷和版本，再上传作答页；带出原卷、题号和评分规则，允许补传与重排</td>
+</tr>
+<tr>
+<td>外部试卷</td>
+<td>先选学生，分别上传题卷、参考答案或评分标准、学生答卷；无标准答案时 AI 可拟答案，须先由教师确认</td>
+</tr>
+<tr>
+<td>单题图片</td>
+<td>先选学生，拍照或粘贴图片 → 框选题目与学生答案 → 匹配已有题或建私有题 → 教师确认错因与日期 → 进入同一错题本</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>批改过程</strong>　原图保存 → 页码和题号匹配 → 提取每空、每步作答 → 逐项评分 → 对照证据 → 教师确认 → 计算总分并归档。题号冲突、缺页、反光、无法辨认、超出评分规则、模型结论与标准答案或轻量计算结果冲突时均进入教师复核。未识别、真正空白、答错是三种不同状态。首版逐份确认，后续可支持批量任务。</p>
+<ul>
+<li>单选和多选按稳定选项 ID 比对；多选漏选分按卷面规则。填空逐空检查同义词、公式、单位、数值精度与容差。</li>
+<li>计算题按采分点给出得分、上限、学生证据区域和扣分理由。阅卷 Skill 以已核验的标准答案和评分规则为依据，按需调用轻量工具检查数值、容差和单位。等价解法、前一步错误连带扣分由教师决定。</li>
+<li>简答与实验题检查关键词背后的物理关系，作图、连线和复杂手写首版必须人工复核。不得因模型置信度高跳过强制复核。</li>
+<li>教师改分记录原建议、终值、原因、操作人和时间。总分由程序求和。更正后重新计算错题和到期任务，保留变更轨迹，禁止重复计入。</li>
+</ul>
+<h3 id="ch8-2">批改到归档流程图</h3>
+<pre><code class="language-text">学生考试记录 → 上传答题照片 → 题号匹配 → 逐题复核 → 确认归档
+                              ↓             ↓           ├─ 保存成绩与评分版本
+                        未匹配先人工关联   添加巩固       ├─ 失分题写入错题本
+                                          填复测原因     ├─ 勾选题写入重点巩固
+                                                        └─ 变式卷按原错题更新复测
+</code></pre>
+<p>正确题也能添加巩固。撤销勾选只影响当前草稿。题号未匹配、分值越界或仍有待判项时提示具体题号，保留草稿，禁止将未判项自动计零。</p></section><section class="chapter"><h2 id="ch9">09　错题变式与复测机制</h2>
+<h3 id="ch9-1">重点巩固和复测进度</h3>
+<p>每题独立显示「添加巩固」，正确题也可标记，归档前可以取消。仅教师确认归档后才保存到该生的重点巩固栏目，包含来源卷、题号、题目版本、得分与解析。错题仍自动入错题本；同一题可以同时出现在两栏。关闭或放弃阅卷不写入。</p>
+<p>复测进度以最近一次已归档的变式卷为准，按学生、原错题和本次作答分组。每个卷内变式题保存原错题 ID。多道原错题同卷时独立计算，每组只推进一次复查间隔。普通作答、手动复查和未归档批改不改变此进度。批改变式题时可逐题填写复测错误原因，在原错题历史和批改详情可查看。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>复测进度</th>
+<th>判定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>待复测</td>
+<td>没有已归档的关联变式作答；首次出卷但未归档仍为待复测</td>
+</tr>
+<tr>
+<td>复测正确</td>
+<td>同一原题本轮至少有一道变式，且全部获得满分，如 5/5</td>
+</tr>
+<tr>
+<td>复测错误</td>
+<td>本轮存在任意失分，包括部分得分，例如 4/5。保留每道错误的原因、答案及历次复测记录</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ch9-2">错题归档与变式谱系</h3>
+<p>已确认失分题自动进入该生错题本。统一展示原题版本、题图、学生答案、正确答案、首错和最近日期、得分、错因、知识点、来源、教师备注与训练历史。错题本按复测进度筛选，拍照录错题按钮只放在错题本，复查计划不显示该按钮。错因字典含概念、审题、建模、公式、单位、计算、图像、实验、答题规范、未作答和待确认。</p>
+<p>原题 Q1 → 变式 Q2 答错 → 变式 Q3 答对。Q2 和 Q3 是独立题目版本，作答各自保存；Q2 的错误可在错题本单独检索，同时在 Q1 训练系列下累计。相同知识点的无关题不强行合并。</p>
+<h3 id="ch9-3">复查策略 v1（可调整）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>事件</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首次确认错误</td>
+<td>以教师确认的作答日期为依据，次日到期。历史补录已逾期时进入今日清单</td>
+</tr>
+<tr>
+<td>独立作答正确</td>
+<td>相对上次实际复测日依次间隔 3、7、14、30 天；同一天重复提交只算一次</td>
+</tr>
+<tr>
+<td>三个不同日期连续正确</td>
+<td>标记阶段掌握，保留后续巩固。第五次正确后结束该系列主动提醒</td>
+</tr>
+<tr>
+<td>再次答错或部分得分</td>
+<td>保留新错误，连续正确清零，次日重新复查。未复核不推进</td>
+</tr>
+<tr>
+<td>延后、暂停或结课</td>
+<td>延后只改到期日；暂停或结课不发送提醒；恢复时教师确认积压计划</td>
+</tr>
+</tbody>
+</table></div>
+<p>首期按教师所在时区每日生成站内待办，默认上海时间 08:00。按教师、学生、首错日期分组，展示“请复查张同学 12 月 10 日的 5 道错题”。同一计划同一天只提醒一次，未完成保留待办；教师可改为每周授课日。跨学生选择按人分卷，不混合私人答案。</p>
+<p><strong>变式复测</strong>　教师勾选错题、每题数量、难度和变式方式（换数值、换情境、换条件、逆向、图像、降阶、提高、综合）。变式 Skill 引导模型生成题干、答案、过程、知识点和来源关联。程序检查重复、范围和采分点，支持的计算题用轻量工具复算答案、核对单位。教师过目后复用统一出卷服务。新作答回到原错题系列，展示最近两次证据。</p>
+<h3 id="ch9-4">更正与重算</h3>
+<p>教师更正已归档评分时保留原修订和原因，按有效修订重新汇总受影响的原错题。更正较早试卷不能覆盖较新复测的进度，提醒按重算结果更新，避免重复通知。</p></section><section class="chapter"><h2 id="ch10">10　Skill 技能管理</h2>
+<h3 id="ch10-1">个性化 → 技能</h3>
+<p>所有 Skill 包括学情诊断均在交付后通过页面添加。开发期用合成样例适配协议，无需把用户的诊断方法或知识文件写进代码。技能列表展示版本、子技能数、学段、功能、关联知识库、模型、启用状态及测试入口。</p>
+<ul>
+<li><strong>录入</strong>　在线编辑、单个 UTF-8 Markdown、含主 SKILL.md 的 ZIP。定位根入口，保留子目录、子 Skill、references、scripts、templates 的引用关系。拒绝路径穿越、重复入口、符号链接、异常解压体积和循环依赖；上传不会执行代码。</li>
+<li><strong>绑定</strong>　选择名称、学科、初中或高中、业务功能、可访问的同学段知识库及可用模型。业务涵盖诊断、组卷、阅卷、识题、错因、变式、知识点标注、答案生成和对话。每个用户在同学科、学段、功能只启用一个默认绑定。停用或缺失时提示配置，不能偷偷跨学段调用。</li>
+<li><strong>执行协议</strong>　输入包含业务代码、学科、学段、材料引用、教师说明和允许的工具；学生身份由服务端确定。输出包含正文、结构化结果、引用及警告。按业务 Schema 校验，纯 Markdown 通过适配层提取。输出不合格留在待复核状态。使用者测试后再启用，更新生成版本，历史任务固定主从版本、知识库版本与模型。脚本默认禁用，审查后仅限隔离环境。</li>
+<li><strong>验收</strong>　部署时无自定义技能也能启动。以 ZIP 主从示例验证目录和绑定，以单 MD 验证编辑更新和停用。真实 Skill 后续通过页面导入并进行兼容性试跑，不承诺任意脚本无需适配。</li>
+</ul>
+<h3 id="ch10-2">绑定与版本切换</h3>
+<p>以学情诊断为例，教师选择主入口、依赖的子技能、适用学段和知识库，在模型授权范围内试跑。预览显示每一步的输入摘要、引用、输出校验结果和用量。试跑不写学生正式档案。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>执行规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>草稿</td>
+<td>缺少子技能时指出引用路径，允许保存修复</td>
+</tr>
+<tr>
+<td>试跑</td>
+<td>使用合成材料验证输入输出、引用位置、工具权限与预算</td>
+</tr>
+<tr>
+<td>启用</td>
+<td>将功能与可用版本绑定，新任务固定依赖版本</td>
+</tr>
+<tr>
+<td>回滚或停用</td>
+<td>新任务切换到选定有效版本或提示未配置。历史报告保留原版本，权限撤销即时生效</td>
+</tr>
+</tbody>
+</table></div>
+<p>技能只定义处理方法。知识正文由第 11 章管理，渠道密钥由第 12 章管理，执行器按第 13 章调度。</p></section><section class="chapter"><h2 id="ch11">11　知识库管理</h2>
+<h3 id="ch11-1">个性化 → 知识库</h3>
+<p>个性化下新增独立知识库菜单。初中物理、高中物理分别建库，支持先各上传一份全年级 MD，后续补充实验、公式和易错点专题。可按八年级上下、九年级全一册、必修及选择性必修各册、中高考专题分类。管理员发布公共库，教师可读公共库、维护本人私有库。知识库文档与题库题目分开保存，共用标准知识点 ID。</p>
+<p>列表按学段和权限过滤，展示文档数、知识点数、关联技能和索引状态。详情含知识文档、知识点目录、关联技能、检索测试和版本记录。上传、校对、发布或回滚时保留旧版本。检索先按机构、可见范围、学科、学段和绑定版本隔离，再按年级、教材和章节过滤。未命中时明示缺少依据，不自动扩大到另一学段。检索测试显示文档、版本和原文位置。</p>
+<ul>
+<li><strong>原文</strong>：学科、学段、来源、版本、摘要哈希、标题锚点。按标题和完整语义段落切块，保留公式、表格与教学规则。原文只有一份时也要固定版本。</li>
+<li><strong>目录</strong>：学科 → 学段 → 教材版本与版次 → 年级及册次 → 章 → 节。知识点有稳定编码、别名、先修关系。不同教材通过关联表共享知识点；章节改名不重建学生历史。</li>
+<li><strong>检索</strong>：先按学科、教材、知识点精确过滤，再做关键词检索。材料较多时增加 pgvector、Embedding 和可选重排，报告引用原文章节。向量服务不可用可降级到目录与关键词。</li>
+<li><strong>更新</strong>：上传新 MD → 预览增删和未匹配 ID → 教师校对 → 构建索引 → 样例回归 → 发布。失败保留旧版本。知识点合并或拆分须提供历史映射。私有学生记录不写入共享学科知识库。</li>
+</ul>
+<h3 id="ch11-2">诊断引用示例</h3>
+<p>八年级学生的速度题失分，先定位该生获授权的答题记录，再检索初中物理库中对应教材的速度定义与单位换算。报告将答题记录作为判断依据，将文档版本、标题路径和片段编号作为知识出处。没有答题证据时标记「待观察」，不能仅凭教材内容判断学生薄弱。</p>
+<p>索引按文档版本构建，切换前检查命中样例与越权样例。删除已绑定的库前先展示受影响的技能，解除或迁移绑定后停用。</p></section><section class="chapter"><h2 id="ch12">12　大模型配置</h2>
+<h3 id="ch12-1">管理后台 → 模型配置</h3>
+<p>仅管理员维护平台模型，教师使用已授权的模型名称，不接触渠道密钥。首期预留个人凭据字段，不开放教师自行填 Key。页面分“模型渠道”和“功能模型分配”，每个渠道可注册多个模型。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>处理规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>渠道与模型</td>
+<td>配置名称、服务商、OpenAI 兼容 Base URL、API Key、Model ID、能力、超时、最大输出 Token、启停和价格。允许多个服务商与同渠道多个模型</td>
+</tr>
+<tr>
+<td>能力与分配</td>
+<td>文本、视觉、结构化、工具、Embedding、Rerank。分别为对话、组卷、识题、诊断、阅卷、错因、变式、知识点识别、答案生成、向量化及重排选择主备模型</td>
+</tr>
+<tr>
+<td>选择顺序</td>
+<td>优先采用已授权且能力相符的技能指定模型，否则按功能默认模型；可恢复的超时、限流等才尝试同能力备用，主备不得相同。Embedding 换模型需重建对应索引</td>
+</tr>
+<tr>
+<td>测试与费用</td>
+<td>由后端用最小无学生数据样例测试，显示延时、能力和脱敏错误。实际模型调用按任务与渠道计量，功能统计单列连接测试。价格保留生效时间及币种，未知价格不能按零处理</td>
+</tr>
+<tr>
+<td>密钥边界</td>
+<td>管理员经 HTTPS 写入后端，独立密钥加密存储，支持轮换、撤销、审计。读取只返回掩码，禁止明文进入浏览器存储、日志、Git、导出或模型提示。后端限制可访问域名，校验解析地址和重定向，禁止访问内网及元数据地址</td>
+</tr>
+<tr>
+<td>原型限制</td>
+<td>只用虚构 Key 做格式演示，离线不发送、不保存密钥，不执行真实推理或连接测试。测试结果必须与真实服务状态区分</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ch12-2">配置生效流程</h3>
+<p>保存渠道 → 测试连接 → 验证业务能力 → 分配主备模型 → 用脱敏样例试跑 → 启用。文本成功不能代替图片识别测试。失败时保留上一次有效配置，页面展示错误类别和追踪号。渠道停用时列出受影响的功能，缺少可用模型时保留手工流程。</p></section><section class="chapter"><h2 id="ch13">13　AI Core 轻量化框架</h2>
+<p>服务端按业务注册工具，模型只提出调用参数。每次工具执行重新校验教师、机构、学生及文件权限。对话默认不读取任意学生资料，明确选择后显示上下文标签。档案更改、成绩确认和规则放宽必须由教师确认。文档、图片、网页字段只是输入材料，不授予工具权限。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>工作流</th>
+<th>模型需求</th>
+<th>应交给程序的部分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>题目抽取与分类</td>
+<td>普通文本模型，扫描件用视觉模型</td>
+<td>文件解析、字段校验、去重</td>
+</tr>
+<tr>
+<td>组卷 Skill</td>
+<td>轻量模型解析条件；模板组卷无需模型</td>
+<td>查询、配额、分数、导出</td>
+</tr>
+<tr>
+<td>学情诊断主 Skill 与子 Skill</td>
+<td>按材料长度、引用准确率和实测质量路由</td>
+<td>学生绑定、统计、版本、证据校验</td>
+</tr>
+<tr>
+<td>阅卷与错因</td>
+<td>阅卷 Skill 配合视觉模型识别手写，复杂推导按需使用推理模型</td>
+<td>确定性评分、上限、汇总、复核</td>
+</tr>
+<tr>
+<td>变式与讲解</td>
+<td>大模型配合变式或解题 Skill</td>
+<td>轻量工具按需验算，程序维护变式关联与到期时间</td>
+</tr>
+</tbody>
+</table></div>
+<p>教学业务调用边界　AI 组卷由 Skill 解析约束，数据库和选题程序负责选题。学情诊断依赖诊断 Skill、知识库和学生证据。重点巩固与复测进度由业务规则维护。诊断或巩固页面如需推荐实验，仅查询知识点与实验的映射，点击进入 3D 实验室后才启动引擎。</p>
+<h3 id="ch13-1">调用与追踪</h3>
+<p>注册清单包含技能 ID、入口、子技能依赖、允许的工具、输入输出 Schema、知识版本、超时、预算和评测样例。启动前检查依赖循环与缺失资源。使用现有可配置 API 先跑脱敏样本，不预设模型厂商或微调。长任务可取消、查看进度、分段重试；未通过校验的输出保留为草稿。</p>
+<p>一次诊断任务按以下顺序执行。</p>
+<ol>
+<li>API 核验授课关系、文件归属及额度，创建任务并固定配置版本。</li>
+<li>Worker 复查授权，加载 Skill 和允许访问的知识片段，向模型提供必要的脱敏材料。</li>
+<li>校验结构化结果及证据引用。失败保留原因和步骤，按实际调用记录用量。</li>
+<li>教师复核报告后由业务服务归档。重试归档不再次调用模型。</li>
+</ol></section><section class="chapter"><h2 id="ch14">14　轻量计算工具</h2>
+<p>轻量验算　解题、阅卷、补题和错题变式按需使用 Python 工具。首期优先用 Decimal 做十进制计算，结合常用公式和单位换算规则。随题型需要再引入 Pint 处理单位和量纲、SymPy 校验受支持的公式等价性。工具只接收通过 Pydantic 校验的参数和已注册的公式标识，不执行模型生成的任意代码。</p>
+<p>复核边界　记录计算输入、单位、结果与适用条件。条件不完整、工具不可用或题型不支持时标记未核验，需要验算的结果交教师确认，不回退调用 PhysicsOS。工具验证通过也不能替代教师对题意、评分依据和新题质量的审核。</p>
+<h3 id="ch14-1">验算示例</h3>
+<p>平均速度工具接收带单位的路程和时间。8 m、4 s 返回 2 m/s，候选答案 7.2 km/h 经换算一致。时间为零、量纲不符或缺少条件时返回原因。比较精度取自题目评分规则，保留原值、标准化值和工具版本。仅允许注册的运算，禁止执行模型生成的任意代码。</p></section><section class="chapter"><h2 id="ch15">15　独立 3D 实验室</h2>
+<h3 id="ch15-1">页面和运行边界</h3>
+<p>实验目录按学段、章节、知识点筛选。进入详情后展示场景、参数、运行控制、读数和实验说明。支持开始、暂停、重置与返回。由原题进入时保留来源和草稿。</p>
+<p>建议先用杠杆平衡验证。调整力和力臂，观察转动趋势与平衡状态。按实验定义限制参数范围，重置恢复初始条件。退出释放渲染和仿真资源。</p>
+<h3 id="ch15-2">集成验收</h3>
+<p>实验目录返回实验标识、资源版本及参数说明。只在进入实验时加载对应引擎。资源缺失或浏览器不支持时显示原因和返回入口。实验无需学生答卷或模型密钥，输出不写入评分、诊断和复测进度。</p></section><section class="chapter"><h2 id="ch16">16　管理后台与 Token 检测</h2>
+<p>管理后台使用可展开树形菜单。用户管理与用量统计见本章，模型配置见第 12 章。</p>
+<p><strong>用户管理</strong>　搜索账号、姓名、状态和角色，创建、编辑、重置登录凭据、停用、恢复和删除。第一阶段登录仅需账号和密码，无需填写机构名称。全平台仅有一个管理员，其余账号均为教师。新增账号固定为教师，禁止更改角色、停用或删除唯一管理员。底层机构字段仅作内部数据兼容保留；停用后撤销会话。删除前展示学生、试卷、任务和私有题数量，选择移交或归档，先逻辑删除。永久清理遵循配置的保留期并独立授权。</p>
+<p><strong>用量页</strong>　顶部展示今日、本月、选定区间的调用次数、输入、输出、缓存命中、失败率和可估算费用。按天趋势，下钻用户 → 功能 → 模型/渠道 → 请求。筛选日期、账号、功能、模型、状态，支持导出脱敏 CSV。功能枚举含聊天、导入识别、标注、组卷、诊断、阅卷、变式、向量化、实验讲解。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>核算规则</th>
+<th>设计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用量来源</td>
+<td>每次真实供应商调用独立记账；同一回执去重，重试发生实际消耗照实计入。任务汇总不再次计费</td>
+</tr>
+<tr>
+<td>价格</td>
+<td>按模型、渠道、生效时间和币种保存价目快照。区分未缓存输入、缓存读写、输出、图片和其他计量单位。供应商输入已含缓存时先拆分</td>
+</tr>
+<tr>
+<td>示例</td>
+<td>输入 1,000 含命中 200，输出 300。按百万 Token 计价，估算为 (800 × 输入单价 + 200 × 命中单价 + 300 × 输出单价) ÷ 1,000,000。按张计价另算</td>
+</tr>
+<tr>
+<td>例外</td>
+<td>无价格显示“未定价”，无用量显示“待对账”，不记为零。币种分别汇总。首版只统计与预算提醒，不扣费、不默认限额</td>
+</tr>
+</tbody>
+</table></div></section><section class="chapter"><h2 id="ch17">17　PhysicsOS 复用与迁移方案</h2>
+<h3 id="ch17-1">迁移范围与授权</h3>
+<p>现有检视目录 D:\myproject\PhysicsOS-main。下表路径均相对该目录。当前快照未发现 .git，不能据此认定线上版本。正式抽取前固定来源提交、文件哈希、许可证、依赖版本和对应测试。首批分别验证 3D 实验室的 PhysicsOS 引擎复用和轻量 AI Core 的组件适配，题库和学生业务新写。</p>
+<blockquote>
+<p><strong>授权待核实</strong>　根 LICENSE 与 README.md 标为 Apache 2.0，NOTICE.md 却声明 PolyForm Noncommercial，并列出第三方 CC BY-NC-SA 数据。逐文件确认来源版本及使用权限，保留相应声明。未澄清时先独立实现接口和测试，不将有争议的源码、题库、图片或模型配置复制到产品。新项目初始化不代表完成授权或迁移。</p>
+</blockquote>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>原路径</th>
+<th>迁移决定与目标</th>
+<th>验证条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>packages/shared、physics-units、physics-math、physics-core、physics-scene、physics-verifier</td>
+<td>梳理最小依赖闭包，优先共享版本化包。engine-mechanics 的包清单直接引用这六项</td>
+<td>无旧站运行时依赖；单位、边界条件、确定性结果对照</td>
+</tr>
+<tr>
+<td>packages/engine-*</td>
+<td>原目录共 15 包。初中优先 mechanics、lever、fluid、optics、acoustics、thermal、circuit、electric、magnetic；wave、induction、collision、composite、electric-region、modern 按课程与依赖引入</td>
+<td>首例平均速度或杠杆，后测光学与电路；记录实际支持范围，不能覆盖的题返回 unsupported</td>
+</tr>
+<tr>
+<td>packages/physics-runtime、physics-observation、physics-workbench、experiment-validation、experiment-packages/lab-collection</td>
+<td>按实验抽取参数、渲染和观测接口。先做一个实验，不拉入旧导航和登录</td>
+<td>页面可加载、暂停、复位、读数，卸载后释放资源</td>
+</tr>
+<tr>
+<td>tools/physics-compute/src/{compute,server,token}.ts</td>
+<td>首期不迁移、不部署。后续仅在 3D 实验室需要服务端仿真时单独评估</td>
+<td>无 Compute 服务时可独立运行教学业务和浏览器端实验</td>
+</tr>
+<tr>
+<td>services/api/src/physicsos_api/agent/models.py、ops/model_pool.py</td>
+<td>按需抽取模型接口、渠道选择与流式响应，剥离旧用户权限和供应商配置</td>
+<td>模拟渠道成功、限流、超时、断流；失败切换不重复落档</td>
+</tr>
+<tr>
+<td>agent/model_metering.py、packages/model-usage-outbox</td>
+<td>复用计量思路，替换 teaching.common 和 teaching.models.UsageReceipt 依赖，映射新用量表</td>
+<td>重复回执不重复计量；有消耗的重试可审计</td>
+</tr>
+<tr>
+<td>agent/problem_context.py、knowledge/{library,splitting,embeddings,retrieval,rerank,access}.py</td>
+<td>评估文件输入、切片、检索与重排；改用新文件授权和学科版本</td>
+<td>题图、指定页、原文锚点可追溯；跨学生检索返回空或拒绝</td>
+</tr>
+<tr>
+<td>agent/workflows.py、agent/runner.py、workers/、services/pi-agent</td>
+<td>仅参考任务状态、工具调用与预算的设计。独立实现教学工作流，不整体迁移原 Agent 框架</td>
+<td>无旧角色提示词、画布或课件指令；工具重放不产生额外写入</td>
+</tr>
+<tr>
+<td>packages/question-core、question-paper、exam-standard、services/api/src/physicsos_api/papers/</td>
+<td>参考题目字段、采分点、DOCX 导出测试。重新实现搜索、扫描识题和正式选题；现有部分起草使用固定题干或答案</td>
+<td>真实 19 题来自授权题库，不出现占位文案，Word 可编辑</td>
+</tr>
+<tr>
+<td>apps/web、packages/product-ui、teaching/、apps/android</td>
+<td>不整包搬迁；登录、管理页和业务模型按新项目实现</td>
+<td>新项目在原站离线时仍能建档、查题、组卷和导出</td>
+</tr>
+</tbody>
+</table></div>
+<p>表中 agent/、ops/、knowledge/ 和 workers/ 的 Python 相对路径基于 services/api/src/physicsos_api/。</p>
+<h3 id="ch17-2">验证顺序</h3>
+<p><strong>演进方式</strong>　第一步用适配接口及脱敏样例做对照测试；第二步将审核通过的引擎按固定版本发布为内部依赖，避免维护两份源码；第三步若原 PhysicsOS 也需要改为共享依赖，另行立项回归，首期不修改原站。不迁移真实用户、密码、历史聊天、生产密钥、数据库或旧缓存。</p></section><section class="chapter"><h2 id="ch18">18　数据库详细设计</h2>
+<p>以下是迁移脚本的设计依据。所有表（含关联表）的主键统一使用 PostgreSQL 自增列 <code>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</code>。关联表仍对业务字段组合设置唯一约束。业务表含 org_id、created_at、updated_at，需追责的行含 created_by。时间用 timestamptz 存 UTC，教学日期用 date，分值 numeric(8,2)，金额 numeric(20,8)，Token 用 bigint。所有引用内部主键的外键统一使用 BIGINT。外部来源编号、供应商请求号等按来源格式保留。试卷、诊断报告、AI 任务和文件等对外资源可按需增加独立的 <code>public_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid()</code>，仅用于对外标识，内部关联仍使用自增主键，访问时仍须鉴权。带版本的正文用 JSONB，常用筛选字段建列和约束。机构内的关联使用复合外键 (org_id, 关联对象 ID) 引用目标表的 (org_id, id) 唯一约束，防止跨机构引用。共享学科字典与机构数据分离。</p>
+<h3 id="ch18-1">核心实体关系图（ER）</h3>
+<pre><code class="language-text">机构 ──&lt; 账号 ──&lt; 授课关系 &gt;── 学生学科档案 &gt;── 学生
+                                  ├──&lt; 课堂记录
+                                  ├──&lt; 诊断报告 ──&lt; 证据
+                                  ├──&lt; 考试作答 ──&lt; 逐题作答 ──&lt; 评分修订
+                                  └──&lt; 错题系列 ──&lt; 错误事件 / 复查历史
+教材 ──&lt; 章节 &gt;──&lt; 知识点 &gt;──&lt; 题目版本 &gt;── 题目
+试卷 ──&lt; 卷版本 ──&lt; 卷内题目 &gt;── 题目版本
+考试作答 &gt;── 卷版本                后台任务 ──&lt; 模型调用 ── 用量回执
+</code></pre>
+<h3 id="ch18-2">身份、教学关系与知识</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>核心字段</th>
+<th>约束与查询</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>organizations / users</td>
+<td>name；login, password_hash, status, deleted_at</td>
+<td>机构内登录名唯一，禁用立即失效</td>
+</tr>
+<tr>
+<td>user_roles / sessions</td>
+<td>user_id, role；user_id, token_hash, expires_at, revoked_at</td>
+<td>用户角色唯一，只存会话摘要</td>
+</tr>
+<tr>
+<td>students</td>
+<td>student_no, display_name, school, linked_user_id?, status</td>
+<td>机构内编号唯一，不以姓名合并</td>
+</tr>
+<tr>
+<td>student_subjects</td>
+<td>student_id, subject_id, grade, book_id, enrolled_on, entry_score, full_score, target_score, baseline_report_id?, status</td>
+<td>学生×学科×入学期唯一；基线须同档案且为入学报告</td>
+</tr>
+<tr>
+<td>teacher_assignments</td>
+<td>teacher_id, student_subject_id, permission, valid_from, valid_to</td>
+<td>同一有效关系唯一，按教师查在读学生</td>
+</tr>
+<tr>
+<td>classroom_records</td>
+<td>student_subject_id, lesson_date, content, point_refs, participation, homework, problems, note, next_plan</td>
+<td>按档案和日期倒序，修订留痕</td>
+</tr>
+<tr>
+<td>subjects / textbooks</td>
+<td>code, stage；subject_id, publisher, edition, grade, volume</td>
+<td>版次、年级和册别共同唯一</td>
+</tr>
+<tr>
+<td>chapters / chapter_points</td>
+<td>book_id, parent_id, code, title, sort_no；chapter_id, point_id</td>
+<td>章和节同表，禁止跨书父节点和循环</td>
+</tr>
+<tr>
+<td>knowledge_points / point_edges</td>
+<td>subject_id, code, title, aliases；from_id, to_id, relation</td>
+<td>编码稳定；先修边禁止环</td>
+</tr>
+<tr>
+<td>knowledge_bases / knowledge_documents</td>
+<td>owner_id, visibility, subject_id, stage, name；base_id, title, source_file_id, digest</td>
+<td>学段与可见范围必填；版本清单固定所含文档</td>
+</tr>
+<tr>
+<td>knowledge_versions / knowledge_chunks</td>
+<td>base_id, subject_id, source_file_id, digest, status；version_id, anchor, body, point_id, vector, embedding_model</td>
+<td>原文可回溯；索引按模型与维度隔离</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ch18-3">题库与试卷</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>核心字段</th>
+<th>约束与查询</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>import_batches / import_errors</td>
+<td>admin_id, source_file_id, parser_version, meta, catalog_snapshot, counters；batch_id, row_no, field, code, message</td>
+<td>固定 zujuan-v1，逐文件确认目录，保留错误行</td>
+</tr>
+<tr>
+<td>import_rows</td>
+<td>batch_id, row_no, raw_ref, normalized, issues, state, question_version_id</td>
+<td>批次内行号唯一，失败可单行重试</td>
+</tr>
+<tr>
+<td>questions</td>
+<td>subject_id, owner_id, visibility, source_type, source_question_id?, source_version_id?, current_version_id, status, source_system, external_id</td>
+<td>PUBLIC 归机构，owner_id 为空，created_by 记录管理员；PRIVATE 必须绑定教师。来源编号按机构、范围、私有题主与来源去重</td>
+</tr>
+<tr>
+<td>question_versions</td>
+<td>answer_state, source_difficulty, methods, ability_tags, question_id, revision, kind, difficulty, score, stem, body, answer, source, digest, status, reviewed_by</td>
+<td>题目×版本唯一；正式题发布检查完整度；正文不可原地改写</td>
+</tr>
+<tr>
+<td>question_chapters / question_points</td>
+<td>version_id, chapter_id, is_primary；version_id, point_id, weight</td>
+<td>一个主章节，支持多教材；双向索引</td>
+</tr>
+<tr>
+<td>question_assets / question_variants</td>
+<td>version_id, file_id, role, position；parent_version_id, child_version_id, variant_kind, task_id</td>
+<td>题图答案图隔离，变式禁止自引用与循环</td>
+</tr>
+<tr>
+<td>paper_drafts / draft_items</td>
+<td>owner_id, constraints, student_subject_id?, lock_version；draft_id, question_version_id, ordinal, score, locked</td>
+<td>同草稿同题去重，乐观锁防覆盖</td>
+</tr>
+<tr>
+<td>papers / paper_versions</td>
+<td>owner_id, title, subject_id；paper_id, revision, template_version, constraints, total, digest</td>
+<td>版本唯一，定稿后只读</td>
+</tr>
+<tr>
+<td>paper_items</td>
+<td>source_mistake_series_id?, paper_version_id, question_version_id, question_no, section, points, content_snapshot, rubric_snapshot</td>
+<td>卷内题号唯一，分值合计与总分一致</td>
+</tr>
+<tr>
+<td>exports</td>
+<td>entity_version_id, entity_type, format, audience, file_id, job_id, digest</td>
+<td>对象版本、模板、受众和格式区分缓存，学生卷禁止取教师文件</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>权限约束</strong>　questions 检查 visibility 与 owner_id 一致，JSON 来源只允许 PUBLIC。分别为公共和私有范围建立部分唯一索引，避免空 owner_id 造成重复。副本使用 copy 来源并记录父版本，不继承公共题外部唯一键。查询索引覆盖机构、可见范围、题主与状态。学生训练记录不授予原私有题访问权。</p>
+<h3 id="ch18-4">学情、作答与错题</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>核心字段</th>
+<th>约束与查询</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>skill_packages / skill_files</td>
+<td>owner_id, code, stage, entry_path；version_id, relative_path, file_id, digest</td>
+<td>主文件、子技能和资源按相对路径存储</td>
+</tr>
+<tr>
+<td>skill_bindings / skill_knowledge_bindings</td>
+<td>owner_id, subject_id, stage, feature, skill_version_id, model_id?；binding_id, base_id</td>
+<td>只绑定授权资源，运行时冻结版本</td>
+</tr>
+<tr>
+<td>skill_versions</td>
+<td>code, version, manifest, digest, active</td>
+<td>技能及版本唯一，记录子依赖</td>
+</tr>
+<tr>
+<td>diagnosis_reports</td>
+<td>student_subject_id, kind, task_id, skill_version_id, knowledge_version_id, findings, markdown, status</td>
+<td>task_id 唯一；按档案、类型、日期查询</td>
+</tr>
+<tr>
+<td>report_evidence / mastery_snapshots</td>
+<td>report_id, point_id, evidence_ref, revision；student_subject_id, point_id, score, max_score, sample_count, as_of</td>
+<td>证据引用受授权约束，历史快照追加保存</td>
+</tr>
+<tr>
+<td>personal_skills</td>
+<td>owner_id, name, version, content_ref, active</td>
+<td>个人技能按所有者授权</td>
+</tr>
+<tr>
+<td>paper_assignments</td>
+<td>student_subject_id, paper_version_id, name_snapshot, state</td>
+<td>定稿幂等写入考试记录，生成命名试卷及下载缓存隔离键</td>
+</tr>
+<tr>
+<td>focus_items</td>
+<td>student_subject_id, attempt_id, paper_item_id, question_version_id</td>
+<td>作答与卷内题唯一，归档时由逐题标记产生</td>
+</tr>
+<tr>
+<td>retest_groups</td>
+<td>series_id, attempt_id, total_count, correct_count, result, confirmed_at</td>
+<td>原错题系列与本次作答唯一；按最近归档时间读取进度</td>
+</tr>
+<tr>
+<td>exam_attempts</td>
+<td>student_subject_id, paper_version_id, attempt_no, taken_on, status, total, confirmed_by</td>
+<td>档案×卷版本×次序唯一，允许合法复测</td>
+</tr>
+<tr>
+<td>answer_records</td>
+<td>attempt_id, paper_item_id, part_key, file_id, bbox, raw_answer, normalized, state</td>
+<td>作答×卷内题×小问唯一，题目必须属于该卷</td>
+</tr>
+<tr>
+<td>grading_results</td>
+<td>focus_selected, retest_error_reason?, answer_record_id, revision, rubric_result, suggested, final_score, confidence, reason, reviewer_id</td>
+<td>修订追加，只有一个当前确认版本，分数不能越界</td>
+</tr>
+<tr>
+<td>mistake_series</td>
+<td>student_subject_id, root_question_id, first_wrong_on, last_wrong_on, streak, state</td>
+<td>同档案和训练根唯一，跨变式聚合</td>
+</tr>
+<tr>
+<td>mistake_events</td>
+<td>series_id, question_version_id, answer_record_id?, source, wrong_on, error_tags, note, image_id?, state</td>
+<td>有作答时按来源作答唯一；拍照用录入请求键去重，支持冲销</td>
+</tr>
+<tr>
+<td>review_plans</td>
+<td>series_id, stage, due_on, policy_version, status, snooze_until</td>
+<td>每系列一条活动计划，按状态和日期查到期项</td>
+</tr>
+<tr>
+<td>review_records / reminders</td>
+<td>series_id, attempt_id, result, reviewed_on；plan_id, teacher_id, local_day, state</td>
+<td>复测事件唯一；同计划同教师每天一次通知</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ch18-5">任务、存储与审计</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>核心字段</th>
+<th>约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>files / file_links</td>
+<td>storage_key, sha256, mime, size, access_scope；file_id, entity_type, entity_id, purpose</td>
+<td>私有对象键唯一，关联对象再鉴权</td>
+</tr>
+<tr>
+<td>jobs / job_steps</td>
+<td>kind, owner_id, input_ref, idempotency_key, state, progress, result_ref；job_id, step, attempt, error_code</td>
+<td>机构、操作者、业务类型、幂等键唯一；重试保留步骤</td>
+</tr>
+<tr>
+<td>outbox_events</td>
+<td>event_key, event_type, payload_ref, delivered_at</td>
+<td>与业务同事务写入，消费者按事件键去重</td>
+</tr>
+<tr>
+<td>model_providers / model_configs</td>
+<td>name, protocol, base_url；provider_id, model_key, capabilities, max_tokens, timeout, active</td>
+<td>渠道下模型标识唯一</td>
+</tr>
+<tr>
+<td>model_credentials</td>
+<td>provider_id, owner_id?, secret_ref, key_version, masked_suffix, state</td>
+<td>只保存密文引用与掩码；首期仅平台级凭据</td>
+</tr>
+<tr>
+<td>model_function_bindings / model_prices</td>
+<td>feature, primary_id, fallback_id?；model_id, currency, units, prices, effective_at</td>
+<td>限管理员修改，按生效时间生成用量快照</td>
+</tr>
+<tr>
+<td>model_calls / usage_receipts</td>
+<td>job_id, actor_id, feature, route, model, request_id, state；call_id, input_tokens, output_tokens, cache_read, extra_units, cost, currency, price_snapshot</td>
+<td>渠道及请求号唯一；按机构、时间、用户、功能聚合</td>
+</tr>
+<tr>
+<td>audit_logs</td>
+<td>actor_id, action, resource_type, resource_id, revision, trace_id, at</td>
+<td>追加写入，记录导出、授权、删改和评分，不存完整学生材料</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>必须在事务中完成的写入</strong>　①定稿冻结题目、评分与总分，同时绑定学生考试记录；②成绩、错题事件、重点巩固、分组复测结果与原因、复查计划和待办事件一起提交；③诊断归档和首次基线关联一起提交。并发确认用行锁和预期版本，重复请求返回同一个结果。外部模型、渲染、文件上传放在长事务之外。历史引用禁止级联误删。</p>
+<h3 id="ch18-6">查询与一致性约束</h3>
+<p>建议按授课关系与学生状态、题目范围与教材章节、学生与复查到期时间建立复合索引。以真实筛选计划验证索引。关联项按业务组合键唯一，另保留自增主键。BIGINT 标识通过 JSON 十进制字符串传输，前端禁止转为浮点数。</p></section><section class="chapter"><h2 id="ch19">19　API 接口与任务契约</h2>
+<p>前缀 /api/v1。列表统一支持 cursor、limit 和结构化 filters。文件先上传返回 file_id，禁止客户端传任意服务器路径。耗时操作返回 HTTP 202 和 jobId，查询任务或订阅进度。以下是首轮接口清单，正式契约由 Pydantic 生成 OpenAPI。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>资源</th>
+<th>接口与操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>技能与知识</td>
+<td>POST /skill-packages、/skills/{id}/bindings、/skills/{id}/test；/knowledge/bases 及 /{id}/documents、/publish、/rollback、/search-test。校验权限及学段</td>
+</tr>
+<tr>
+<td>模型配置</td>
+<td>管理员 /admin/model-providers、/admin/models、/admin/model-bindings、/admin/model-prices；POST /admin/model-providers/{id}/rotate-key、/admin/models/{id}/test。读取接口不返回原密钥</td>
+</tr>
+<tr>
+<td>题目答案</td>
+<td>管理员 POST /admin/questions/answer-jobs 按题或批量生成；PATCH /admin/questions/{id}/answer-review 记录核验人、版本和结果</td>
+</tr>
+<tr>
+<td>技能与出卷</td>
+<td>GET/POST /skills，PATCH /skills/{id}；定稿传 studentSubjectId，批改读取 assignmentId；逐题复核传 focusSelected、retestErrorReason；错题按 retestStatus 过滤，GET /profiles/{id}/focus 查询巩固项</td>
+</tr>
+<tr>
+<td>身份</td>
+<td>POST /auth/login、/auth/logout；GET /me、/capabilities；/admin/users 增删改查及停用、重置、移交；GET /admin/usage</td>
+</tr>
+<tr>
+<td>教材</td>
+<td>GET /subjects、/textbooks、/chapters、/points；POST /knowledge/versions 及 /{id}/publish，维护角色限定</td>
+</tr>
+<tr>
+<td>学生</td>
+<td>/students 增查改与归档；/students/{id}/subjects 绑定；/profiles/{id}/lessons 增查改；GET /profiles/{id}/overview</td>
+</tr>
+<tr>
+<td>题库</td>
+<td>POST /files、/imports、/imports/{id}/preview、/imports/{id}/commit；GET /imports/{id}/rows；/questions 查询与新建、版本、审核、停用</td>
+</tr>
+<tr>
+<td>组卷</td>
+<td>POST /drafts；PATCH /drafts/{id}/items；POST /drafts/{id}/compose、/finalize；GET /papers；POST /paper-versions/{id}/exports</td>
+</tr>
+<tr>
+<td>诊断</td>
+<td>POST /profiles/{id}/diagnoses；GET /profiles/{id}/reports；GET /reports/{id}；POST /reports/{id}/exports、/set-baseline</td>
+</tr>
+<tr>
+<td>批改</td>
+<td>POST /profiles/{id}/attempts；POST /attempts/{id}/grade；PATCH /answers/{id}/review；POST /attempts/{id}/confirm、/correct</td>
+</tr>
+<tr>
+<td>错题</td>
+<td>GET/POST /profiles/{id}/mistakes；GET /reviews/due；POST /reviews/{id}/snooze、/profiles/{id}/variant-drafts</td>
+</tr>
+<tr>
+<td>助教及实验</td>
+<td>POST /assistant/turns 仅可调用授权的教学工具；GET /experiments 提供实验目录。首期不向助教开放物理引擎核验接口</td>
+</tr>
+<tr>
+<td>任务</td>
+<td>GET /jobs/{id}、/jobs/{id}/events；POST /jobs/{id}/retry、/cancel；GET /files/{id}/download</td>
+</tr>
+</tbody>
+</table></div>
+<p>任务状态 queued → running → needs_review 或 succeeded；允许 failed、cancelled。业务审核状态与技术任务状态分别保存。断线重连读取最后事件序号。生成类请求使用 Idempotency-Key，内容改变不得复用同键。编辑时提交预期版本。401 重新登录，403 禁止，404 资源不可见，409 版本冲突，422 返回字段级错误和缺题明细，429 排队或预算提醒。错误包含 traceId，不泄露堆栈。</p>
+<h3 id="ch19-1">题库权限接口补充</h3>
+<ul>
+<li>GET /api/v1/questions?scope=all|public|mine 只在当前授权集合里缩小范围。教师查他人私有题返回 404，操作公共题写接口返回 403。</li>
+<li>POST /api/v1/questions/{id}/copy-to-mine 接受来源版本和幂等键，服务端设置 PRIVATE 与当前教师 ID。公共题变更冲突返回 409，请重新预览。</li>
+<li>/api/v1/admin/question-imports 管理 JSON 上传、预览、提交、异常行、重试、撤销及记录，使用固定版本解析器。教师直调均返回 403。通用 /imports 仅接收允许的手工、PDF 和图片来源；校验实际内容与解析器，不能靠改扩展名、伪造角色或更改批次目标绕过。普通 API 仍可使用 JSON 请求体。</li>
+<li>服务端从登录身份确定 org_id、owner_id、visibility。公共题增删改、批量审核及任务执行时重查管理员权限；撤权后未执行的批次不得继续写入。禁止通过更新个人题修改归属。</li>
+</ul>
+<h3 id="ch19-2">定稿交互示例（建议契约）</h3>
+<p><code>POST /api/v1/drafts/{id}/finalize</code> 携带 <code>Idempotency-Key</code>。请求与成功响应如下。</p>
+<pre><code class="language-json">{"studentSubjectId":"83","expectedVersion":4}
+</code></pre>
+<pre><code class="language-json">{"paperVersionId":"501","assignmentId":"702","status":"pending_grading"}
+</code></pre>
+<p>预览不调用定稿接口。后端重新验证学生、草稿、题目可见性和分值。成功后按考试记录 ID 跳转，导出失败可使用同一卷版本重试。</p></section><section class="chapter"><h2 id="ch20">20　文件与资源存储</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>资源</th>
+<th>保存与访问</th>
+<th>生命周期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>导入 JSON、PDF、题图</td>
+<td>暂存后按批次校验，题图转存受控对象</td>
+<td>失败暂存按策略清理，已引用题图随版本保留</td>
+</tr>
+<tr>
+<td>答题照片与报告</td>
+<td>关联学生和作答，预览及下载重新鉴权</td>
+<td>按学生资料保留策略处理</td>
+</tr>
+<tr>
+<td>Skill、知识文档</td>
+<td>原件与解析产物分开，记录摘要与版本</td>
+<td>旧版本仍被引用时禁止物理删除</td>
+</tr>
+<tr>
+<td>Word 与预览</td>
+<td>区分学生卷与答案卷，固定卷面快照</td>
+<td>缓存过期可按原版本重建</td>
+</tr>
+</tbody>
+</table></div>
+<p>对象键由服务端生成。上传完成后校验内容与校验和，业务表只引用文件 ID。清理前复核引用与保留期限，记录清理结果。哈希相同不授予跨用户读取权限。</p></section><section class="chapter"><h2 id="ch21">21　系统安全设计</h2>
+<ul>
+<li>私有文件下载每次鉴权，短期签名链接。强制 MIME 与大小检查、页数与解压限制。文档转换在限时无外网环境。图片发模型前尽量裁去姓名、学校和联系方式，禁止日志记录学生全文、密钥、Cookie。外部模型的数据处理范围与留存期上线前确认。</li>
+</ul>
+<p>导入的网页字段、技能说明和知识文本均视为外部内容。展示前过滤不安全标记，模型输出只能进入已授权的业务接口。管理员配置变更、私有数据导出和评分更正保留审计。上线前确定留存期限、删除流程及外部模型的数据处理约定。</p></section><section class="chapter"><h2 id="ch22">22　部署与运维</h2>
+<ul>
+<li>新仓库使用独立远端、容器项目名、环境、数据库角色、卷、队列前缀和文件桶。与原站同机需先确认 CPU、内存、磁盘和队列峰值，独立域名待定。遵循现有分工，Web 和服务端源码工作在 Mac，正式集成与验证走新服务器 Docker 的隔离环境，不覆盖 PhysicsOS 路径或旧恢复点。</li>
+<li>备份数据库、原件和版本清单，测试恢复到隔离库。发布采用向后兼容迁移、候选镜像、冒烟验证、切换与回滚。禁止不备份直接删除旧列或存储。停用 AI 时仍可手工录入、组卷、导出与手工评分。</li>
+<li>建议首轮性能基线：10 万题测试集，20 并发教师下常用筛选首屏 P95 小于 1 秒；图文导出和 AI 任务异步，提交后 2 秒内应显示任务状态。实际指标随硬件与样本复测。</li>
+</ul>
+<p>发布前用独立环境演练数据库迁移和恢复。验证登录、查题、出卷、文件下载和队列消费后切换。失败时停止新任务，回切兼容版本，核对未完成任务与用量回执。</p></section><section class="chapter"><h2 id="ch23">23　测试与验收</h2>
+<ul>
+<li>评测样本按题型、清晰度、手写与教材分层，教师复核作为参考。跟踪题号匹配率、客观题一致率、分步得分偏差、漏复核率、无证据诊断数、每份成本。未评测前不开放无人确认的正式阅卷。</li>
+</ul>
+<h3 id="ch23-1">可执行验收用例</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>输入与步骤</th>
+<th>通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T01</td>
+<td>两名教师各建同名学生，尝试用对方 ID 查询、下载和调用助教</td>
+<td>均无法越权；管理员仅看用量也看不到答案</td>
+</tr>
+<tr>
+<td>T02</td>
+<td>导入缺 knowledge、缺 answer、难度未知、跨页缺图的记录</td>
+<td>列表、展开、搜索正常；错误定位到行，补齐前不能进入正式题库</td>
+</tr>
+<tr>
+<td>T03</td>
+<td>重传 JSON，改变同一外部编号的答案，撤销批次</td>
+<td>重复跳过，变化进入版本对比，历史卷不变</td>
+</tr>
+<tr>
+<td>T04</td>
+<td>文本 PDF、扫描 PDF 与拍照分别导入</td>
+<td>提取结果可回看原页；失败时进入待处理，禁止显示虚假成功</td>
+</tr>
+<tr>
+<td>T05</td>
+<td>跨页选题、刷新、锁题，使用 10/3/1/5 示例</td>
+<td>19 题、100 分、范围正确，已选不丢失，无重复</td>
+</tr>
+<tr>
+<td>T06</td>
+<td>候选应用题只剩 3 道</td>
+<td>明示差 2 道，不越范围，不自动生成替补</td>
+</tr>
+<tr>
+<td>T07</td>
+<td>导出带图与公式的学生卷、教师卷，再修改题库</td>
+<td>纸张 A4、分值页码正确、学生卷无答案、历史卷仍可重现</td>
+</tr>
+<tr>
+<td>T08</td>
+<td>入学诊断重试两次，随后做阶段诊断</td>
+<td>仅一份初始关联，第二次独立诊断保留，证据可打开</td>
+</tr>
+<tr>
+<td>T09</td>
+<td>答卷缺页、题号错位、模糊单位、等价解法</td>
+<td>标记疑点，未确认前无正式扣分，教师调整可追溯</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>同一批改重复确认，再将错改对</td>
+<td>成绩、错题和复查无重复；更正后同步更新，保留审计</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>上传单题图，复查后生成变式再次做错</td>
+<td>图片与阅卷错题可统一查询，变式关联原题，复查阶段重置</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>复查任务重复执行，同日重复答对，暂停再恢复</td>
+<td>无重复提醒和重复晋级，逾期内容可查看</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>供应商超时、重复回执、缺价格</td>
+<td>任务可恢复，账单不重复，未定价不当零成本</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>停用用户、移交学生、尝试删除最后管理员</td>
+<td>会话失效，授权正确移交，最后管理员受保护</td>
+</tr>
+<tr>
+<td>T15</td>
+<td>模拟新学科配置、不部署 Compute 并禁用实验引擎</td>
+<td>物理档案与模拟数据隔离；仅实验仿真受影响。手动及 AI 组卷、解题、阅卷、变式、诊断和重点巩固正常，均无引擎调用。轻量工具不支持的题显示未核验</td>
+</tr>
+<tr>
+<td>T16</td>
+<td>管理员导入 JSON，教师尝试访问导入预览、提交、重试、伪装 PDF 或更改目标</td>
+<td>管理员可入公共草稿；教师无入口，接口拒绝且无数据写入</td>
+</tr>
+<tr>
+<td>T17</td>
+<td>公共 50,000 道，A 私有 300 道，B 私有 500 道</td>
+<td>各自仅可选 50,300 和 50,500 道，管理员可看数量但不能直接读私有内容</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>A 复制、编辑、删除公共题副本；管理员更新原题</td>
+<td>副本与原题版本独立，B 只见公共题，重复请求不重复复制</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>B 在手动和 AI 组卷、向量检索、变式、附件和导出中指定 A 的私有题</td>
+<td>候选、模型输入、结果和文件均不泄露，授权变化后缓存不可复用</td>
+</tr>
+<tr>
+<td>T20</td>
+<td>教师手动、PDF、图片、AI 生成及错题变式各存一题，再伪造 PUBLIC</td>
+<td>均归本人私有，越权请求被拒，公共库数量不变</td>
+</tr>
+<tr>
+<td>T21</td>
+<td>检查导航、角色与学生页签</td>
+<td>技能独立、组卷并入题库、3D 实验室可进入、后台树可折叠；教师不见管理员录入题；只在错题本拍照录错题</td>
+</tr>
+<tr>
+<td>T22</td>
+<td>搜索同名学生、预览、取消、再次确认并下载</td>
+<td>以编号区分，姓名进入 Word，正确档案只新增一条待批改记录</td>
+</tr>
+<tr>
+<td>T23</td>
+<td>给对题和错题添加巩固，退出或提交归档</td>
+<td>未提交无记录，归档后标记题进重点巩固，失分题同步入错题本</td>
+</tr>
+<tr>
+<td>T24</td>
+<td>同卷两组各 5 题，分别 4/5 和 5/5；再复测</td>
+<td>各组独立为复测错误和复测正确，每组推进一次；可按进度筛选，下一次全对不抹掉上轮原因</td>
+</tr>
+<tr>
+<td>T25</td>
+<td>同批上传 136255、136268 两个样例并重传</td>
+<td>20 条、四种题型、20 份答案与解析；保留 4 空、多选 ABC、解答题换行、重复图位。重传新增 0 条</td>
+</tr>
+<tr>
+<td>T26</td>
+<td>旧文件缺答案或 OCR 冲突</td>
+<td>只报疑点，不自动消耗 Token；未核验不能用于自动评分或正式答案卷</td>
+</tr>
+<tr>
+<td>T27</td>
+<td>上传 MD、主从 ZIP，绑定学段、技能与知识库，发布再回滚</td>
+<td>依赖可定位，历史结果可追溯；跨学段与跨教师检索无泄漏</td>
+</tr>
+<tr>
+<td>T28</td>
+<td>配置渠道、价格、能力、主备，验证教师无法访问；导出带图 Word</td>
+<td>真实服务校验授权、密钥脱敏与失败切换；学生卷按原型排版，题图与选项对应，答案卷含核验解析</td>
+</tr>
+<tr>
+<td>T29</td>
+<td>录入 8 个学生，打开出卷弹框，滚动到底再搜索编号</td>
+<td>默认可见 5 行，能找到第 8 人，背景不动，取消无考试记录</td>
+</tr>
+<tr>
+<td>T30</td>
+<td>禁用实验资源并关闭 Compute，运行教学流程</td>
+<td>仅实验给出不可用提示，其他业务不调用仿真</td>
+</tr>
+<tr>
+<td>T31</td>
+<td>更新诊断技能与知识文档后回滚，检查旧报告</td>
+<td>旧报告版本不变，新任务使用回滚版本，跨学段检索无结果</td>
+</tr>
+<tr>
+<td>T32</td>
+<td>同一确认请求重发，另一个窗口提交过期修订</td>
+<td>无重复错题、巩固或提醒，过期修订返回 409</td>
+</tr>
+<tr>
+<td>T33</td>
+<td>关闭模型渠道，打开实验并手工组卷</td>
+<td>实验可运行，手工定稿和 Word 下载可用</td>
+</tr>
+</tbody>
+</table></div></section><section class="chapter"><h2 id="ch24">24　分阶段开发计划</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>里程碑</th>
+<th>交付与退出条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0 风险验证</td>
+<td>固定代码来源与授权；两份组卷网 JSON 契约样例、一个共享实验、一次网关计量、一个诊断样例、一个带图公式的 Word 样张。缺样本时使用模拟契约并标明未通过真实验收</td>
+</tr>
+<tr>
+<td>M1 基础</td>
+<td>登录、唯一管理员与教师权限、学生建档、课堂记录、教材知识目录、任务和基础用量；通过 T01、T14</td>
+</tr>
+<tr>
+<td>M2 教师可用版</td>
+<td>四种录入、题库筛选、手动组卷、草稿、定稿、双 Word、个人图片错题；T02–T05、T07、T16–T18，检查 T20 手工和文件来源，执行 T25–T26</td>
+</tr>
+<tr>
+<td>M3 智能教学</td>
+<td>诊断主从 Skill、入学档案、AI 组卷、助教和实验联动、用量页；T06、T08、T13、T15、T19（组卷及检索）、T27–T28</td>
+</tr>
+<tr>
+<td>M4 闭环</td>
+<td>系统卷与外部卷阅卷、教师复核、更正、复查和变式卷；T09–T12，完整回归 T19–T20。完成全套回归、脱敏试点和恢复演练后发布</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ch24-1">默认决策与待验证材料</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>未定问题</th>
+<th>暂用方案</th>
+<th>何时确认</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>项目名称与部署</td>
+<td>EduAI 为代号，独立仓库与服务</td>
+<td>建立远端与域名前</td>
+</tr>
+<tr>
+<td>教材和导入源</td>
+<td>以已提供的两份组卷网 JSON 为准，管理员交付后导入；正式发布时确认版次与分值</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>诊断 Skill</td>
+<td>开发通用适配层。交付后通过页面添加实际 Skill 和初高中知识文档，按真实输出试跑</td>
+<td>M3 先验收通用协议，导入后联调</td>
+</tr>
+<tr>
+<td>组卷与格式</td>
+<td>题库优先、AI 约束解析、固定题型顺序、A4 纵向双 Word；沿用现有原型卷面作为样张</td>
+<td>M2 模板冻结前</td>
+</tr>
+<tr>
+<td>批改与复查</td>
+<td>首版教师确认、按 1/3/7/14/30 天间隔，允许改授课日；收集已人工批改答卷与评分标准</td>
+<td>M4 试点前</td>
+</tr>
+<tr>
+<td>用量与费用</td>
+<td>先展示实际用量及估算，暂不收费；补齐渠道价目、限额和数据留存规则</td>
+<td>接入实际供应商前</td>
+</tr>
+<tr>
+<td>授权与独立性</td>
+<td>解决原仓库许可声明冲突，逐项保留第三方来源；未通过的模块按契约独立开发</td>
+<td>任何源码复制或对外分发前</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>首个开发迭代建议</strong>　先跑通“新建学生 → 导入 20 道样题 → 手选 3 道 → 生成学生卷与答案卷 → 手工确认一道错题 → 查看复查日期”，同时用独立样例分别验证诊断 Skill、轻量计算工具和 3D 实验室仿真。这样可在接入大规模模型调用前发现数据结构、权限或排版问题。</p></section></main><script>
+
+const el=id=>document.getElementById(id),q=[['选择','简单',3,'判断参照物：坐在行驶列车中的人相对什么静止？','A. 座椅　B. 路旁的树'],['填空','简单',4,'小车在 4 s 内行驶 8 m，平均速度为 ____ m/s。',''],['实验','中等',13,'测量小车沿斜面运动的平均速度，需要哪些测量工具？',''],['应用','困难',9,'汽车去程与返程路程相等，速度分别为 30 和 60 km/h，求往返平均速度。','']],sel=new Set([0,2])
+function paint(){
+let ids=q.map((x,i)=>i).filter(i=>sel.has(i))
+el('bank').innerHTML=q.map(([k,d,p,t],i)=>['kind','diff'].every((a,j)=>!el(a).selectedIndex||el(a).value===q[i][j])?'<div><button onclick="toggleQ('+i+')">'+(sel.has(i)?'移出':'＋ 加入')+'</button><small>'+k+' · '+d+' · '+p+' 分</small><br>'+t+'</div>':'').join('')||'<p>暂无匹配题目，可调整筛选。</p>'
+el('cart').innerHTML='<b>'+ids.length+' 道　'+ids.reduce((s,i)=>s+q[i][2],0)+' 分</b>'+ids.map(i=>'<p>'+q[i][0]+'题　'+q[i][2]+' 分 <button onclick="toggleQ('+i+')">移除</button></p>').join('')
+el('sheet').hidden=true;el('sheet').innerHTML='<h3>八年级物理练习卷</h3>姓名 <span id=studentName></span>'+ids.map((i,n)=>'<p>'+(n+1)+'. （'+q[i][2]+' 分）'+q[i][3]+'<br>'+q[i][4]+'</p>').join('')
+el('preview').disabled=!ids.length;if(!ids.length)el('sheet').hidden=true}
+function toggleQ(i){sel.has(i)?sel.delete(i):sel.add(i);paint()}
+el('kind').onchange=el('diff').onchange=paint;el('reset').onclick=()=>{sel.clear();paint()};
+const people=['林小满','周可欣','王雨','张宁','赵晨','陈宇','孙欣','李明'];
+function filterStudents(){
+let s=el('students');s.replaceChildren();people.forEach((name,i)=>{let label=name+' S00'+(i+1);if(label.toLowerCase().includes(el('student').value.trim().toLowerCase()))s.add(new Option(label,name))});s.selectedIndex=-1;el('choose').disabled=true;if(!s.length)s.add(new Option('无匹配学生',''))}
+el('preview').onclick=()=>{el('student').value='';filterStudents();el('pick').showModal()};
+el('student').oninput=filterStudents;el('students').onchange=()=>el('choose').disabled=!el('students').value;
+el('choose').onclick=()=>{if(!el('students').value)return;el('studentName').textContent=el('students').value;el('sheet').hidden=false;el('pick').close()};paint()
+
+const side=document.querySelector('aside'),chapters=[...document.querySelectorAll('.chapter')],groups=[...document.querySelectorAll('details')],heads=[...document.querySelectorAll('.chapter>h2,.chapter>h3')];
+let current;
+function sync(){
+let h=heads.filter(x=>!x.parentNode.hidden&&x.getBoundingClientRect().top<=(innerWidth<=900?86:12)).pop()||heads.find(x=>!x.parentNode.hidden);
+if(!h||h===current)return;current=h;document.querySelector('.active')?.classList.remove('active');
+let a=document.querySelector('nav a[href="#'+h.id+'"]');a.classList.add('active');a.closest('details').open=true;
+let n=document.querySelector('nav'),r=a.getBoundingClientRect(),s=n.getBoundingClientRect();if(r.bottom>s.bottom||r.top<s.top)n.scrollTop+=r.top-s.top-65}
+el('menu').onclick=()=>side.classList.toggle('open');
+document.querySelector('nav').onclick=e=>{if(e.target.closest('a'))side.classList.remove('open')};
+el('find').oninput=()=>{
+let term=el('find').value.trim().toLowerCase(),num=0;
+document.querySelectorAll('mark').forEach(m=>{let par=m.parentNode;m.replaceWith(m.textContent);par.normalize()});
+chapters.forEach((s,i)=>{let found=false;if(term){let w=document.createTreeWalker(s,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())if(!w.currentNode.parentNode.closest('#demo'))nodes.push(w.currentNode);
+for(let t of nodes){let j;while((j=t.data.toLowerCase().indexOf(term))>=0){found=true;let hit=t.splitText(j);t=hit.splitText(term.length);let m=document.createElement('mark');hit.replaceWith(m);m.append(hit)}}}
+s.hidden=groups[i].hidden=!!term&&!found;if(!s.hidden)num++});
+el('count').textContent=term?' '+num+'章':'';side.classList.toggle('open',!!term);history.replaceState(null,'',location.href.split('#')[0]);window.scrollTo(0,0);current=null;sync()};
+addEventListener('scroll',sync);addEventListener('load',sync)
+</script></html>

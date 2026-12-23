@@ -1,0 +1,28 @@
+{
+  "name": "eduai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build apps/web",
+    "dev": "vite apps/web",
+    "test:e2e": "node tests/browser.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "antd": "^5.29.0",
+    "lucide-react": "^0.545.0",
+    "three": "^0.180.0",
+    "katex": "^0.16.22"
+  },
+  "devDependencies": {
+    "vite": "^6.4.3",
+    "typescript": "^5.9.3",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.180.0",
+    "@types/katex": "^0.16.7",
+    "playwright": "^1.56.0",
+    "prettier": "^3.6.2"
+  }
+}

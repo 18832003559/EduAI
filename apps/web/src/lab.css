@@ -1,0 +1,76 @@
+.edu-lab {
+  --c: #5241be;
+  --pale: #eeeaff;
+  color: #302855;
+  background: linear-gradient(135deg, #fff, #f9f8ff);
+  border-color: #dfdcf7;
+  padding: 24px;
+}
+.edu-lab small {
+  color: #6656ca;
+  letter-spacing: 1px;
+  font-weight: 600;
+}
+.edu-lab .lab-scene {
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 19px 0;
+  border: 1px solid #dfdafb;
+}
+.edu-lab .fields label {
+  background: #f0edff;
+  padding: 12px 16px;
+  border-radius: 12px;
+  color: #4936a4;
+  font-weight: 600;
+}
+.edu-lab input {
+  accent-color: #644acb;
+  padding: 0;
+}
+.edu-lab .fields label:nth-child(-n + 2) {
+  background: #fff2e7;
+  color: #994511;
+}
+.edu-lab .fields label:nth-child(-n + 2) input {
+  accent-color: #de681c;
+}
+.edu-lab .line {
+  border-top: 1px solid #dfdafb;
+  padding-top: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.edu-lab .primary:hover:not(:disabled) {
+  background: #40329d;
+}
+
+.lab-list,
+.lab-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 8px;
+  max-height: 270px;
+  overflow: auto;
+  margin: 14px 0;
+  overscroll-behavior: contain;
+}
+.lab-list button,
+.lab-readings button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lab-readings button,
+.lab-readings label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.lab-readings small {
+  letter-spacing: 0;
+}
+.lab-readings input {
+  accent-color: #6857be;
+}
