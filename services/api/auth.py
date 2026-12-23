@@ -1,7 +1,8 @@
 import hashlib, secrets, time, hmac, json
 from fastapi import Depends, Request, Response, APIRouter
 from .db import *
-from sqlalchemy import or_, cast
+from sqlalchemy import or_, cast, func
+from datetime import date
 
 router = APIRouter()
 
@@ -234,10 +235,43 @@ def save_user(b: dict, ctx=Ctx):
 def list_students(ctx=Ctx):
     db, u = ctx
     ids = select(assignments.c.student).where(assignments.c.teacher == u["id"])
-    return [
-        public(x)
-        for x in rows(db, students, students.c.org == u["org"], students.c.id.in_(ids))
-    ]
+    visible = rows(db, students, students.c.org == u["org"], students.c.id.in_(ids))
+    result = {
+        s["id"]: dict(public(s), mistakeCount=0, dueCount=0, reportCount=0,
+                      lastReport=None, lastScore=None)
+        for s in visible
+    }
+    if not result:
+        return []
+    counts = select(
+        mistakes.c.student, func.count(), func.count().filter(
+            mistakes.c.due <= date.today().isoformat()
+        )
+    ).where(
+        mistakes.c.org == u["org"], mistakes.c.student.in_(result.keys()),
+        mistakes.c.active == True, allowed_mistakes(u)
+    ).group_by(mistakes.c.student)
+    for sid, count, due in db.execute(counts):
+        result[sid]["mistakeCount"] = count
+        if result[sid]["status"] == "在读":
+            result[sid]["dueCount"] = due
+    diagnoses = select(
+        reports.c.student, func.count(), func.max(reports.c.created)
+    ).where(
+        reports.c.org == u["org"], reports.c.student.in_(result.keys()),
+        reports.c.job.in_(select(jobs.c.id).where(jobs.c.owner == u["id"]))
+    ).group_by(reports.c.student)
+    for sid, count, latest in db.execute(diagnoses):
+        result[sid].update(reportCount=count, lastReport=latest.date().isoformat())
+    latest_papers = select(func.max(papers.c.id)).where(
+        papers.c.org == u["org"], papers.c.owner == u["id"],
+        papers.c.student.in_(result.keys()), papers.c.status == "已归档",
+        papers.c.score.is_not(None)
+    ).group_by(papers.c.student)
+    scores = select(papers.c.student, papers.c.score).where(papers.c.id.in_(latest_papers))
+    for sid, score in db.execute(scores):
+        result[sid]["lastScore"] = score
+    return list(result.values())
 
 
 @router.post("/students")

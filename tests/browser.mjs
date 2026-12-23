@@ -94,7 +94,7 @@ try {
   await click("学生管理");
   await page.getByText("学生8", { exact: true }).waitFor();
   await click("题库管理");
-  await click("＋ 加入已选");
+  await click("加入试卷");
   await click("预览与出卷");
   const box = page.locator(".names");
   await box.waitFor();

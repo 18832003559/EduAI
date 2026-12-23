@@ -1,13 +1,13 @@
 import React, { useState, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Atom,
+  Sparkles,
+  ChartColumn,
+  Box,
   Layers,
   BookOpen,
   Users,
-  Library,
   PanelTop,
-  FlaskConical,
   Settings,
   LogOut,
   Menu,
@@ -31,6 +31,7 @@ import { Students } from "./students";
 import { Bank } from "./bank";
 import { Manage } from "./manage";
 import "./style.css";
+import "./workspace.css";
 const Lab = lazy(() => import("./lab"));
 function Login({ enter }: any) {
   const [form, set] = useState({});
@@ -48,7 +49,7 @@ function Login({ enter }: any) {
         }}
       >
         <div className="brand">
-          <Atom /> EduAI
+          <Layers /> EduAI
         </div>
         <h1>登录教学工作台</h1>
         <Fields
@@ -73,6 +74,12 @@ function Home({ students, go }: any) {
   const pending = papers.filter((x) => x.status !== "已归档");
   return (
     <>
+      <div className="pageTitle">
+        <h1>教学工作台</h1>
+        <small>
+          {new Date().toLocaleDateString("zh-CN", { dateStyle: "full" })}
+        </small>
+      </div>
       <div className="stats">
         {[
           [
@@ -81,8 +88,8 @@ function Home({ students, go }: any) {
             Users,
           ],
           ["今日待复查", due.length, BookOpen],
-          ["待批改与复核", pending.length, Layers],
-          ["组卷草稿", drafts.length, Library],
+          ["已出试卷", papers.filter((x) => !x.data.external).length, Layers],
+          ["当前草稿", drafts[0]?.data.items.length || 0, BookOpen],
         ].map(([name, n, Icon]: any) => (
           <div className="panel" key={name}>
             <Icon />
@@ -91,7 +98,7 @@ function Home({ students, go }: any) {
           </div>
         ))}
       </div>
-      <div className="columns">
+      <div className="homeTasks">
         <section className="panel">
           <h3>今日复查</h3>
           {!due.length && <Empty>今天没有到期的错题</Empty>}
@@ -111,7 +118,7 @@ function Home({ students, go }: any) {
           ))}
         </section>
         <section className="panel">
-          <h3>待处理试卷</h3>
+          <h3>待处理试卷 · {pending.length}</h3>
           {!pending.length && <Empty />}
           {pending.map((x) => (
             <div className="line" key={x.id}>
@@ -142,12 +149,14 @@ function Home({ students, go }: any) {
         {!students.length && <Empty />}
       </section>
       <section className="panel">
-        <h3>组卷草稿</h3>
+        <h3>组卷草稿 · {drafts.length}</h3>
         {!drafts.length && <Empty />}
         {drafts.map((x) => (
           <div key={x.id} className="line">
             {x.data.title} · {x.data.items.length} 题
-            <button onClick={() => go("题库管理", x.id)}>继续编辑</button>
+            <button onClick={() => go("题库管理", x.id, "当前草稿")}>
+              继续编辑
+            </button>
           </div>
         ))}
       </section>
@@ -160,6 +169,10 @@ function Assistant({ students }: any) {
     [wait, busy] = useState(false);
   return (
     <div className="panel">
+      <h3 className="banner">
+        <Sparkles size={19} />
+        物理教学问答
+      </h3>
       <Fields
         value={b}
         set={set}
@@ -240,34 +253,41 @@ function Workspace({ me, exit }: any) {
     <>
       <aside className={open ? "open" : ""}>
         <div className="brand">
-          <Atom /> EduAI
+          <Layers /> EduAI
         </div>
         <small>个性化</small>
         {links([
-          ["技能", Layers],
+          ["技能", Sparkles],
           ["知识库", BookOpen],
         ])}
         <small>教学管理</small>
         {links([
           ["工作台", PanelTop],
           ["学生管理", Users],
-          ["题库管理", Library],
+          ["题库管理", BookOpen],
           ["AI 助教", Bot],
-          ["3D 实验室", FlaskConical],
+          ["3D 实验室", Box],
         ])}
         {admin && (
           <>
-            <button className="tree" onClick={() => expand(!tree)}>
+            <button
+              className="tree"
+              aria-expanded={tree}
+              onClick={() => expand(!tree)}
+            >
               <Settings size={16} />
               管理后台
-              <ChevronDown size={14} />
+              <ChevronDown
+                size={14}
+                style={{ transform: tree ? "" : "rotate(-90deg)" }}
+              />
             </button>
             {tree && (
               <div className="sub">
                 {links([
                   ["用户管理", Users],
                   ["模型配置", Settings],
-                  ["Token 检测", Layers],
+                  ["Token 检测", ChartColumn],
                 ])}
               </div>
             )}
@@ -283,6 +303,13 @@ function Workspace({ me, exit }: any) {
           <LogOut size={16} />
           退出登录
         </button>
+        <button className="account" onClick={() => configure(true)}>
+          <i>{me.name.slice(0, 1)}</i>
+          <span>
+            {me.name}
+            <small>{admin ? "管理员 · 教师" : "教师"}</small>
+          </span>
+        </button>
       </aside>
       <main
         onClick={(e) => {
@@ -295,29 +322,24 @@ function Workspace({ me, exit }: any) {
             <Menu />
           </button>
           <div>EduAI　/　{page}</div>
-          <span className="spacer" />
-          <button onClick={() => configure(true)}>
-            <i>{me.name.slice(0, 1)}</i>
-            {me.name} · {admin ? "管理员" : "教师"}
-          </button>
-          {settings && (
-            <FormBox
-              title="个人设置 · 修改密码"
-              close={() => configure(false)}
-              initial={{}}
-              fields={[
-                ["old", "当前密码", "password", 1],
-                ["password", "新密码（至少 10 位）", "password", 1],
-              ]}
-              submit={async (b) => {
-                await api("/me/password", b);
-                exit();
-              }}
-            />
-          )}
         </header>
+        {settings && (
+          <FormBox
+            title="个人设置 · 修改密码"
+            close={() => configure(false)}
+            initial={{}}
+            fields={[
+              ["old", "当前密码", "password", 1],
+              ["password", "新密码（至少 10 位）", "password", 1],
+            ]}
+            submit={async (b) => {
+              await api("/me/password", b);
+              exit();
+            }}
+          />
+        )}
         <div className="content" key={page}>
-          <h1>{page}</h1>
+          {["AI 助教", "3D 实验室"].includes(page) && <h1>{page}</h1>}
           {page === "工作台" ? (
             <Home {...props} />
           ) : page === "学生管理" ? (

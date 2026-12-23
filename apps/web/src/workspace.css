@@ -1,0 +1,250 @@
+.gradeNumbers {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  padding: 10px 0;
+  max-height: 120px;
+  overflow: auto;
+}
+.gradeNumbers button {
+  padding: 4px 10px;
+}
+.searchHits {
+  max-height: 34vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+body {
+  color: #20334f;
+  --muted: #6a7b94;
+  --border: #dfe7f2;
+}
+.content {
+  max-width: 1612px;
+  padding: 30px 32px;
+}
+.content h2 {
+  font-size: 17px;
+}
+.content h3 {
+  font-size: 17px;
+}
+.pageTitle,
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pageTitle {
+  justify-content: space-between;
+  margin-bottom: 19px;
+}
+.pageTitle h1,
+.pageTitle h2,
+.content .line h2,
+.content .line h3,
+.knowledgeGrid h2,
+.skills h2 {
+  margin: 0;
+}
+.banner {
+  padding: 18px;
+  background: linear-gradient(100deg, #e5f5ef, #edf6ff);
+  border-radius: 11px;
+  color: var(--c);
+}
+.content > .tabs {
+  gap: clamp(6px, 1.7vw, 26px);
+  margin-bottom: 18px;
+}
+.tabs button {
+  color: var(--muted);
+}
+aside button {
+  min-height: 46px;
+  flex-shrink: 0;
+}
+aside .brand svg {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  padding: 5px;
+}
+aside .tree {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding-top: 16px;
+}
+aside .account {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  text-align: left;
+  padding: 13px 6px 0;
+  font-weight: bold;
+  color: inherit;
+}
+.account small,
+.person small,
+.studentScroll td > small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  padding: 0;
+}
+.homeTasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.stats .panel strong {
+  display: inline-block;
+  margin-right: 5px;
+  color: #20334f;
+}
+.stats .panel > small {
+  display: block;
+}
+.stats .panel:nth-child(2) strong,
+.stats .panel:last-child strong {
+  color: var(--c);
+}
+.studentScroll {
+  overflow: auto;
+  margin-top: 18px;
+}
+.studentScroll table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.studentScroll th,
+.studentScroll td {
+  padding: 12px;
+  border-bottom: 1px solid #edf1f7;
+}
+.studentScroll th {
+  background: #f5f8fc;
+  font-size: 13px;
+  color: var(--muted);
+}
+.studentScroll tr:last-child td {
+  border: 0;
+}
+.studentScroll tr:hover {
+  background: #f9fbfc;
+}
+.studentScroll button {
+  font-size: 13px;
+  padding: 5px 10px;
+}
+.studentScroll .person,
+.linkBtn {
+  border: 0;
+  background: transparent;
+  color: var(--c);
+  text-align: left;
+}
+.studentScroll .person {
+  padding: 0;
+  gap: 12px;
+  color: inherit;
+  font-size: 14px;
+}
+em.due {
+  background: #fff3df;
+  color: #a95a0b;
+}
+em.blueTag {
+  background: #edf2ff;
+  color: #385bb0;
+}
+em.mutedTag {
+  background: #f0f3f8;
+  color: var(--muted);
+}
+.knowledgeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+}
+.knowledgeGrid .panel {
+  margin: 0;
+}
+.skills .line,
+.knowledgeGrid .line {
+  padding: 5px 0 12px;
+}
+.excerpt {
+  margin: 14px 0;
+  padding: 14px 16px;
+  background: #f5f8fc;
+  border-radius: 9px;
+  white-space: pre-wrap;
+}
+.tokenStats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.content progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--c);
+}
+.modelList > .line {
+  border: 1px solid var(--border);
+  padding: 18px;
+}
+.modelList b {
+  font-size: 17px;
+}
+.content .panel > .line:first-child {
+  padding-top: 0;
+}
+.content .panel.line {
+  padding: 19px;
+}
+@media (min-width: 821px) {
+  main > header {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .content {
+    padding: 16px;
+  }
+  .homeTasks {
+    display: block;
+  }
+  .content > .tabs {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  .studentScroll td,
+  .studentScroll th {
+    padding: 9px;
+  }
+  .pageTitle h1 {
+    font-size: 22px;
+  }
+  .stats.tokenStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tokenStats .panel:last-child {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 460px) {
+  .stats {
+    gap: 10px;
+  }
+  .stats .panel {
+    padding: 12px;
+  }
+  .stats .panel strong {
+    font-size: 23px;
+  }
+}

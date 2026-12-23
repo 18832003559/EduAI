@@ -16,6 +16,7 @@ from sqlalchemy import (
     MetaData,
     ForeignKey,
     UniqueConstraint,
+    CheckConstraint,
     create_engine,
     event,
     select,
@@ -144,12 +145,29 @@ questions = table(
     col("stem", Text),
     col("kind", index=True),
     col("level"),
+    col("difficulty_name"),
+    col("difficulty_value", Numeric(6, 5, asdecimal=False)),
+    CheckConstraint("difficulty_value BETWEEN 0 AND 1"),
     col("grade"),
     col("book"),
     col("chapter"),
     col("subject"),
     payload(),
     UniqueConstraint("org", "external"),
+)
+knowledge_points = table(
+    "knowledge_points",
+    col("subject", nullable=False),
+    col("stage", nullable=False),
+    col("name", nullable=False),
+    UniqueConstraint("org", "subject", "stage", "name"),
+)
+question_points = table(
+    "question_points",
+    ref("question", "questions"),
+    ref("point", "knowledge_points"),
+    col("sort_order", Integer, nullable=False),
+    UniqueConstraint("org", "question", "point"),
 )
 history = table(
     "question_versions",
@@ -272,6 +290,8 @@ Index(
 Index("ix_review_due", mistakes.c.student, mistakes.c.active, mistakes.c.due)
 Index("ix_queue", jobs.c.state, jobs.c.lease)
 Index("ix_attempt", papers.c.student, papers.c.status)
+Index("ix_question_difficulty", questions.c.org, questions.c.state, questions.c.difficulty_value)
+Index("ix_point_questions", question_points.c.org, question_points.c.point, question_points.c.question)
 
 
 def fail(message="资源不存在", status=404):

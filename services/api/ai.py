@@ -7,7 +7,7 @@ router = APIRouter()
 PROMPTS = {
     "助教": '{"text":"回答"}',
     "诊断": '{"text":"学习情况、优势、薄弱点、建议与局限","findings":[{"observation":"观察","evidence":["输入材料编号"],"action":"建议"}]}',
-    "组卷": '{"counts":{"单选题":10,"填空题":3,"实验题":1,"应用题":5},"chapters":["从目录精确选取章节名称"]}，按用户要求提取数量，不得默认放宽章节。',
+    "组卷": '{"counts":{"单选题":10,"填空题":3,"实验题":1,"应用题":5},"chapters":["从目录精确选取章节名称"],"knowledgePoints":[],"difficultyMin":null,"difficultyMax":null}，按用户要求提取数量、知识点原名和0至1的难度系数上下限。未指定知识点用空数组，未指定系数用null，不从难度名称推算。未指定章节用空数组，不得默认放宽范围。',
     "阅卷": '{"answers":[{"position":1,"score":0,"reason":"步骤与疑点","answer":"学生答案"}]} 按原题号匹配，无把握 score 为 null。',
     "变式": '{"items":[{"mistake":"原错题编号","kind":"单选题/多选题/填空题/实验题/应用题","stem":"题干","options":"选项换行","chapter":"章节","level":"简单/中等/困难","answer":"答案","analysis":"解析","points":5}]}',
     "识题": '{"stem":"题干","options":"选项换行","answer":"答案","analysis":"解析"}',

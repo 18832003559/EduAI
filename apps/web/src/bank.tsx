@@ -1,3 +1,25 @@
+import {
+  Eye,
+  Search,
+  ShoppingCart,
+  RotateCw,
+  Download,
+  Check,
+} from "lucide-react";
+import "./bank.css";
+import {
+  bankKinds,
+  BookFields,
+  importedCatalog,
+  initialQuery,
+} from "./bankCatalog";
+import {
+  PointInput,
+  QuestionFilters,
+  matchProposal,
+  rangeError,
+  selectionParams,
+} from "./questionFilters";
 import React, { useState, useEffect } from "react";
 import { Modal, Pagination, message } from "antd";
 import {
@@ -29,10 +51,10 @@ const common = [
 ];
 export const qfields = [
   ...common,
-  ["kind", "题型", kinds, 1],
+  ["kind", "题型", bankKinds, 1],
   ["level", "难度", levels, 1],
   ["points", "建议分值", "number", 1],
-  ["knowledge", "知识点"],
+  ["difficulty_value", "难度系数（0–1，可留空）", "number"],
   ["stem", "题干（公式可用 $ 包围）", "area", 1],
   ["options", "选项", "area"],
   ["answer", "答案", "area"],
@@ -48,6 +70,7 @@ function Edit({ q, close, done }: any) {
         ...defaults,
         ...q,
         ...q.data,
+        kind: q.kind === "应用题" ? "综合题" : q.kind || defaults.kind,
         id: q.id,
         version: q.version,
         public: false,
@@ -62,6 +85,14 @@ function Edit({ q, close, done }: any) {
     >
       {(v, set) => (
         <>
+          <div className="row">
+            <small>知识点</small>
+            <PointInput
+              edit
+              value={v}
+              change={(patch) => set({ ...v, ...patch })}
+            />
+          </div>
           <FileInput
             onFile={(f) =>
               set({
@@ -205,9 +236,7 @@ function Importer({ close, done }: any) {
         {
           ...r,
           name: f.name,
-          book: "",
-          grade: "",
-          chapter: "",
+          ...importedCatalog(r.meta?.pageTitle),
           indices: r.items
             .filter((i) => i.state === "新增")
             .map((i) => i.index),
@@ -238,7 +267,7 @@ function Importer({ close, done }: any) {
             {x.items.length} 道<p>{x.meta?.pageTitle}</p>
             {x.result ? (
               <div className="row">
-                已录入 {x.result.count} 道公共草稿，异常行{" "}
+                已录入 {x.result.count} 道公共题，异常行{" "}
                 {x.result.errors.join(",") || "无"}
                 <button
                   disabled={x.undone}
@@ -253,7 +282,14 @@ function Importer({ close, done }: any) {
               </div>
             ) : (
               <>
-                <Fields value={x} set={update} fields={common} />
+                <div className="row bookFields">
+                  <BookFields
+                    importing
+                    value={x}
+                    change={(patch) => update({ ...x, ...patch })}
+                  />
+                </div>
+                <p>提交时将按学段匹配知识点，自动创建未收录的名称。</p>
                 <div className="scroll">
                   {x.items.map((r) => (
                     <details key={r.index}>
@@ -272,7 +308,9 @@ function Importer({ close, done }: any) {
                           }
                         />{" "}
                         {r.index + 1} · {r.state} · {r.kind || "待补齐"}{" "}
-                        {r.level} {r.stem?.slice(0, 32)}
+                        {r.level} · 系数 {r.difficulty_value ?? "未知"} ·{" "}
+                        {r.knowledgePoints?.join("、") || "知识点待补齐"}　
+                        {r.stem?.slice(0, 32)}
                       </summary>
                       <Stem q={{ stem: r.stem, data: r }} />
                       <p>
@@ -295,6 +333,7 @@ function Importer({ close, done }: any) {
                 </label>
                 <button
                   className="primary"
+                  disabled={!x.book || !x.chapter || !x.indices.length}
                   onClick={async () => {
                     const result = await api(
                       "/admin/imports/" + x.id + "/commit",
@@ -369,33 +408,39 @@ function AI({ cart, apply, catalog, students }: any) {
     .reverse()
     .map((x) => x.name);
   async function parse() {
+    show(null);
     wait(true);
     try {
-      let r = await task({
-        ...req,
+      const r = await task({
+        ...selectionParams(req),
         stage: req.grade.startsWith("高") ? "高中" : "初中",
         feature: "组卷",
         directory,
       });
       if (
         !Array.isArray(r.chapters) ||
-        !r.chapters.length ||
         r.chapters.some((x) => !directory.includes(x))
       )
         throw Error("请确认教材及章节范围");
-      set({
-        ...req,
-        counts: kinds.map((k) => r.counts[k] || 0),
-        chapters: r.chapters,
-      });
+      const proposal = await matchProposal(req, r);
+      set((current) =>
+        current !== req
+          ? current
+          : {
+              ...proposal,
+              counts: kinds.map((k) => r.counts[k] || 0),
+            },
+      );
       show(null);
+    } catch (error) {
+      warn(error);
     } finally {
       wait(false);
     }
   }
   return (
     <section className="panel">
-      <h3>用一句话描述试卷</h3>
+      <h3 className="banner">描述你想出的试卷</h3>
       <Fields
         fields={[...common.slice(0, 2), ["prompt", "组卷要求", "area"]]}
         value={req}
@@ -405,6 +450,22 @@ function AI({ cart, apply, catalog, students }: any) {
         }}
       />
       <div className="row">
+        {Object.entries({
+          "19 题阶段卷":
+            "八年级上册第一章到第五章，10 道单选题、3 道填空题、1 道实验题、5 道应用题",
+          机械运动专项:
+            "第一章机械运动，2 道单选题、1 道填空题、1 道实验题、2 道应用题",
+        }).map(([name, prompt]) => (
+          <button
+            key={name}
+            onClick={() => {
+              set({ ...req, prompt });
+              show(null);
+            }}
+          >
+            {name}
+          </button>
+        ))}
         <SkillPick
           value={req.skill}
           feature="组卷"
@@ -459,6 +520,14 @@ function AI({ cart, apply, catalog, students }: any) {
           </button>
         ))}
       </div>
+      <QuestionFilters
+        compose
+        value={req}
+        change={(patch) => {
+          set({ ...req, ...patch });
+          show(null);
+        }}
+      />
       {kinds.map((k, i) => (
         <div className="line" key={k}>
           {k}
@@ -493,11 +562,15 @@ function AI({ cart, apply, catalog, students }: any) {
         </b>
         <button
           className="primary"
-          disabled={!req.chapters.length}
-          onClick={async () =>
-            show(
-              await api("/compose", {
-                ...req,
+          disabled={
+            busy ||
+            !!rangeError(req) ||
+            (!req.chapters.length && !req.selectedPoints?.length)
+          }
+          onClick={async () => {
+            try {
+              const match = await api("/compose", {
+                ...selectionParams(req),
                 counts: Object.fromEntries(
                   kinds.map((k, i) => [k, req.counts[i]]),
                 ),
@@ -505,14 +578,17 @@ function AI({ cart, apply, catalog, students }: any) {
                   kinds.map((k, i) => [k, req.points[i]]),
                 ),
                 locked: cart.filter((q) => q.locked),
-              }),
-            )
-          }
+              });
+              show({ ...match, request: req });
+            } catch (error) {
+              warn(error);
+            }
+          }}
         >
           按范围匹配题库
         </button>
       </div>
-      {result && (
+      {result && result.request === req && (
         <>
           <p>
             {Object.entries(result.distribution || {})
@@ -526,7 +602,11 @@ function AI({ cart, apply, catalog, students }: any) {
           {result.items.map((q) => (
             <p key={q.id}>
               {cart.some((x) => x.id === q.id) ? "保留" : "新增"} ·{" "}
-              {q.stem.slice(0, 45)}
+              {q.stem.slice(0, 45)}　
+              <small>
+                系数 {q.difficulty_value ?? "未知"} ·{" "}
+                {q.knowledgePoints?.join("、")}
+              </small>
             </p>
           ))}
           <button
@@ -542,16 +622,17 @@ function AI({ cart, apply, catalog, students }: any) {
 }
 export function Bank({ nav, go, admin, students }: any) {
   const [v, refresh] = useState(0),
-    [mode, switchTo] = useState("手动组卷"),
-    [query, filter] = useState<any>({ page: 1 }),
+    [mode, switchTo] = useState(nav.tab || "手动组卷"),
+    [query, filter] = useState<any>(initialQuery),
     [edit, setEdit] = useState<any>(),
     [dialog, open] = useState(""),
     [who, choose] = useState<any>(),
     [current, set] = useState<any>(),
     [saving, wait] = useState(false),
     [removed, restore] = useState<any[]>([]);
-  const params = new URLSearchParams(query);
-  const data = useData("/questions?" + params, v),
+  const [search, setSearch] = useState(false);
+  const params = new URLSearchParams(selectionParams(query));
+  const data = useData(rangeError(query) ? "" : "/questions?" + params, v),
     catalog = useData("/catalog", v) || [],
     drafts = useData("/drafts", v),
     papers = useData("/papers", v) || [];
@@ -562,8 +643,12 @@ export function Bank({ nav, go, admin, students }: any) {
   const d = current?.data || blank,
     items = d.items,
     total = Number(items.reduce((a, q) => a + Number(q.points), 0).toFixed(2));
+  const colors = ["#37b59c", "#eeb459", "#e37d74"],
+    counts = levels.map(
+      (level) => items.filter((q) => q.level === level).length,
+    );
   const done = () => refresh((x) => x + 1);
-  async function save(changes: any) {
+  async function save(changes: any, undoItems: any[] = []) {
     if (saving) return;
     wait(true);
     try {
@@ -574,6 +659,7 @@ export function Bank({ nav, go, admin, students }: any) {
         version: current?.version,
       });
       set(next);
+      if (changes.items) restore(undoItems);
       done();
     } finally {
       wait(false);
@@ -582,6 +668,19 @@ export function Bank({ nav, go, admin, students }: any) {
   function updateItems(items) {
     save({ items });
   }
+  function move(from: number, to: number) {
+    if (
+      saving ||
+      !items[to] ||
+      items[from].kind !== items[to].kind ||
+      items[from].locked ||
+      items[to].locked
+    )
+      return;
+    const next = [...items];
+    next.splice(to, 0, next.splice(from, 1)[0]);
+    updateItems(next);
+  }
   function change(q) {
     filter({ ...query, ...q, page: q.page || 1 });
   }
@@ -589,32 +688,25 @@ export function Bank({ nav, go, admin, students }: any) {
     open("");
     choose(null);
   }
-  const books = catalog.filter(
-    (x) => x.kind === "教材" && (!query.grade || x.grade === query.grade),
-  );
-  const chapters = catalog.filter(
-    (x) =>
-      x.kind === "章节" &&
-      (!query.book ||
-        catalog.find((c) => c.id === x.parent)?.name === query.book),
-  );
   return (
     <>
-      <div className="line">
-        <Tabs
-          tabs={["手动组卷", "AI 组卷", "我的试卷"]}
-          value={mode}
-          set={switchTo}
-        />
+      <div className="line bankTitle">
+        <h1>题库管理</h1>
         <div className="row">
           {admin && (
-            <button onClick={() => open("import")}>管理员录入题</button>
+            <button className="active" onClick={() => open("import")}>
+              <Download size={16} />
+              管理员录入题
+            </button>
           )}
-          <button className="primary" onClick={() => setEdit({})}>
-            ＋ 录入题目
-          </button>
+          <button onClick={() => setEdit({})}>录入私有题</button>
         </div>
       </div>
+      <Tabs
+        tabs={["手动组卷", "AI 组卷", "我的试卷", "当前草稿"]}
+        value={mode}
+        set={switchTo}
+      />
       {mode === "我的试卷" ? (
         <section className="panel">
           <h3>草稿</h3>
@@ -624,6 +716,7 @@ export function Bank({ nav, go, admin, students }: any) {
               <button
                 onClick={() => {
                   set(x);
+                  restore([]);
                   switchTo("手动组卷");
                 }}
               >
@@ -631,11 +724,15 @@ export function Bank({ nav, go, admin, students }: any) {
               </button>
             </div>
           ))}
+          {drafts && !drafts.length && <Empty>暂无草稿</Empty>}
           <h3>已出试卷</h3>
           {papers.map((x) => (
             <div className="line" key={x.id}>
               <b>
                 {x.data.title} · {x.data.name}
+                <small>
+                  　{x.data.date} · {x.data.items?.length ?? 0} 道
+                </small>
               </b>
               <Downloads id={x.id} />
               <button onClick={() => go("学生管理", x.student, "考试记录")}>
@@ -651,6 +748,7 @@ export function Bank({ nav, go, admin, students }: any) {
                       minutes: x.data.minutes,
                     });
                     set(draft);
+                    restore([]);
                     switchTo("手动组卷");
                     done();
                   }}
@@ -663,9 +761,120 @@ export function Bank({ nav, go, admin, students }: any) {
           {!papers.length && <Empty />}
         </section>
       ) : (
-        <div className="layout">
+        <div className="layout bankLayout">
           <div>
-            {mode === "AI 组卷" ? (
+            {mode === "当前草稿" ? (
+              <section className="panel draftEditor">
+                <h3>排序与分值</h3>
+                <p>同题型内拖动题目排序，修改分值后移开焦点自动保存。</p>
+                <input
+                  className="wide"
+                  key={d.title}
+                  defaultValue={d.title}
+                  onBlur={(e) => {
+                    if (e.target.value !== d.title)
+                      save({ title: e.target.value });
+                  }}
+                />
+                <label>
+                  考试时长（分钟）
+                  <input
+                    className="num"
+                    type="number"
+                    min={1}
+                    key={d.minutes}
+                    defaultValue={d.minutes}
+                    onBlur={(e) => {
+                      if (+e.target.value > 0 && +e.target.value !== d.minutes)
+                        save({ minutes: +e.target.value });
+                    }}
+                  />
+                </label>
+                {items.map((q, i) => (
+                  <div
+                    key={q.id}
+                    className="cartItem"
+                    id={"draft-" + q.id}
+                    draggable={!q.locked}
+                    onDragStart={(e) =>
+                      e.dataTransfer.setData("text/plain", q.id)
+                    }
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const id = e.dataTransfer.getData("text/plain"),
+                        from = items.findIndex(
+                          (x) =>
+                            String(x.id) === id &&
+                            x.kind === q.kind &&
+                            !x.locked,
+                        );
+                      if (from >= 0) move(from, i);
+                    }}
+                  >
+                    <div>
+                      <em>{q.kind}</em> 第 {i + 1} 题　{q.stem}
+                    </div>
+                    <div className="row">
+                      <input
+                        className="num"
+                        type="number"
+                        key={q.points}
+                        defaultValue={q.points}
+                        onBlur={(e) => {
+                          if (+e.target.value !== q.points)
+                            updateItems(
+                              items.map((x) =>
+                                x.id === q.id
+                                  ? { ...x, points: e.target.value }
+                                  : x,
+                              ),
+                            );
+                        }}
+                      />
+                      分
+                      {[-1, 1].map((offset) => (
+                        <button
+                          key={offset}
+                          aria-label={offset < 0 ? "上移" : "下移"}
+                          disabled={
+                            saving ||
+                            q.locked ||
+                            items[i + offset]?.kind !== q.kind ||
+                            items[i + offset]?.locked
+                          }
+                          onClick={() => move(i, i + offset)}
+                        >
+                          {offset < 0 ? "↑" : "↓"}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() =>
+                          updateItems(
+                            items.map((x) =>
+                              x.id === q.id ? { ...x, locked: !x.locked } : x,
+                            ),
+                          )
+                        }
+                      >
+                        {q.locked ? "解锁" : "锁题"}
+                      </button>
+                      <button
+                        disabled={q.locked}
+                        onClick={() =>
+                          updateItems(items.filter((x) => x !== q))
+                        }
+                      >
+                        移除
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {!items.length && <Empty>暂无已选题目</Empty>}
+                <button onClick={() => switchTo("手动组卷")}>继续选题</button>
+              </section>
+            ) : mode === "AI 组卷" ? (
               <AI
                 students={students}
                 cart={items}
@@ -677,106 +886,125 @@ export function Bank({ nav, go, admin, students }: any) {
               />
             ) : (
               <>
-                <section className="panel row">
-                  <input
-                    placeholder="搜索题干"
-                    value={query.q || ""}
-                    onChange={(e) => change({ q: e.target.value })}
-                  />
-                  {Object.entries({
-                    grade: ["年级", grades],
-                    book: ["教材", books.map((x) => x.name)],
-                    chapter: [
-                      "章节",
-                      Array.from(new Set(chapters.map((x) => x.name))),
-                    ],
-                    level: ["难度", levels],
-                    kind: ["题型", kinds],
-                    scope: ["来源", ["公共", "私有"]],
-                    state: [
-                      "状态",
-                      [
-                        { id: "published", name: "已核验" },
-                        { id: "draft", name: "待核验" },
-                      ],
-                    ],
-                  }).map(([key, [label, options]]) => (
-                    <Sel
-                      key={key}
-                      options={options}
-                      placeholder={label}
-                      value={query[key]}
-                      onChange={(x) =>
-                        change({
-                          ...(key === "grade"
-                            ? { book: "", chapter: "" }
-                            : key === "book"
-                              ? { chapter: "" }
-                              : {}),
-                          [key]: x,
-                        })
+                <section className="panel bankFilters">
+                  <div className="row bookFields">
+                    <BookFields
+                      value={query}
+                      change={(patch) =>
+                        change({ ...patch, selectedPoints: [] })
                       }
                     />
-                  ))}
-                  <input
-                    placeholder="搜索知识点"
-                    value={query.knowledge || ""}
-                    onChange={(e) => change({ knowledge: e.target.value })}
-                  />
-                  <button onClick={() => filter({ page: 1 })}>重置</button>
-                  <button
-                    disabled={saving || !data?.items.length}
-                    onClick={() =>
-                      updateItems([
-                        ...items,
-                        ...data.items
-                          .filter(
-                            (q) =>
-                              q.state === "published" &&
-                              !q.data.mistake &&
-                              !items.some((x) => x.id === q.id),
-                          )
-                          .map((q) => ({ ...q, points: q.data.points || 3 })),
-                      ])
-                    }
-                  >
-                    全选当前页可用题
-                  </button>
+                    <button
+                      onClick={() => {
+                        filter(initialQuery);
+                        setSearch(false);
+                      }}
+                    >
+                      <RotateCw size={15} />
+                      重置
+                    </button>
+                    <div className="row bankPointSearch">
+                      <span>知识点</span>
+                      <PointInput value={query} change={change} />
+                    </div>
+                  </div>
+                  {Object.entries({
+                    kind: ["题型", bankKinds],
+                    level: ["难度", levels],
+                    scope: ["来源", ["公共", "私有"]],
+                  } as Record<string, [string, string[]]>).map(
+                    ([key, [label, values]]) => (
+                      <div className="row" key={key}>
+                        <small>{label}</small>
+                        {["", ...values].map((value) => (
+                          <button
+                            key={value}
+                            aria-pressed={(query[key] || "") === value}
+                            onClick={() => change({ [key]: value })}
+                          >
+                            {value === "公共"
+                              ? "公共题库"
+                              : value === "私有"
+                                ? "我的题库"
+                                : value || "全部"}
+                          </button>
+                        ))}
+                      </div>
+                    ),
+                  )}
+                  <QuestionFilters value={query} change={change} />
                 </section>
-                <p>共 {data?.total || 0} 道题</p>
+                <div className="line bankTools">
+                  <small>
+                    共 <b>{data?.total ?? 0}</b> 道题目
+                  </small>
+                  <div className="row">
+                    <button
+                      disabled={saving || !data?.items.length}
+                      onClick={() =>
+                        updateItems([
+                          ...items,
+                          ...data.items
+                            .filter(
+                              (q) =>
+                                q.state === "published" &&
+                                !q.data.mistake &&
+                                !items.some((x) => x.id === q.id),
+                            )
+                            .map((q) => ({ ...q, points: q.data.points || 3 })),
+                        ])
+                      }
+                    >
+                      全选当前页可用题
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (search && query.q) change({ q: "" });
+                        setSearch(!search);
+                      }}
+                      aria-expanded={search}
+                    >
+                      <Search size={15} />
+                      搜索题干
+                    </button>
+                  </div>
+                </div>
+                {search && (
+                  <div className="row">
+                    <input
+                      placeholder="搜索题干"
+                      value={query.q || ""}
+                      onChange={(e) => change({ q: e.target.value })}
+                    />
+                  </div>
+                )}
                 {data?.items.map((q) => {
                   const chosen = items.some((x) => x.id === q.id);
                   return (
-                    <article className="panel" key={q.id}>
+                    <article className="panel bankCard" key={q.id}>
                       <div className="row">
                         <em>{q.kind || "待判型"}</em>
-                        <small>
-                          {q.level} · {q.grade} · {q.chapter} ·{" "}
-                          {q.public ? "公共" : "私有"}{" "}
-                          {q.state !== "published" ? "· 待核验" : ""}
-                        </small>
-                      </div>
-                      <Stem q={q} />
-                      <details>
-                        <summary>答案与解析</summary>
-                        <div className="prose">
-                          {q.data.answer}
-                          <br />
-                          {q.data.analysis}
-                        </div>
-                      </details>
-                      <div className="actions">
-                        {q.public && q.state === "published" && (
-                          <button
-                            onClick={async () => {
-                              await api("/questions/" + q.id + "/copy", {});
-                              done();
-                            }}
-                          >
-                            复制到私有
-                          </button>
+                        <em data-level={q.level}>{q.level || "难度待补齐"}</em>
+                        {q.difficulty_value != null && (
+                          <small>系数 {q.difficulty_value}</small>
                         )}
-                        {(!q.public || admin) && (
+                        <small>
+                          {[q.grade, q.chapter, q.public ? "公共" : "私有"]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                        <small style={{ marginLeft: "auto" }}>Q{q.id}</small>
+                      </div>
+                      {q.knowledgePoints?.length > 0 && (
+                        <div className="row pointTags">
+                          {q.knowledgePoints.map((name) => (
+                            <span key={name}>{name}</span>
+                          ))}
+                        </div>
+                      )}
+                      <Stem q={q} columns />
+                      <div className="actions">
+                        {!q.public && (
                           <>
                             <button onClick={() => setEdit(q)}>编辑</button>
                             <button
@@ -801,7 +1029,8 @@ export function Bank({ nav, go, admin, students }: any) {
                             q.state !== "published" ||
                             !!q.data.mistake
                           }
-                          className={chosen ? "" : "primary"}
+                          className={chosen ? "active" : "primary"}
+                          title={chosen ? "移出试卷" : undefined}
                           onClick={() =>
                             updateItems(
                               chosen
@@ -813,7 +1042,14 @@ export function Bank({ nav, go, admin, students }: any) {
                             )
                           }
                         >
-                          {chosen ? "移出" : "＋ 加入已选"}
+                          {chosen ? (
+                            <>
+                              <Check size={15} />
+                              已加入
+                            </>
+                          ) : (
+                            "加入试卷"
+                          )}
                         </button>
                       </div>
                     </article>
@@ -831,114 +1067,106 @@ export function Bank({ nav, go, admin, students }: any) {
             )}
           </div>
           <section className="panel cart">
-            <div className="line">
-              <h3>已选栏 · {items.length}</h3>
-              <b>{total} 分</b>
-            </div>
-            <input
-              className="wide"
-              key={d.title}
-              defaultValue={d.title}
-              onBlur={(e) => {
-                if (e.target.value !== d.title) save({ title: e.target.value });
-              }}
-            />
-            <label>
-              考试时长（分钟）
-              <input
-                className="num"
-                type="number"
-                min={1}
-                key={d.minutes}
-                defaultValue={d.minutes}
-                onBlur={(e) => {
-                  if (+e.target.value > 0 && +e.target.value !== d.minutes)
-                    save({ minutes: +e.target.value });
-                }}
-              />
-            </label>
-            <div className="row">
-              <button
-                disabled={!items.length}
-                onClick={() => {
-                  restore(items);
-                  updateItems(items.filter((q) => q.locked));
-                }}
-              >
-                清除未锁定
-              </button>
-              {!!removed.length && (
+            <div className="line cartHead">
+              <h3>
+                <ShoppingCart size={17} />
+                已选题目
+              </h3>
+              <div className="row">
                 <button
+                  disabled={saving || !items.some((q) => !q.locked)}
                   onClick={() => {
-                    updateItems(removed);
-                    restore([]);
+                    save({ items: items.filter((q) => q.locked) }, items);
                   }}
                 >
-                  撤销清除
+                  {items.some((q) => q.locked) ? "清除未锁定" : "清空"}
                 </button>
-              )}
+                {!!removed.length && (
+                  <button
+                    onClick={() => {
+                      updateItems(removed);
+                    }}
+                  >
+                    撤销清除
+                  </button>
+                )}
+              </div>
             </div>
-            {items.map((q, i) => (
-              <div
-                key={q.id}
-                className="cartItem"
-                draggable={!q.locked}
-                onDragStart={(e) => e.dataTransfer.setData("text/plain", q.id)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const id = e.dataTransfer.getData("text/plain"),
-                    from = items.findIndex(
-                      (x) => x.id === id && x.kind === q.kind && !x.locked,
-                    );
-                  if (from < 0 || q.locked) return;
-                  const next = [...items];
-                  next.splice(i, 0, next.splice(from, 1)[0]);
-                  updateItems(next);
-                }}
-              >
-                <div>
-                  {i + 1}. {q.stem.slice(0, 25)}
+            <div className="line cartTotals">
+              <div>
+                <small>题目总数</small>
+                <br />
+                <strong>{items.length}</strong> 道
+              </div>
+              <div>
+                <small>试卷总分</small>
+                <br />
+                <strong>{total}</strong> 分
+              </div>
+            </div>
+            {[...bankKinds, "应用题"].map((kind) => {
+              const group = items.filter((q) => q.kind === kind);
+              return group.length ? (
+                <div className="cartGroup" key={kind}>
+                  <div className="line">
+                    <b>{kind}</b>
+                    <small>
+                      {group.length} 道 ·{" "}
+                      {Number(
+                        group
+                          .reduce((sum, q) => sum + Number(q.points), 0)
+                          .toFixed(2),
+                      )}{" "}
+                      分
+                    </small>
+                  </div>
+                  <div className="row">
+                    {group.map((q) => (
+                      <button
+                        key={q.id}
+                        title={q.stem}
+                        onClick={() => {
+                          switchTo("当前草稿");
+                          requestAnimationFrame(() =>
+                            document
+                              .getElementById("draft-" + q.id)
+                              ?.scrollIntoView({ block: "center" }),
+                          );
+                        }}
+                      >
+                        {items.indexOf(q) + 1}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="row">
-                  <input
-                    className="num"
-                    type="number"
-                    key={q.points}
-                    defaultValue={q.points}
-                    onBlur={(e) => {
-                      if (+e.target.value !== q.points)
-                        updateItems(
-                          items.map((x) =>
-                            x.id === q.id
-                              ? { ...x, points: e.target.value }
-                              : x,
-                          ),
-                        );
+              ) : null;
+            })}
+            {!items.length && <Empty>请选择题目</Empty>}
+            <div className="distribution">
+              <small>难度分布</small>
+              <div>
+                {counts.map((n, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      width: (100 * n) / (items.length || 1) + "%",
+                      background: colors[i],
                     }}
                   />
-                  分
-                  <button
-                    onClick={() =>
-                      updateItems(
-                        items.map((x) =>
-                          x.id === q.id ? { ...x, locked: !x.locked } : x,
-                        ),
-                      )
-                    }
-                  >
-                    {q.locked ? "解锁" : "锁题"}
-                  </button>
-                  <button
-                    disabled={q.locked}
-                    onClick={() => updateItems(items.filter((x) => x !== q))}
-                  >
-                    移除
-                  </button>
-                </div>
+                ))}
               </div>
-            ))}
-            {!items.length && <Empty>从左侧选择题目</Empty>}
+              <div className="line">
+                {levels.map((l, i) => (
+                  <small key={l}>
+                    <span style={{ color: colors[i] }}>● </span>
+                    {l} {counts[i]}
+                  </small>
+                ))}
+              </div>
+            </div>
+            <button className="wide" onClick={() => switchTo("当前草稿")}>
+              排序与分值
+            </button>
             <button
               className="primary wide"
               disabled={!items.length || saving}
@@ -949,6 +1177,7 @@ export function Bank({ nav, go, admin, students }: any) {
                 } else open("select");
               }}
             >
+              <Eye size={16} />
               预览与出卷
             </button>
           </section>

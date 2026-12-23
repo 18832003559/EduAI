@@ -1,0 +1,238 @@
+.questionFilters {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.questionFilters .row > small {
+  width: 54px;
+  flex: none;
+}
+.questionFilters input[type="number"] {
+  width: 92px;
+  padding: 5px 8px;
+}
+.questionFilters [role="alert"] {
+  color: #b34138;
+}
+.pointInput.ant-select {
+  width: min(100%, 540px);
+  min-width: 0;
+  flex: 1;
+  max-width: 540px;
+}
+.pointOption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pointOption small {
+  flex: none;
+}
+.pointTags {
+  margin-top: 12px;
+  gap: 6px;
+}
+.pointTags span {
+  color: #087b70;
+  background: #eff8f6;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.questionFilters .row + .row {
+  margin-top: 10px;
+}
+.line.bankTitle {
+  padding: 0 0 12px;
+}
+.bankTitle h1,
+.cartHead h3 {
+  margin: 0;
+}
+.bankTitle + .tabs {
+  gap: clamp(5px, 2vw, 24px);
+  margin-bottom: 7px;
+}
+.bankTitle button,
+.bankFilters select,
+.bankFilters button,
+.bankTools button,
+.bankCard button,
+.cartHead button {
+  font-size: 13px;
+  padding: 5px 10px;
+}
+.bankFilters.panel {
+  padding-block: 15px;
+}
+.bookFields label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.bookFields label select {
+  min-width: 0;
+  color: #20334f;
+}
+.bankFilters .bankPointSearch {
+  flex: 1 1 255px;
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 0;
+}
+.bankFilters > .bookFields {
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 15px;
+}
+.bankFilters > .row + .row {
+  gap: 5px;
+  margin-top: 9px;
+}
+.bankFilters small {
+  width: 54px;
+}
+.bankFilters button,
+.cartHead button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.bankFilters .row:first-child button,
+.bankTools b,
+.cartTotals div:last-child strong {
+  color: var(--c);
+}
+.bankFilters button[aria-pressed="true"] {
+  color: var(--c);
+  background: var(--pale);
+  font-weight: 600;
+}
+.line.bankTools {
+  padding: 3px 0;
+}
+.bankLayout > div {
+  min-width: 0;
+}
+.bankCard.panel {
+  padding-block: 17px;
+  margin-block: 16px;
+}
+.bankCard em {
+  font-size: 12px;
+  padding: 1px 8px;
+  background: #eaf0ff;
+  color: #4067d0;
+}
+.bankCard em[data-level="简单"] {
+  background: var(--pale);
+  color: var(--c);
+}
+.bankCard em[data-level="中等"] {
+  background: #fff4df;
+  color: #b35c00;
+}
+.bankCard em[data-level="困难"] {
+  background: #ffedeb;
+  color: #b34138;
+}
+.bankCard > .prose {
+  font-size: 16px;
+  margin: 14px 0;
+}
+.bankCard > img {
+  display: block;
+  margin: 12px auto;
+}
+.bankOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 4px 18px;
+}
+.bankOptions .prose {
+  margin: 0;
+}
+.bankCard .actions button:last-child {
+  padding: 8px 14px;
+}
+.line.cartTotals {
+  background: #f5f8fb;
+  border: 1px solid #ebeff6;
+  border-radius: 9px;
+  padding: 14px;
+  font-size: 14px;
+}
+.bankLayout .cartHead {
+  padding: 0 0 14px;
+}
+.cartHead h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cartTotals strong {
+  font-size: 27px;
+  line-height: 1.4;
+}
+.cartGroup {
+  font-size: 13px;
+  margin: 15px 0;
+}
+.cartGroup .line {
+  padding: 0 0 8px;
+}
+.cartGroup .row {
+  gap: 7px;
+}
+.cartGroup button {
+  padding: 3px;
+  min-width: 32px;
+  background: #f2f8f7;
+  color: var(--c);
+  border-radius: 6px;
+}
+.distribution {
+  border-block: 1px solid var(--border);
+  padding: 14px 0;
+}
+.distribution > div:first-of-type {
+  display: flex;
+  height: 7px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--border);
+  margin-top: 10px;
+}
+.distribution .line {
+  padding-bottom: 0;
+}
+.bankLayout .cart button.wide {
+  padding: 10px;
+  position: static;
+}
+.draftEditor label {
+  display: block;
+  margin: 12px 0;
+}
+.draftEditor .cartItem {
+  cursor: grab;
+  white-space: pre-wrap;
+}
+@media (min-width: 1250px) {
+  .bankOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1050px) {
+  .bankLayout.layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bankLayout .cart {
+    max-height: 42vh;
+  }
+}

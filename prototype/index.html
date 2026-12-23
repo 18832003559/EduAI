@@ -50,7 +50,7 @@ const raw=[
 [0,0,0,'速度计算','一辆小车 5 s 运动 15 m，其平均速度为（　）','1 m/s|2 m/s|3 m/s|5 m/s','C','15 ÷ 5 = 3。'],
 [1,3,1,'光的反射','入射角为 35°，反射角为 ____ °。','','35','根据反射定律。']]
 const today=()=>new Date().toLocaleDateString('sv-SE'),date=n=>{let d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv-SE')},make=(i)=>({i,p:scores[raw[i][0]]}),sample=[0,1,2,10,13,14].map(make)
-function seed(){return {q:raw.map(([t,c,l,k,s,o,a,r],i)=>({t,c,l,k,s,o,a,r,own:[2,7,12,17,20,24].includes(i),g:i===24?'九年级':'八年级',bk:i===25?'苏科版':'人教版'})),cart:sample,title:'八年级物理阶段性测试卷',papers:[{title:'八上物理 · 第一至五章阶段检测',items:raw.slice(0,19).map((q,i)=>make(i)),date:date(-7)}],students:['林小满','陈宇航','周可欣','徐子墨','许安然'].map((name,i)=>({name,g:i===4?'九年级':'八年级',bk:i===3?'苏科版':'人教版',start:date(-45-i),goal:90,entry:62+i*4,notes:'希望提高实验探究与综合应用能力。',history:[62+i*4,69+i*3,76+i*2],lessons:[{date:date(-3),topic:'光的反射与作图',perf:'积极参与',note:'能找出法线，容易把镜面夹角当成入射角。',next:'复习反射角的定义，练习两道变式题。'}],reports:[],exams:[],mistakes:[14,3,10,15].slice(0,4-i).map((q,j)=>({q,day:date(-8+j),why:['分段速度直接取平均','未区分镜面与法线','公式选用错误','忽略声音往返'][j],next:date(j<2?0:2),n:0,log:[]}))}))}}
+function seed(){return {q:raw.map(([t,c,l,k,s,o,a,r],i)=>({t,c,l,k,s,o,a,r,coefficient:[0.9,0.72,0.45,0.65][i%4],own:[2,7,12,17,20,24].includes(i),g:i===24?'九年级':'八年级',bk:i===25?'苏科版':'人教版'})),cart:sample,title:'八年级物理阶段性测试卷',papers:[{title:'八上物理 · 第一至五章阶段检测',items:raw.slice(0,19).map((q,i)=>make(i)),date:date(-7)}],students:['林小满','陈宇航','周可欣','徐子墨','许安然'].map((name,i)=>({name,g:i===4?'九年级':'八年级',bk:i===3?'苏科版':'人教版',start:date(-45-i),goal:90,entry:62+i*4,notes:'希望提高实验探究与综合应用能力。',history:[62+i*4,69+i*3,76+i*2],lessons:[{date:date(-3),topic:'光的反射与作图',perf:'积极参与',note:'能找出法线，容易把镜面夹角当成入射角。',next:'复习反射角的定义，练习两道变式题。'}],reports:[],exams:[],mistakes:[14,3,10,15].slice(0,4-i).map((q,j)=>({q,day:date(-8+j),why:['分段速度直接取平均','未区分镜面与法线','公式选用错误','忽略声音往返'][j],next:date(j<2?0:2),n:0,log:[]}))}))}}
 let S;try{S=JSON.parse(localStorage.getItem(key))}catch{}S=S||seed()
 const Q=i=>S.q[i],sum=a=>a.reduce((n,x)=>n+x.p,0),stu=()=>S.students[si],due=s=>s.mistakes.filter(m=>m.next&&m.next<=today()),sort=a=>a.sort((x,y)=>Q(x.i).t-Q(y.i).t)
 let page='bank',pt=0,si=-1,st=0,chosen=[],filter={},search='',mistFilter='',showCart=false,previewData,grading,proposal
@@ -66,15 +66,95 @@ function resetDemo(){if(confirm('恢复初始演示？新增档案、试卷与�
 function papers(){return `<div class="title between"><h1>题库管理</h1>${wrap((admin()?B('管理员录入题','importForm()','on','down'):'')+B('录入私有题','addQ()'))}</div>`+(tabs(['手动组卷','AI 组卷','我的试卷','当前草稿'],pt,'switchTab'))+(pt===2?library():`<div class=layout><div class=stack>${pt===1?ai():pt===3?draft():filters()+results()}</div>${cart()}</div>`)}
 function switchTab(i){pt=i;showCart=false;render();window.scrollTo(0,0)}
 function newDraft(){if(S.cart.length&&!confirm('清空当前已选栏并新建试卷？已定稿的试卷不受影响。'))return;S.cart=[];S.target=null;S.title='八年级物理练习卷';go('papers')}
-function filters(){return box(wrap([['g',['全部年级','八年级','九年级','高一','高二','高三']],['bk',['全部教材','人教版','苏科版']],['c',['全部章节',...chap.map((c,i)=>'第'+cn[i]+'章 '+c)]]].map(([k,a])=>sel(k,a,a[filter[k]||0],`f('${k}',this.selectedIndex)`)).join('')+B('重置',"filter={};render()",'link mini','refresh'))+line+[['t','题型',types],['l','难度',levels],['own','来源',['公共题库','我的题库']]].map(([k,l,a])=>`<div class=filter>${mut(l)}${wrap(['全部',...a].map((x,i)=>B(x,`f('${k}',${i})`,(filter[k]||0)===i?'on':'flat')).join(''))}</div>`).join(''),'filters')}
+const aiRange={}
+function demoCoefficient(q){return q.raw?.difficulty?.value??q.coefficient}
+function demoPoints(q){return (q.k||'').split('、').filter(Boolean)}
+function withinPoints(q,r){
+ const v=demoCoefficient(q)
+ return (!r.names?.length||demoPoints(q).some(n=>r.names.includes(n)))&&
+   (!r.min||v!=null&&v>=+r.min)&&(!r.max||v!=null&&v<=+r.max)
+}
+function pointPanel(mode){
+ const r=mode==='ai'?aiRange:filter
+ const control=(key,placeholder)=>`<input type="number" min="0" max="1" step="0.01" style="width:96px" placeholder="${placeholder}" value="${E(r[key]||'')}" oninput="setRange('${mode}','${key}',this.value)">`
+ return '<div class="filter">'+mut('难度系数')+wrap(control('min','0.00')+' 至 '+control('max','1.00'))+'</div>'+
+ `<div class="filter">${mut('知识点')}<div><input placeholder="搜索知识点，可多选" oninput="hintPoints('${mode}',this.value)"><div id="pointHints"></div><div id="pointChips">${pointChips(mode)}</div></div></div>`
+}
+function pointChips(mode){
+ const r=mode==='ai'?aiRange:filter
+ return wrap((r.names||[]).map((n,i)=>B(E(n)+' ×',`choosePoint('${mode}',${i},true)`,'on')).join(''))
+}
+let pointHints=[],pointTimer
+function hintPoints(mode,text){
+ clearTimeout(pointTimer)
+ $('pointHints').innerHTML=''
+ if(!text.trim())return
+ pointTimer=setTimeout(()=>{
+   if(!$('pointHints'))return
+   const rows=S.q.filter(q=>!q.pending)
+   pointHints=[...new Set(rows.flatMap(demoPoints))].filter(n=>n.includes(text.trim())).slice(0,15)
+   $('pointHints').innerHTML=wrap(pointHints.map((n,i)=>B(E(n)+' · '+rows.filter(q=>demoPoints(q).includes(n)).length+' 道',`choosePoint('${mode}',${i},false)`,'flat')).join('')||mut('无匹配知识点'))
+ },300)
+}
+function choosePoint(mode,i,remove){
+ const r=mode==='ai'?aiRange:filter
+ r.names=r.names||[]
+ if(remove)r.names.splice(i,1)
+ else if(!r.names.includes(pointHints[i]))r.names.push(pointHints[i])
+ $('pointHints').innerHTML=''
+ $('pointHints').previousElementSibling.value=''
+ $('pointChips').innerHTML=pointChips(mode)
+ setRange(mode,'names',r.names)
+}
+function setRange(mode,key,value){
+ const r=mode==='ai'?aiRange:filter
+ r[key]=value
+ if(mode==='ai')$('proposal').innerHTML=''
+ else $('matches').innerHTML=matches()
+}
+
+const demoKinds=["单选题","多选题","填空题","判断题","实验题","计算题","作图题","简答题","综合题"],demoBooks=[{"label":"八年级上册","grade":"八年级","book":"人教版八年级上册","chapters":[{"name":"机械运动","label":"第一章 机械运动"},{"name":"声现象","label":"第二章 声现象"},{"name":"物态变化","label":"第三章 物态变化"},{"name":"光现象","label":"第四章 光现象"},{"name":"透镜及其应用","label":"第五章 透镜及其应用"},{"name":"质量与密度","label":"第六章 质量与密度"}]},{"label":"八年级下册","grade":"八年级","book":"人教版八年级下册","chapters":[{"name":"力","label":"第七章 力"},{"name":"运动和力","label":"第八章 运动和力"},{"name":"压强","label":"第九章 压强"},{"name":"浮力","label":"第十章 浮力"},{"name":"功和机械能","label":"第十一章 功和机械能"},{"name":"简单机械","label":"第十二章 简单机械"}]},{"label":"九年级全一册","grade":"九年级","book":"人教版九年级全一册","chapters":[{"name":"内能","label":"第十三章 内能"},{"name":"内能的利用","label":"第十四章 内能的利用"},{"name":"电流和电路","label":"第十五章 电流和电路"},{"name":"电压 电阻","label":"第十六章 电压 电阻"},{"name":"欧姆定律","label":"第十七章 欧姆定律"},{"name":"电功率","label":"第十八章 电功率"},{"name":"生活用电","label":"第十九章 生活用电"},{"name":"电与磁","label":"第二十章 电与磁"},{"name":"信息的传递","label":"第二十一章 信息的传递"},{"name":"能源与可持续发展","label":"第二十二章 能源与可持续发展"}]},{"label":"必修 第一册","grade":"高一","book":"人教版必修第一册","chapters":[{"name":"运动的描述","label":"第一章 运动的描述"},{"name":"匀变速直线运动的研究","label":"第二章 匀变速直线运动的研究"},{"name":"相互作用——力","label":"第三章 相互作用——力"},{"name":"运动和力的关系","label":"第四章 运动和力的关系"}]},{"label":"必修第二册","grade":"高一","book":"人教版必修第二册","chapters":[{"name":"抛体运动","label":"第五章 抛体运动"},{"name":"圆周运动","label":"第六章 圆周运动"},{"name":"万有引力与宇宙航行","label":"第七章 万有引力与宇宙航行"},{"name":"机械能守恒定律","label":"第八章 机械能守恒定律"}]},{"label":"必修 第三册","grade":"高一","book":"人教版必修第三册","chapters":[{"name":"静电场及其应用","label":"第九章 静电场及其应用"},{"name":"静电场中的能量","label":"第十章 静电场中的能量"},{"name":"电路及其应用","label":"第十一章 电路及其应用"},{"name":"电能 能量守恒定律","label":"第十二章 电能 能量守恒定律"},{"name":"电磁感应与电磁波初步","label":"第十三章 电磁感应与电磁波初步"}]},{"label":"选修 第一册","grade":"高二","book":"人教版选择性必修第一册","chapters":[{"name":"动量守恒定律","label":"第一章 动量守恒定律"},{"name":"机械振动","label":"第二章 机械振动"},{"name":"机械波","label":"第三章 机械波"},{"name":"光","label":"第四章 光"}]},{"label":"选修 第二册","grade":"高二","book":"人教版选择性必修第二册","chapters":[{"name":"安培力与洛伦兹力","label":"第一章 安培力与洛伦兹力"},{"name":"电磁感应","label":"第二章 电磁感应"},{"name":"交变电流","label":"第三章 交变电流"},{"name":"电磁振荡与电磁波","label":"第四章 电磁振荡与电磁波"},{"name":"传感器","label":"第五章 传感器"}]},{"label":"选修 第三册","grade":"高二","book":"人教版选择性必修第三册","chapters":[{"name":"分子动理论","label":"第一章 分子动理论"},{"name":"气体、固体和液体","label":"第二章 气体、固体和液体"},{"name":"热力学定律","label":"第三章 热力学定律"},{"name":"原子结构和波粒二象性","label":"第四章 原子结构和波粒二象性"},{"name":"原子核","label":"第五章 原子核"}]}]
+function manualKind(q){
+ return demoKinds.find(k=>q.kind?.includes(k.slice(0,-1)))||['单选题','填空题','实验题','综合题'][q.t]
+}
+function manualMatch(q){
+ const volume=demoBooks[filter.g||0]
+ return q.bk==='人教版'&&(q.volume?q.volume===volume.label:q.g===volume.grade&&volume.chapters.some(c=>c.name===chap[q.c]))&&
+ (!filter.c||volume.chapters[filter.c-1].name===(q.chapter||chap[q.c]))&&(!filter.t||demoKinds[filter.t-1]===manualKind(q))
+}
+function filters(){
+ const v=demoBooks[filter.g||0],chapters=['全部章节',...v.chapters.map(c=>c.label)]
+ const fields=wrap('年级 '+sel('g',demoBooks.map(v=>v.label),v.label,"filter.c=0;f('g',this.selectedIndex)")+
+ '教材 '+sel('bk',['人教版'],'人教版')+'章节 '+sel('c',chapters,chapters[filter.c||0],"f('c',this.selectedIndex)")+
+ B('重置',"filter={};render()",'link mini','refresh'))
+ return box(fields+pointPanel('manual')+line+[['t','题型',demoKinds],['l','难度',levels],['own','来源',['公共题库','我的题库']]].map(([k,l,a])=>`<div class=filter>${mut(l)}${wrap(['全部',...a].map((x,i)=>B(x,`f('${k}',${i})`,(filter[k]||0)===i?'on':'flat')).join(''))}</div>`).join(''),'filters')
+}
+function demoImportFields(j,title){
+ const cleanLabel=x=>(x||'').replace(/\s/g,'').replace('选择性必修','选修')
+ const v=demoBooks.find(b=>cleanLabel(b.label)===cleanLabel(title.split('人教版')[1]))
+ const prefix=title.includes('练习题')?cleanLabel(title.split('练习题')[0]):''
+ const chapter=v?.chapters.find(c=>[cleanLabel(c.name),cleanLabel(c.label)].includes(prefix))
+ return grid(field('年级',sel('ig'+j,['',...demoBooks.map(b=>b.label)],v?.label||'',`updateDemoBook(${j})`))+
+ field('教材',sel('ib'+j,['人教版'],'人教版'))+field('章节',`<span id="chapter${j}">${sel('ic'+j,['',...(v?.chapters||[]).map(c=>c.label)],chapter?.label||'')}</span>`))
+}
+function updateDemoBook(j){
+ const v=demoBooks.find(b=>b.label===val('ig'+j))
+ $('chapter'+j).innerHTML=sel('ic'+j,['',...(v?.chapters||[]).map(c=>c.label)],'')
+}
+
+
 function f(k,i){filter[k]=i;render()}
 function results(){return `<div id=matches class=stack>${matches()}</div>`}
-function matches(){let a=S.q.map((q,i)=>i).filter(i=>{let q=Q(i);return !q.pending&&(!filter.g||q.g===['','八年级','九年级','高一','高二','高三'][filter.g])&&(!filter.bk||q.bk===['','人教版','苏科版'][filter.bk])&&['t','l','c','own'].every(k=>!filter[k]||filter[k]===+q[k]+1)&&(!filter.text||(q.s+q.k).includes(filter.text))});return between(mut('共 <b class=accent>'+a.length+'</b> 道题目'),B('搜索题干 / 知识点','searchQ()','mini','eye'))+(filter.text?B(E(filter.text)+' ×',"filter.text='';render()",'on'):'')+(a.map(i=>card(i)).join('')||box(empty('暂无匹配题目，请放宽筛选条件')))}
+function matches(){let a=S.q.map((q,i)=>i).filter(i=>{let q=Q(i);return withinPoints(q,filter)&&!q.pending&&manualMatch(q)&&['l','own'].every(k=>!filter[k]||filter[k]===+q[k]+1)&&(!filter.text||(q.s+q.k).includes(filter.text))});return between(mut('共 <b class=accent>'+a.length+'</b> 道题目'),B('搜索题干 / 知识点','searchQ()','mini','eye'))+(filter.text?B(E(filter.text)+' ×',"filter.text='';render()",'on'):'')+(a.map(i=>card(i)).join('')||box(empty('暂无匹配题目，请放宽筛选条件')))}
 function searchQ(){modal('搜索题目',stack(input('kw',filter.text,'例如 平均速度')+B('搜索',"filter.text=val('kw');closeD();render()",'main')))}
 function stem(i){let q=Q(i);return `<div class=stem>${E(q.s)}</div>`+(i===0?`<svg class=diagram viewBox="0 0 300 132" width=300><g fill="none" stroke="#d7e2ef" stroke-dasharray="3 3"><path d="M32 20H234V108M32 64H234M133 20V108"/></g><path d="M32 7v101h236M28 12l4-6 4 6M262 104l6 4-6 4" stroke="#40536e" fill="none"/><path d="M32 108L234 20" stroke="#008b77" stroke-width="2.5"/><path d="M32 108L234 64" stroke="#5174cb" stroke-width="2.5"/><g font-size="12" fill="#40536e"><text x="4" y="12">s/m</text><text x="18" y="112">0</text><text x="18" y="68">4</text><text x="18" y="24">8</text><text x="130" y="124">2</text><text x="230" y="124">4</text><text x="273" y="112">t/s</text><text x="240" y="23" fill="#008b77">甲</text><text x="240" y="67" fill="#5174cb">乙</text></g></svg>`:'')+(q.o?`<div class=opts>${q.o.split('|').map((s,j)=>`<div class=opt><b>${'ABCD'[j]}.</b>${E(s)}</div>`).join('')}</div>`:'')}
-function info(i){let q=Q(i);return wrap(tag(q.kind||types[q.t],'blue')+(q.ext?tag(q.g+' · '+q.state):'')+tag(levels[q.l],colors[q.l])+mut(E(q.k)+' · '+(q.own?'私有':'公共')))}
+function info(i){let q=Q(i);return wrap(tag(E(manualKind(q)),'blue')+(q.ext?tag(E(q.g)):'')+tag(levels[q.l],colors[q.l])+tag('系数 '+(demoCoefficient(q)??'未知'))+mut(E(q.k)+' · '+(q.own?'私有':'公共')))}
 function answer(i){let q=Q(i);if(q.ext&&q.state!=='已核验')return mut('参考答案待管理员核验');return `<div class=board><b class=accent>参考答案　${E(q.a)}</b><br>${E(q.r)}</div>`}
-function card(i){let q=Q(i),on=S.cart.some(x=>x.i===i);return box(between(info(i),mut('Q'+(1001+i)))+stem(i)+between(B('查看解析',`detail(${i})`,'link mini','eye'),wrap((page==='bank'&&!q.own?B('复制到我的题库',`copyQ(${i})`,'mini'):'')+B(on?'已加入':'加入试卷',`toggle(${i})`,on?'on':'main',on?'check':'plus'))),'q')}
+function card(i){let q=Q(i),on=S.cart.some(x=>x.i===i)
+ const edit=q.own?B('编辑',`editPrivate(${i})`)+B('停用',`disablePrivate(${i})`):''
+ return box(between(info(i),mut('Q'+(1001+i)))+stem(i)+wrap(edit+B(on?'已加入':'加入试卷',`toggle(${i})`,on?'on':'main',on?'check':'plus')),'q')}
+function editPrivate(i){let q=Q(i);if(!q.own)return;let text=prompt('编辑题干',q.s);if(text?.trim()){q.s=text.trim();render()}}
+function disablePrivate(i){if(Q(i).own&&confirm('确认停用本题？')){Q(i).pending=true;render()}}
 function copyQ(i){if(S.q.some(q=>q.copy===i))return note('我的题库已有此副本');S.q.push({...Q(i),copy:i,own:true});filter={own:2};render();note('已创建独立私有副本')}
 function detail(i){modal('题目详情 · Q'+(1001+i),stack(info(i)+stem(i)+answer(i)+B(S.cart.some(x=>x.i===i)?'移出试卷':'加入试卷',`closeD();toggle(${i})`,'main')))}
 function toggle(i){let j=S.cart.findIndex(x=>x.i===i);if(j>=0)S.cart.splice(j,1);else {let source=S.target!=null?S.students[S.target].mistakes.find(m=>m.q===Q(i).root)?.id:undefined;S.cart.push({i,p:scores[Q(i).t],source});sort(S.cart)}render();note(j>=0?'已移出':'已加入试卷')}
@@ -83,11 +163,11 @@ function draft(){return box(stack(field('试卷名称',`<input value="${E(S.titl
 function move(i,d){let a=S.cart;if(!a[i+d]||Q(a[i+d].i).t!==Q(a[i].i).t)return note('已在本题型边界');[a[i],a[i+d]]=[a[i+d],a[i]];render()}
 function swap(i){if(S.cart[i].source)return note("复测题请从错题本重新生成，避免丢失关联");let a=S.q.map((q,j)=>!q.pending&&q.t===Q(S.cart[i].i).t&&!S.cart.some(x=>x.i===j)?box(stack(info(j)+E(q.s)+B('换成此题',`S.cart[${i}].i=${j};closeD();render()`,'main'))):'').join('');modal('选择同题型替换题',stack(a||empty('没有其他同类型题')))}
 const promptEx='帮我组一套人教版八年级上册第一章到第五章的物理卷，10道选择题、3道填空题、1道实验题、5道应用题。'
-function ai(){return box(stack(`<div class=banner><h2>${I('spark')} 描述你想出的试卷</h2><p>本地规则模拟 · 识别题数、题型、难度及章节</p></div><textarea id=prompt rows=5>${promptEx}</textarea>`+wrap(B('19 题阶段卷',"$('prompt').value=promptEx",'mini')+B('机械运动专项',"$('prompt').value='第一章机械运动，2道选择题，1道填空题，1道实验题，2道应用题'",'mini')+B('试试题量不足',"$('prompt').value='第一章，10道选择题'",'mini'))+B('生成选题方案','compose()','main','spark')+'<div id=proposal></div>'))}
+function ai(){return box(stack(`<div class=banner><h2>${I('spark')} 描述你想出的试卷</h2><p>本地规则模拟 · 识别题数、题型、难度及章节</p></div><textarea id=prompt rows=5>${promptEx}</textarea>`+wrap(B('19 题阶段卷',"$('prompt').value=promptEx",'mini')+B('机械运动专项',"$('prompt').value='第一章机械运动，2道选择题，1道填空题，1道实验题，2道应用题'",'mini')+B('试试题量不足',"$('prompt').value='第一章，10道选择题'",'mini'))+pointPanel('ai')+B('生成选题方案','compose()','main','spark')+'<div id=proposal></div>'))}
 function compose(){let text=val('prompt').replace(/[一二三四五六七八九]/g,c=>cn.indexOf(c)+1),quant=['选择','填空','实验','应用'].map(t=>+(text.match(new RegExp('([0-9]+) *[道个题 ]*'+t))?.[1]||0)),ch=text.match(/第?([1-6])章?(?:到|至|-|～)第?([1-6])章/)||text.match(/第?([1-6])章/),l=levels.findIndex(x=>text.includes(x)),picked=[],short=[]
 if(!sum(quant.map(p=>({p}))))return note('请用数字描述各题型数量，如 3 道选择题')
 let book=text.includes('苏科')?'苏科版':'人教版',grade=text.includes('高1')?'高一':text.includes('高2')?'高二':text.includes('高3')?'高三':text.includes('9年级')?'九年级':'八年级'
-quant.forEach((n,t)=>{let a=S.q.map((q,i)=>i).filter(i=>{let q=Q(i);return !q.pending&&q.g===grade&&q.bk===book&&q.t===t&&(l<0||q.l===l)&&(!ch||q.c+1>=+ch[1]&&q.c+1<=+(ch[2]||ch[1]))}).slice(0,n);if(a.length<n)short.push(types[t]+'缺 '+(n-a.length)+' 道');picked.push(...a.map(i=>({i,p:scores[t]})))})
+quant.forEach((n,t)=>{let a=S.q.map((q,i)=>i).filter(i=>{let q=Q(i);return withinPoints(q,aiRange)&&!q.pending&&q.g===grade&&q.bk===book&&q.t===t&&(l<0||q.l===l)&&(!ch||q.c+1>=+ch[1]&&q.c+1<=+(ch[2]||ch[1]))}).slice(0,n);if(a.length<n)short.push(types[t]+'缺 '+(n-a.length)+' 道');picked.push(...a.map(i=>({i,p:scores[t]})))})
 proposal=picked;$('proposal').innerHTML=stack(between('<h2>选题方案</h2>',tag(picked.length+' 道 · '+sum(picked)+' 分','green'))+mut(book+' · '+grade+' · '+(ch?'第 '+ch[1]+(ch[2]?'–'+ch[2]:'')+' 章':'全部章节')+' · '+(levels[l]||'不限难度'))+wrap(quant.map((n,t)=>tag(types[t]+' '+n)).join(''))+(short.length?box('<b>可用题目不足</b><p>'+short.join('，')+'。请调整数量或章节后重新生成。</p>','issue'):B('确认替换当前 '+S.cart.length+' 道题，查看草稿',"S.cart=proposal;S.target=null;S.title='物理阶段性测试卷';switchTab(3)",'main'))+picked.map(x=>`<div class=compact>${info(x.i)}${E(Q(x.i).s)}</div>`).join(''))}
 
 function library(){return stack(S.papers.map((p,i)=>box(between(stack('<h2>'+E(p.title)+'</h2>'+mut(p.date+'　·　'+p.items.length+' 道　·　'+sum(p.items)+' 分'+(p.target!=null?'　·　'+E(S.students[p.target].name):''))),wrap(B('预览与下载',`preview(${i})`,'','eye')+B('复制到草稿',`loadPaper(${i})`)+(p.target!=null?B('考试记录',`openStudent(${p.target},4)`,'main'):B('选择学生批改',`pickStudent(${i})`,'main')))))).join(''))}
@@ -254,20 +334,19 @@ const clean=v=>typeof v==='string'||typeof v==='number'?String(v).trim():''
 function importForm(){
  if(!admin())return
  imports=[];prepared=[];diagnostics=[]
- modal('管理员录入题 · 组卷网 JSON',stack(mut('固定格式 meta + questions。可多选文件，逐份确认教材和章节。只导入公共草稿，不自动生成答案。')+field('选择一个或多个 JSON 文件','<input type=file accept=".json" multiple onchange="readImports(this)">')+wrap(B('载入格式示例','sampleImport()','link')+B('查看已导入草稿','draftQuestions()','link'))+'<div id=importFiles></div><div id=inspect></div>'),true)}
+ modal('管理员录入题 · 组卷网 JSON',stack(mut('固定格式 meta + questions。可多选文件，逐份确认教材和章节。确认导入后即可选题。')+field('选择一个或多个 JSON 文件','<input type=file accept=".json" multiple onchange="readImports(this)">')+wrap(B('载入格式示例','sampleImport()','link'))+'<div id=importFiles></div><div id=inspect></div>'),true)}
 function sampleImport(){imports=[{name:'示例.json',data:{meta:{pageTitle:'高中物理人教版必修 第一册 4. 力的合成和分解解答题试题/习题及答案',questionCount:1,answerCount:1},questions:[{questionId:'demo-01',type:'解答题',difficulty:{name:'适中',value:0.7},stemText:'两个互相垂直的力大小为 3 N、4 N。求合力。',knowledgePoints:['力的合成'],answerText:'(1)5 N',analysisText:'由勾股定理得 5 N。',answerAvailable:true}]}}];fileCards()}
 async function readImports(el){
  let host=$('importFiles');prepared=[];imports=[];$('inspect').innerHTML='';host.textContent='正在读取…'
- let a=await Promise.all(Array.from(el.files).map(async f=>{try{if(f.size>8e6)throw Error();let data=JSON.parse((await f.text()).replace(/^\uFEFF/,''));if(!Array.isArray(data.questions)||!data.meta)throw Error();return {name:f.name,data}}catch{return {name:f.name,error:true}}}))
+ let a=await Promise.all(Array.from(el.files).map(async f=>{try{if(f.size>8e6)throw Error();let data=JSON.parse((await f.text()).replace(/^\uFEFF/,''));if(!Array.isArray(data.questions))throw Error();data.meta??={};return {name:f.name,data}}catch{return {name:f.name,error:true}}}))
  if(!host.isConnected)return;imports=a;fileCards()
 }
 function fileCards(){
  if(!admin())return;prepared=[];$('inspect').innerHTML=''
  $('importFiles').innerHTML=stack(imports.map(({data,name,error},j)=>{
  if(error)return box(E(name)+' · 无法解析，请检查文件大小（演示限 8 MB）和 meta / questions 结构。','issue')
- let m=data.meta,title=clean(m.pageTitle),high=title.includes('高中'),g=high?'高一':title.match(/[八九]年级/)?.[0]||'',bk=title.match(/人教版|苏科版/)?.[0]||'',vol=title.match(/(?:选择性)?必修\s*第[一二三四五六]册|[上下]册|全一册/)?.[0]||'',section=title.match(/(?:\d+\.\s*|第\d+节\s*)([^试练/]+?)(?:练习|试题|解答题|习题|$)/)?.[1]?.trim()||''
- let chapter=section.includes('质点')?'运动的描述':section.includes('力的合成')?'相互作用——力':section.includes('长度')?'机械运动':''
- return box(stack(between('<b>'+E(name)+'</b>',tag(data.questions.length+' 道 · '+(m.answerOcr?'OCR':'来源')+' 答案','blue'))+mut(E(title))+grid(field('年级（请确认）',sel('ig'+j,['待定','八年级','九年级','高一','高二','高三'],g))+field('教材',input('ib'+j,bk))+field('册别',input('iv'+j,vol))+field('章',input('ic'+j,chapter))+field('节',input('is'+j,section)))+mut('原型根据标题推测目录，正式入库需匹配教材版次。')))
+ let title=clean(data.meta.pageTitle||data.pageTitle)
+ return box(stack(E(name)+mut(E(title))+demoImportFields(j,title)))
  }).join('')+B('校验并预览','inspectImports()','main'))
  $('importFiles').oninput=()=>{prepared=[];$('inspect').innerHTML=''}
 }
@@ -285,7 +364,7 @@ function extractHTML(src){
 function sourceFingerprint(x){return JSON.stringify(['stemText','stemHtml','contentHtml','options','images','type','difficulty','knowledgePoints','methods','answerText','answerHtml','analysisText','analysisHtml','answerAvailable'].map(k=>x[k]))}
 function parseRow(x,meta,ctx){
  if(!x||!clean(x.questionId))throw Error('缺少 questionId')
- let type=clean(x.type),t=/单选|多选/.test(type)?0:/填空/.test(type)?1:/实验/.test(type)?2:/解答|应用|计算/.test(type)?3:-1
+ let type=clean(x.type),t=/单选|多选/.test(type)?0:/填空/.test(type)?1:/实验/.test(type)?2:/解答|应用|计算|综合|简答|作图|判断/.test(type)?3:-1
  let l=['容易','较易','简单'].includes(x.difficulty?.name)?0:['适中','中等'].includes(x.difficulty?.name)?1:['较难','困难'].includes(x.difficulty?.name)?2:-1
  let k=Array.isArray(x.knowledgePoints)?x.knowledgePoints.map(clean).filter(Boolean).join('、'):''
  let html=extractHTML(x.contentHtml||x.stemHtml),stem=extractHTML(x.stemHtml||x.contentHtml)
@@ -308,7 +387,7 @@ function parseRow(x,meta,ctx){
  if(meta.answerOcr&&t===3)issues.push('检查 OCR 公式和单位')
  let count=Math.max(html.images.length,stem.images.length)
  if(count)issues.push('离线图位 '+count+' 处')
- return {...ctx,c:chap.indexOf(ctx.chapter),t,l,s,k,o:options.map(y=>y.text||'〔选项缺失〕').join('|'),a,r,own:false,ext:clean(x.questionId),kind:type,raw:x,issues,count,parts,choice:t===0?[...normalized]:[],state:a?'来源待核验':'缺少答案',pending:true}
+ return {...ctx,c:chap.indexOf(ctx.chapter),t,l,s,k,o:options.map(y=>y.text||'〔选项缺失〕').join('|'),a,r,own:false,ext:clean(x.questionId),kind:type,raw:x,issues,count,parts,choice:t===0?[...normalized]:[],state:'已发布',pending:false}
 }
 function inspectImports(){
  if(!admin())return
@@ -316,7 +395,9 @@ function inspectImports(){
  let seen=new Map(S.q.filter(q=>q.ext&&!q.own).map(q=>[q.ext,q])),total=0,dups=0
  imports.forEach(({name,data,error},j)=>{
  if(error)return
- let ctx={g:val('ig'+j),bk:val('ib'+j),volume:val('iv'+j),chapter:val('ic'+j),section:val('is'+j)},a=data.questions,meta=data.meta,answers=0
+ const volume=demoBooks.find(v=>v.label===val('ig'+j)),chapter=val('ic'+j)
+ if(!volume||!chapter){diagnostics.push(name+' 请先选择年级和章节');return}
+ let ctx={g:volume.grade,bk:'人教版',volume:volume.label,chapter:volume.chapters.find(c=>c.label===chapter).name},a=data.questions,meta=data.meta,answers=0
  total+=a.length
  a.forEach((x,i)=>{try{
  let q=parseRow(x,meta,ctx);if(q.a)answers++
@@ -326,7 +407,7 @@ function inspectImports(){
  if(+meta.questionCount!==a.length)diagnostics.push(name+'：声明 '+meta.questionCount+'，实际 '+a.length)
  if(meta.answerCount!=null&&+meta.answerCount!==answers)diagnostics.push(name+'：有效答案 '+answers+'，声明 '+meta.answerCount)
  })
- $('inspect').innerHTML=stack(grid(stat('实际题数',total)+stat('待导入',prepared.length)+stat('含答案 / 解析',prepared.filter(x=>x.a).length+' / '+prepared.filter(x=>x.r).length)+stat('重复',dups))+mut('图位按原始 HTML 顺序编号，离线不访问第三方图片。点击题目查看原文和答案。')+(diagnostics.length?box(E(diagnostics.join('；')),'issue'):'')+prepared.map((q,i)=>importDetail(q,i)).join('')+(prepared.length?B('确认导入公共草稿（'+prepared.length+'）','commitImports()','main'):''))
+ $('inspect').innerHTML=stack(grid(stat('实际题数',total)+stat('待导入',prepared.length)+stat('含答案 / 解析',prepared.filter(x=>x.a).length+' / '+prepared.filter(x=>x.r).length)+stat('重复',dups))+mut('图位按原始 HTML 顺序编号，离线不访问第三方图片。点击题目查看原文和答案。')+(diagnostics.length?box(E(diagnostics.join('；')),'issue'):'')+prepared.map((q,i)=>importDetail(q,i)).join('')+(prepared.length?B('确认导入公共题库（'+prepared.length+'）','commitImports()','main'):''))
 }
 function importDetail(q,j,stored=false){
  let m=q.raw.methods||{},point=[m['解题方法'],m['关键能力']].flat().map(clean).filter(Boolean).join('、')
@@ -336,7 +417,7 @@ function commitImports(){
  if(!admin()||!prepared.length)return
  let before=S.q.length;S.q.push(...prepared)
  try{localStorage.setItem(key,JSON.stringify(S))}catch{S.q.length=before;return note('浏览器存储不足，请减小批次')}
- prepared=[];render();draftQuestions()
+ prepared=[];closeD();render();note('已导入公共题库')
 }
 function draftQuestions(){
  if(!admin())return

@@ -1,13 +1,8 @@
 .edu-lab {
-  --c: #5241be;
-  --pale: #eeeaff;
-  color: #302855;
-  background: linear-gradient(135deg, #fff, #f9f8ff);
-  border-color: #dfdcf7;
-  padding: 24px;
+  padding: clamp(14px, 2vw, 24px);
 }
 .edu-lab small {
-  color: #6656ca;
+  color: var(--c);
   letter-spacing: 1px;
   font-weight: 600;
 }
@@ -15,18 +10,17 @@
   border-radius: 14px;
   overflow: hidden;
   margin: 19px 0;
-  border: 1px solid #dfdafb;
+  border: 1px solid var(--border);
 }
 .edu-lab .fields label {
-  background: #f0edff;
+  background: var(--pale);
   padding: 12px 16px;
   border-radius: 12px;
-  color: #4936a4;
+  color: var(--c);
   font-weight: 600;
 }
 .edu-lab input {
-  accent-color: #644acb;
-  padding: 0;
+  accent-color: var(--c);
 }
 .edu-lab .fields label:nth-child(-n + 2) {
   background: #fff2e7;
@@ -36,12 +30,12 @@
   accent-color: #de681c;
 }
 .edu-lab .line {
-  border-top: 1px solid #dfdafb;
+  border-top: 1px solid var(--border);
   padding-top: 18px;
   font-variant-numeric: tabular-nums;
 }
-.edu-lab .primary:hover:not(:disabled) {
-  background: #40329d;
+.edu-lab .line:first-child {
+  border-top: 0;
 }
 
 .lab-list,
@@ -70,7 +64,4 @@
 }
 .lab-readings small {
   letter-spacing: 0;
-}
-.lab-readings input {
-  accent-color: #6857be;
 }

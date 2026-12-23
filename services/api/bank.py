@@ -6,17 +6,27 @@ from pypdf import PdfReader
 from sqlalchemy import func, or_
 from validation.zujuan import question
 from .auth import *
+from . import question_filters as filters
 
 router = APIRouter()
 TYPES = {
     "single_choice": "单选题",
     "multiple_choice": "多选题",
     "blank": "填空题",
+    "judgment": "判断题",
     "experiment": "实验题",
-    "solution": "应用题",
+    "calculation": "计算题",
+    "drawing": "作图题",
+    "short_answer": "简答题",
+    "solution": "综合题",
 }
 LEVELS = {"basic": "简单", "medium": "中等", "hard": "困难"}
-ORDER = list(TYPES.values())
+ORDER = [*TYPES.values(), "应用题"]
+BOOK_ALIASES = {
+    "人教版八年级上册": ("人教版八年级上册", "八年级上册", "八上", "人教版八上"),
+    "人教版八年级下册": ("人教版八年级下册", "八年级下册", "八下", "人教版八下"),
+    "人教版九年级全一册": ("人教版九年级全一册", "九年级全一册", "九全", "人教版九全"),
+}
 
 
 def asset(db, u, id, sid=None):
@@ -106,7 +116,6 @@ def clean_question(db, u, b, public_scope=False):
             "options",
             "answer",
             "analysis",
-            "knowledge",
             "method",
             "rubric",
             "file",
@@ -145,11 +154,16 @@ def clean_question(db, u, b, public_scope=False):
         fail("请补齐题图或替换占位符", 422)
     d["verified"] = bool(d["answer"] and d["verified"] is True)
     return dict(
-        **v, subject="physics", data=d, state="published" if d["verified"] else "draft"
+        **v, subject="physics", data=d, state="published" if d["verified"] else "draft",
+        knowledgePoints=filters.point_names(b.get("knowledgePoints", b.get("knowledge"))),
+        difficulty_value=filters.coefficient(b.get("difficulty_value")),
+        difficulty_name=None,
     )
 
 
 def saveq(db, u, v, q=None, batch=None, external=None, expected=None):
+    v = dict(v)
+    names = v.pop("knowledgePoints")
     if q:
         qid = q["id"]
         change(db, questions, qid, expected, **v)
@@ -163,7 +177,8 @@ def saveq(db, u, v, q=None, batch=None, external=None, expected=None):
             external=external,
             **v,
         )
-    add(db, history, org=u["org"], question=qid, batch=batch, data=v)
+    filters.replace_points(db, u["org"], qid, v, names)
+    add(db, history, org=u["org"], question=qid, batch=batch, data=dict(v, knowledgePoints=names))
     return str(qid)
 
 
@@ -182,40 +197,60 @@ def getq(db, u, qid, ready=False):
     return q
 
 
-@router.get("/questions")
-def search(request: Request, ctx=Ctx):
-    db, u = ctx
-    params = request.query_params
+def bank_conditions(u, params):
     conditions = [visible(u), questions.c.state != "deleted"]
     if u["role"] != "admin":
         conditions.append(
             or_(questions.c.public == False, questions.c.state == "published")
         )
     for k in ["grade", "level", "kind", "book", "chapter", "state"]:
+        if k == "kind" and params.get(k) == "综合题":
+            conditions.append(questions.c.kind.in_(["综合题", "应用题"]))
+            continue
+        if k == "book" and params.get(k) in BOOK_ALIASES:
+            conditions.append(questions.c.book.in_(BOOK_ALIASES[params[k]]))
+            continue
         if params.get(k):
             conditions.append(questions.c[k] == params[k])
     if params.get("scope"):
         conditions.append(questions.c.public == (params["scope"] == "公共"))
-    if params.get("knowledge"):
-        conditions.append(
-            questions.c.data["knowledge"]
-            .as_string()
-            .contains(params["knowledge"], autoescape=True)
-        )
+    filters.extend_range(conditions, u["org"], params)
     if params.get("q"):
         conditions.append(questions.c.stem.contains(params["q"], autoescape=True))
-    query = select(questions).where(*conditions)
+    return conditions
+
+
+@router.get("/questions/points")
+def point_lookup(request: Request, term: str, exact: bool = False, ctx=Ctx):
+    db, u = ctx
+    term = term.strip()
+    if not term or len(term) > 200:
+        return []
+    params = request.query_params
+    conditions = bank_conditions(u, params)
+    if params.get("compose"):
+        conditions.extend([questions.c.state == "published",
+                           questions.c.data["mistake"].as_string().is_(None)])
+        chapters = params.getlist("chapters")
+        if chapters:
+            conditions.append(questions.c.chapter.in_(chapters))
+    return filters.suggestions(db, u["org"], conditions, term, exact)
+
+
+@router.get("/questions")
+def search(request: Request, ctx=Ctx):
+    db, u = ctx
+    params = request.query_params
+    query = select(questions).where(*bank_conditions(u, params))
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     page = max(1, int(params.get("page", 1)))
-    return dict(
-        total=total,
-        items=[
-            public(r)
-            for r in db.execute(
-                query.order_by(questions.c.id.desc()).limit(20).offset(20 * (page - 1))
-            ).mappings()
-        ],
-    )
+    items = [public(r) for r in db.execute(
+        query.order_by(questions.c.id.desc()).limit(20).offset(20 * (page - 1))
+    ).mappings()]
+    names = filters.names_for(db, u["org"], [int(x["id"]) for x in items])
+    for item in items:
+        item["knowledgePoints"] = names[int(item["id"])]
+    return dict(total=total, items=items)
 
 
 @router.post("/questions")
@@ -231,6 +266,12 @@ def save(b: dict, ctx=Ctx):
     if q and q["public"]:
         admin(u)
     v = clean_question(db, u, b, bool(q and q["public"]))
+    if q:
+        v["difficulty_name"] = q["difficulty_name"]
+        if "difficulty_value" not in b:
+            v["difficulty_value"] = q["difficulty_value"]
+        if "knowledgePoints" not in b and "knowledge" not in b:
+            v["knowledgePoints"] = filters.names_for(db, u["org"], [q["id"]])[q["id"]]
     if (
         q
         and q["public"]
@@ -254,6 +295,8 @@ def copy(qid: int, request: Request, ctx=Ctx):
         k: q[k]
         for k in [
             "subject",
+            "difficulty_value",
+            "difficulty_name",
             "stem",
             "kind",
             "level",
@@ -264,6 +307,7 @@ def copy(qid: int, request: Request, ctx=Ctx):
             "data",
         ]
     }
+    v["knowledgePoints"] = filters.names_for(db, u["org"], [qid])[qid]
     return once(db, u, request, {}, lambda: {"id": saveq(db, u, v)})
 
 
@@ -299,7 +343,12 @@ def preview(row):
             for n in nodes
         )
 
+    try:
+        attrs = filters.snapshot_fields({"data": {"source": row}})
+    except HTTPException as error:
+        raise ValueError(error.detail) from error
     return dict(
+        **attrs,
         stem=render(q["stem"]),
         kind=TYPES.get(q["kind"]),
         level=LEVELS.get(q["level"]),
@@ -309,11 +358,9 @@ def preview(row):
         answer=q["answer"]["text"],
         analysis=q["analysis"]["text"],
         external=q["id"],
-        knowledge=json.dumps(q["knowledge"], ensure_ascii=False),
         issues=q["issues"],
         imageUrls=urls,
         needsImage=bool(urls),
-        verified=False,
     )
 
 
@@ -354,7 +401,9 @@ def parse(file: UploadFile, ctx=Ctx):
         except (AttributeError, TypeError, KeyError, ValueError):
             result.append(dict(index=i, state="异常"))
     bid = add(db, imports, org=u["org"], owner=u["id"], state="preview", data=data)
-    return dict(id=str(bid), items=result, meta=data.get("meta", {}))
+    metadata = dict(data.get("meta") or {})
+    metadata["pageTitle"] = metadata.get("pageTitle") or data.get("pageTitle", "")
+    return dict(id=str(bid), items=result, meta=metadata)
 
 
 @router.post("/admin/imports/{bid}/{action}")
@@ -376,16 +425,11 @@ def commit(bid: int, action: str, b: dict, ctx=Ctx):
             versions = rows(db, history, history.c.question == h["question"])
             if versions[0]["id"] != h["id"]:
                 fail("已有后续版本，请人工核对", 409)
-            change(
-                db,
-                questions,
-                h["question"],
-                **(
-                    versions[1]["data"]
-                    if len(versions) > 1
-                    else {"state": "deleted", "external": None}
-                ),
-            )
+            prior = dict(versions[1]["data"]) if len(versions) > 1 else {"state": "deleted", "external": None}
+            prior.update(filters.snapshot_fields(prior))
+            names = prior.pop("knowledgePoints")
+            change(db, questions, h["question"], **prior)
+            filters.replace_points(db, u["org"], h["question"], prior, names)
         change(db, imports, bid, state="undone")
         return {}
     if action != "commit" or batch["state"] != "preview":
@@ -402,7 +446,7 @@ def commit(bid: int, action: str, b: dict, ctx=Ctx):
         except (AttributeError, TypeError, KeyError, ValueError):
             errors.append(index + 1)
             continue
-        if not v["external"]:
+        if not v["external"] or not v["kind"] or not v["stem"].strip():
             errors.append(index + 1)
             continue
         old = one(
@@ -418,6 +462,8 @@ def commit(bid: int, action: str, b: dict, ctx=Ctx):
             errors.append(index + 1)
             continue
         attrs = {k: v.pop(k) or "" for k in ["kind", "level", "stem"]}
+        for key in ("knowledgePoints", "difficulty_name", "difficulty_value"):
+            attrs[key] = v.pop(key)
         saveq(
             db,
             u,
@@ -426,7 +472,7 @@ def commit(bid: int, action: str, b: dict, ctx=Ctx):
                 **catalog_fields,
                 data=dict(**v, source=row),
                 subject="physics",
-                state="draft",
+                state="published",
             ),
             old,
             bid,

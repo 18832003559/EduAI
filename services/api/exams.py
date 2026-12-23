@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal
 from docx import Document
@@ -40,6 +41,9 @@ def resolve(db, u, b):
         items.append(
             dict(public(q, "created"), points=score, locked=bool(entry.get("locked")))
         )
+    names = filters.names_for(db, u["org"], list(seen))
+    for item in items:
+        item["knowledgePoints"] = names[int(item["id"])]
     return sorted(items, key=lambda x: ORDER.index(x["kind"]))
 
 
@@ -95,7 +99,13 @@ def finalize(did: int, b: dict, request: Request, ctx=Ctx):
             fail("学生不匹配", 422)
         if not data["items"]:
             fail("请先选题", 422)
-        if resolve(db, u, data) != data["items"]:
+        resolved = resolve(db, u, data)
+        # Drafts saved before v002 lack the new snapshot fields.
+        for item, saved in zip(resolved, data["items"]):
+            for key in ("difficulty_name", "difficulty_value", "knowledgePoints"):
+                if key not in saved:
+                    item.pop(key, None)
+        if resolved != data["items"]:
             fail("题库有更新，请刷新草稿", 409)
         change(db, drafts, did, b["expectedVersion"], state="final")
         data = dict(
@@ -213,7 +223,7 @@ def export(pid: int, teacher: bool = False, pdf: bool = False, ctx=Ctx):
                 + "\n采分点："
                 + str(info.get("rubric", "")),
             )
-        elif last in ORDER[-2:]:
+        elif last in ("实验题", "应用题", "计算题", "作图题", "简答题", "综合题"):
             doc.add_paragraph("\n\n\n")
     log(db, u, "export", pid)
     return doc_download(
@@ -445,12 +455,14 @@ def snooze(mid: int, b: dict, ctx=Ctx):
 def compose(b: dict, ctx=Ctx):
     db, u = ctx
     conditions = [visible(u), questions.c.state == "published"]
+    filters.extend_range(conditions, u["org"], b)
+    point_ids = filters.selected_ids(b)
+    point_coverage = Counter()
     for name in ["grade", "book", "level"]:
         if b.get(name):
             conditions.append(questions.c[name] == b[name])
     if b.get("chapters"):
         conditions.append(questions.c.chapter.in_(b["chapters"]))
-    from collections import Counter
 
     if b.get("scope"):
         conditions.append(questions.c.public == (b["scope"] == "公共"))
@@ -470,6 +482,14 @@ def compose(b: dict, ctx=Ctx):
     items = []
     missing = {}
     locked = b.get("locked", [])
+    if point_ids and locked:
+        point_coverage.update(db.scalars(
+            select(question_points.c.point).where(
+                question_points.c.org == u["org"],
+                question_points.c.question.in_([int(x["id"]) for x in locked]),
+                question_points.c.point.in_(point_ids),
+            )
+        ))
     for x in locked:
         q = getq(db, u, x["id"], True)
         if not int(b["counts"].get(q["kind"], 0)) or str(q["id"]) in excluded:
@@ -510,28 +530,34 @@ def compose(b: dict, ctx=Ctx):
             questions.c.stem,
             questions.c.data["mistake"].as_string().label("origin"),
         )
+        if point_ids:
+            slim = slim.join(
+                question_points, question_points.c.question == questions.c.id
+            ).where(question_points.c.point.in_(point_ids)).add_columns(question_points.c.point)
         for q in db.execute(slim).mappings():
             stem = q["stem"].strip()
             if q["origin"] or str(q["id"]) in excluded or stem in stems:
                 continue
-            bucket = candidates.setdefault((q["chapter"], q["level"]), {})
+            bucket = candidates.setdefault((q["chapter"], q["level"], q.get("point")), {})
             if len(bucket) < count:
                 bucket.setdefault(stem, q["id"])
         while len(selected) < count:
             keys = [k for k, group in candidates.items() if group]
             if not keys:
                 break
-            chapter, level = min(
+            chapter, level, point = min(
                 keys,
                 key=lambda k: (
+                    point_coverage[k[2]],
                     coverage[k[0]],
                     selected_levels[k[1]] - targets.get(k[1], 0),
                 ),
             )
-            stem, qid = candidates[(chapter, level)].popitem()
+            stem, qid = candidates[(chapter, level, point)].popitem()
             if stem in stems:
                 continue
             stems.add(stem)
+            point_coverage[point] += 1
             selected_levels[level] += 1
             coverage[chapter] += 1
             selected.append(dict(id=str(qid), points=b["points"][kind]))

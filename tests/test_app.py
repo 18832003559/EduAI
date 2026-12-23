@@ -154,12 +154,18 @@ class Flow(unittest.TestCase):
     def test_transfer_excludes_private_questions(self):
         pid = self.paper()
         self.grade(pid, [0, 5])
+        summary = call(self.a, "/students")[0]
+        self.assertEqual(summary["mistakeCount"], 1)
+        self.assertEqual(float(summary["lastScore"]), 5)
         call(
             self.admin,
             "/admin/users",
             dict(self.users[0], password="", transfer=self.users[1]["id"], version=1),
         )
         profile = call(self.b, "/students/" + self.sid)
+        summary = next(s for s in call(self.b, "/students") if s["id"] == self.sid)
+        self.assertEqual(summary["mistakeCount"], 0)
+        self.assertIsNone(summary["lastScore"])
         for key in ["exams", "mistakes", "focus"]:
             self.assertEqual(profile[key], [])
         call(self.b, f"/paper-versions/{pid}/exports", status=404)
@@ -227,6 +233,36 @@ class Flow(unittest.TestCase):
             [(m["status"], m["due"]) for m in ms],
             [("复测错误", "2026-01-03"), ("复测正确", "2026-01-05")],
         )
+
+    def test_point_scope_and_compose(self):
+        q = dict(self.question(1, "填空题"), knowledgePoints=["长度单位", "长度估测", "长度单位"],
+                 difficulty_value=0.9)
+        first = call(self.a, "/questions", q)["id"]
+        call(self.a, "/questions", dict(self.question(2, "填空题"), knowledge="长度单位"))
+        call(self.a, "/questions", dict(self.question(3, "填空题"), knowledge="长度单位",
+                                         difficulty_value=0))
+        url = "/questions/points?term=长度"
+        self.assertEqual(call(self.b, url), [])
+        points = call(self.a, url)
+        self.assertEqual([x["count"] for x in points], [3, 1])
+        ids = [x["id"] for x in points]
+        search = "/questions?knowledgePointIds=" + ",".join(ids)
+        self.assertEqual(call(self.b, search)["total"], 0)
+        self.assertEqual(call(self.a, search)["total"], 3)
+        self.assertEqual(call(self.a, search + "&difficultyMax=0")["total"], 1)
+        self.assertEqual(call(self.a, search + "&difficultyMin=0.9")["total"], 1)
+        call(self.a, search + "&difficultyMin=1&difficultyMax=0", status=422)
+        req = dict(knowledgePointIds=ids, difficultyMin=0.9, difficultyMax=0.9,
+                   counts={"填空题": 2}, points={"填空题": 4})
+        result = call(self.a, "/compose", req)
+        self.assertEqual(result["missing"], {"填空题": 1})
+        self.assertEqual(result["items"][0]["id"], first)
+        self.assertEqual(result["items"][0]["knowledgePoints"], q["knowledgePoints"][:2])
+        self.assertEqual(call(self.b, "/compose", req)["items"], [])
+        call(self.a, "/compose", dict(req, difficultyMin=1, difficultyMax=1,
+                                     locked=[dict(id=first, points=4)]), 422)
+        call(self.a, "/questions", dict(q, id=first, version=1, knowledgePoints=["速度"]))
+        self.assertEqual(len(call(self.a, url)), 1)
 
     def test_compose(self):
         counts = {"单选题": 10, "填空题": 3, "实验题": 1, "应用题": 5}
@@ -342,7 +378,8 @@ class ImportsAndAI(unittest.TestCase):
                     questionId="42",
                     type="解答题",
                     stemText="合力",
-                    difficulty={"name": "适中"},
+                    difficulty={"name": "适中", "value": 0.65},
+                    knowledgePoints=["力的合成", "合力"],
                     answerText="0",
                 )
             ]
@@ -357,14 +394,37 @@ class ImportsAndAI(unittest.TestCase):
             dict(indices=[0], book="八下", grade="八年级", chapter="力"),
         )
         q = call(self.admin, "/questions")["items"][0]
-        call(self.admin, "/questions", dict(q, public=False, answer="0", verified=True))
+        self.assertEqual(q["difficulty_value"], 0.65)
+        self.assertEqual(q["knowledgePoints"], ["力的合成", "合力"])
+        self.assertEqual(q["state"], "published")
+        self.assertNotIn("verified", q["data"])
+        self.assertEqual(call(self.a, "/questions/points?term=合力")[0]["count"], 1)
+        self.assertEqual(call(self.a, "/questions?kind=综合题")["total"], 1)
         path = "/questions/" + q["id"] + "/copy"
         copy = call(self.a, path, {}, key="duplicate")
+        private = call(self.a, "/questions?scope=私有")["items"][0]
+        self.assertEqual(private["knowledgePoints"], q["knowledgePoints"])
+        self.assertEqual(private["difficulty_value"], 0.65)
         self.assertEqual(call(self.a, path, {}, key="duplicate"), copy)
         self.assertEqual(call(self.a, "/questions")["total"], 2)
         self.assertEqual(call(self.b, "/questions")["total"], 1)
         self.assertEqual(call(self.admin, "/questions")["total"], 1)
         call(self.b, "/questions/" + copy["id"] + "/copy", {}, 404)
+        raw["questions"][0].update(knowledgePoints=["新知识点"],
+                                   difficulty={"name": "容易", "value": 0.8})
+        changed = self.admin.post(
+            "/api/v1/admin/imports",
+            files={"file": ("edit.json", json.dumps(raw).encode())},
+        ).json()
+        batch = "/admin/imports/" + changed["id"]
+        call(self.admin, batch + "/commit", dict(indices=[0], book="八下",
+                                                grade="八年级", chapter="力", overwrite=True))
+        self.assertEqual(call(self.admin, "/questions?knowledge=新知识点")["total"], 1)
+        call(self.admin, batch + "/undo", {})
+        restored = call(self.b, "/questions")["items"][0]
+        self.assertEqual(restored["knowledgePoints"], q["knowledgePoints"])
+        self.assertEqual(restored["difficulty_value"], 0.65)
+        self.assertEqual(call(self.admin, "/questions/points?term=新知识点"), [])
 
     def test_diagnosis(self):
         os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()

@@ -259,7 +259,11 @@ export function Formula({ text }: any) {
     </div>
   );
 }
-export function Stem({ q, student }: any) {
+export function Stem({ q, student, columns }: any) {
+  const options =
+    columns && typeof q.data?.options === "string"
+      ? q.data.options.trim().split(/\r?\n(?=[A-H][.．、])/)
+      : [];
   function rich(text: string) {
     return String(text || "")
       .split(/(【题图[0-9]+】)/)
@@ -299,7 +303,15 @@ export function Stem({ q, student }: any) {
           查看附件
         </a>
       )}
-      {rich(q.data?.options)}
+      {options.length > 1 ? (
+        <div className="bankOptions">
+          {options.map((option, index) => (
+            <div key={index}>{rich(option)}</div>
+          ))}
+        </div>
+      ) : (
+        rich(q.data?.options)
+      )}
     </>
   );
 }

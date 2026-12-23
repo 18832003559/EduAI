@@ -31,7 +31,7 @@ function Lever() {
     }
     const scene = new THREE.Scene(),
       camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    scene.background = new THREE.Color(0xf0edff);
+    scene.background = new THREE.Color(0xedf6ff);
     camera.position.set(2.2, 1.2, 12.5);
 
     el.appendChild(renderer.domElement);
@@ -50,17 +50,17 @@ function Lever() {
       scene.add(m);
       return m;
     }
-    block(0, -4.12, 5.9, 0.16, 1.8, 0x322c5d);
-    block(0, -2.02, 0.19, 4.04, 0.38, 0x837ab5);
+    block(0, -4.12, 5.9, 0.16, 1.8, 0x24435c);
+    block(0, -2.02, 0.19, 4.04, 0.38, 0x7196ae);
     const beam = new THREE.Group();
     scene.add(beam);
-    beam.add(block(0, 0, 5.6, 0.18, 0.35, 0x6455d9));
+    beam.add(block(0, 0, 5.6, 0.18, 0.35, 0x187d82));
     const loads: { x: number; group: THREE.Group }[] = [];
     for (let n = -10; n <= 10; n++)
       beam.add(block(n * 0.25, 0.1, 0.02, 0.035, 0.36, 0x34454b));
     for (const [x, f, c] of [
       [-p.a * 0.05, p.left, 0xec701e],
-      [p.b * 0.05, p.right, 0x6342cf],
+      [p.b * 0.05, p.right, 0x087b70],
     ]) {
       const group = new THREE.Group();
       scene.add(group);
@@ -127,8 +127,10 @@ function Lever() {
   }, [p]);
   return (
     <div className="panel edu-lab">
-      <small>力学实验　 /　 PhysicsOS</small>
-      <h2>杠杆平衡条件</h2>
+      <div className="line">
+        <h2>杠杆平衡条件 · 三维演示</h2>
+        <em>力学实验</em>
+      </div>
       <p>
         每次运行 4
         秒。下方为水平初始力矩，正角表示左端下沉。调参后从水平位置重新开始。拖动旋转视角，滚轮缩放。

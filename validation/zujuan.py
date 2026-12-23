@@ -5,7 +5,9 @@ import re
 from bs4 import BeautifulSoup, Comment, NavigableString
 
 KINDS = {"多选": "multiple_choice", "单选": "single_choice", "填空": "blank",
-         "实验": "experiment", "解答": "solution", "计算": "solution"}
+         "判断": "judgment", "实验": "experiment", "计算": "calculation",
+         "作图": "drawing", "简答": "short_answer", "综合": "solution",
+         "解答": "solution", "应用": "solution"}
 LEVELS = {"容易": "basic", "较易": "basic", "适中": "medium", "较难": "hard", "困难": "hard"}
 
 
