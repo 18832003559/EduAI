@@ -112,6 +112,7 @@ export function PointInput({
     };
   }, [url]);
   const selected: Point[] = value.selectedPoints || [];
+  const keepSearch = !edit && !compose;
   return (
     <Select
       className="pointInput"
@@ -119,6 +120,9 @@ export function PointInput({
       mode={edit ? "tags" : "multiple"}
       showSearch
       allowClear
+      autoClearSearchValue={!keepSearch}
+      onBlur={keepSearch ? () => setTerm("") : undefined}
+      onClear={keepSearch ? () => setTerm("") : undefined}
       filterOption={false}
       searchValue={term}
       onSearch={setTerm}
@@ -145,7 +149,7 @@ export function PointInput({
       }
       value={edit ? value.knowledgePoints || [] : selected.map((p) => p.id)}
       onChange={(ids) => {
-        setTerm("");
+        if (!keepSearch) setTerm("");
         if (edit) change({ knowledgePoints: ids });
         else
           change({
