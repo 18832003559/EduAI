@@ -32,10 +32,7 @@ import {
   FileInput,
   Empty,
   Stem,
-  SkillPick,
   Downloads,
-  grades,
-  kinds,
   levels,
   defaults,
   blank,
@@ -44,13 +41,8 @@ import {
   base,
 } from "./shared";
 
-const common = [
-  ["grade", "年级", grades, 1],
-  ["book", "教材版本及册别", "text", 1],
-  ["chapter", "章节", "text", 1],
-];
 export const qfields = [
-  ...common,
+  ["book", "", "questionBook"],
   ["kind", "题型", bankKinds, 1],
   ["level", "难度", levels, 1],
   ["points", "建议分值", "number", 1],
@@ -387,234 +379,241 @@ function StudentPicker({ students, choose, close }: any) {
     </Modal>
   );
 }
-function AI({ cart, apply, catalog, students }: any) {
-  const [req, set] = useState<any>({
-    grade: defaults.grade,
-    book: defaults.book,
-    prompt:
-      "八年级上册第一章到第五章，10 道单选题、3 道填空题、1 道实验题、5 道应用题",
-    counts: [10, 0, 3, 1, 5],
-    points: [3, 3, 4, 13, 9],
-    chapters: [],
-  });
-  const [busy, wait] = useState(false),
-    [result, show] = useState<any>();
-  const directory = catalog
-    .filter(
-      (x) =>
-        x.kind === "章节" &&
-        catalog.find((c) => c.id === x.parent)?.name === req.book,
-    )
-    .reverse()
-    .map((x) => x.name);
-  async function parse() {
+const examples = {
+  "19 题阶段卷":
+    "帮我组一套人教版八年级上册第一章到第五章的物理卷，10 道单选题、3 道填空题、1 道实验题、5 道应用题。",
+  机械运动专项:
+    "第一章机械运动，2 道单选题、1 道填空题、1 道实验题、2 道应用题。",
+  试试题量不足: "八年级上册第一章，10 道单选题。",
+};
+function AI({ cart, apply, catalog, students, saving }: any) {
+  const [prompt, setPrompt] = useState(examples["19 题阶段卷"]),
+    [busy, wait] = useState(false),
+    [result, show] = useState<any>(),
+    [error, report] = useState("");
+  function edit(value: string) {
+    setPrompt(value);
     show(null);
+    report("");
+  }
+  async function generate() {
     wait(true);
+    show(null);
+    report("");
     try {
-      const r = await task({
-        ...selectionParams(req),
-        stage: req.grade.startsWith("高") ? "高中" : "初中",
-        feature: "组卷",
-        directory,
-      });
-      if (
-        !Array.isArray(r.chapters) ||
-        r.chapters.some((x) => !directory.includes(x))
-      )
-        throw Error("请确认教材及章节范围");
-      const proposal = await matchProposal(req, r);
-      set((current) =>
-        current !== req
-          ? current
-          : {
-              ...proposal,
-              counts: kinds.map((k) => r.counts[k] || 0),
-            },
+      const textbooks = catalog.filter((x) => x.kind === "教材");
+      const books = Object.fromEntries(
+        textbooks.map((x) => [
+          x.name,
+          catalog
+            .filter((ch) => ch.kind === "章节" && ch.parent === x.id)
+            .reverse()
+            .map((ch) => ch.name),
+        ]),
       );
-      show(null);
-    } catch (error) {
-      warn(error);
+      const fallback =
+        textbooks.find(
+          (x) =>
+            prompt.includes(x.name) ||
+            prompt.includes(x.name.replace(/^人教版/, "")),
+        ) ||
+        textbooks.find((x) => x.name === defaults.book) ||
+        textbooks[0];
+      if (!fallback) throw Error("请先在知识库维护教材和章节");
+      let avoid;
+      let instructions = prompt.trim();
+      if (
+        /排除|避开|避让|不重复/.test(prompt) &&
+        /试卷|做过|近五|近5/.test(prompt)
+      ) {
+        const matches = students.filter(
+          (x) =>
+            instructions.includes(x.name) ||
+            (x.number && instructions.includes(x.number)),
+        );
+        if (matches.length !== 1)
+          throw Error("请写明唯一的学生姓名或编号，以排除该生近五份试卷");
+        avoid = matches[0].id;
+        instructions = instructions.replaceAll(matches[0].name, "该生");
+        if (matches[0].number)
+          instructions = instructions.replaceAll(matches[0].number, "该生");
+        instructions += "（该生近五份试卷由系统排除。）";
+      }
+      const r = await task({
+        feature: "组卷",
+        stage: fallback.stage,
+        book: fallback.name,
+        directory: books[fallback.name],
+        books,
+        prompt: instructions,
+      });
+      if (r.unsupported?.length)
+        throw Error("请调整暂时无法满足的要求：" + r.unsupported);
+      const book = textbooks.find((x) => x.name === (r.book || fallback.name));
+      if (
+        !book ||
+        !Array.isArray(r.chapters) ||
+        r.chapters.some((x) => !books[book.name].includes(x))
+      )
+        throw Error("未匹配到教材章节，请在描述中写明册别和章节名称。");
+      if (
+        (r.level && !levels.includes(r.level)) ||
+        (r.scope && !["公共", "私有"].includes(r.scope))
+      )
+        throw Error("请明确题库来源或难度。");
+      const types = [...bankKinds, "应用题"];
+      const counts = r.counts || {};
+      if (
+        !Object.values(counts).some((n) => Number(n) > 0) ||
+        Object.entries(counts).some(
+          ([k, n]) =>
+            !types.includes(k) ||
+            !Number.isInteger(n) ||
+            Number(n) < 0 ||
+            Number(n) > 100,
+        )
+      )
+        throw Error("请说明题型和题数，每种题型最多 100 道。");
+      const standard = {
+        单选题: 3,
+        多选题: 3,
+        填空题: 4,
+        实验题: 13,
+        应用题: 9,
+      };
+      const points = Object.fromEntries(
+        types.map((k) => [k, r.points?.[k] ?? standard[k] ?? 5]),
+      );
+      if (
+        types.some(
+          (k) =>
+            counts[k] &&
+            (!Number.isFinite(points[k]) ||
+              points[k] <= 0 ||
+              points[k] > 1000 ||
+              !/^\d+(\.\d{1,2})?$/.test(String(points[k]))),
+        )
+      )
+        throw Error("请写明有效的每题分值，最多保留两位小数。");
+      const req = await matchProposal(
+        {
+          grade: book.grade,
+          book: book.name,
+          scope: r.scope || "",
+          level: r.level || "",
+          chapters: [],
+          avoid,
+        },
+        r,
+      );
+      if (!req.chapters.length && !req.selectedPoints?.length)
+        throw Error("请在描述中补充章节、知识点或明确指定全册。");
+      const match = await api("/compose", {
+        ...selectionParams(req),
+        counts,
+        points,
+        locked: cart.filter((q) => q.locked),
+      });
+      show({ ...match, cart, req });
+    } catch (e) {
+      report(e.message || "生成失败，请重试");
     } finally {
       wait(false);
     }
   }
+  const valid = result && result.cart === cart;
   return (
-    <section className="panel">
+    <section className="panel aiCompose">
       <h3 className="banner">描述你想出的试卷</h3>
-      <Fields
-        fields={[...common.slice(0, 2), ["prompt", "组卷要求", "area"]]}
-        value={req}
-        set={(x) => {
-          set({ ...x, chapters: x.book === req.book ? req.chapters : [] });
-          show(null);
-        }}
+      <p>
+        写明教材、章节、题型和数量，也可以指定难度和分值。只从有权限的题库选题。
+      </p>
+      <textarea
+        aria-label="组卷要求"
+        style={{ width: "100%", lineHeight: 1.7, padding: 14 }}
+        rows={5}
+        value={prompt}
+        disabled={busy}
+        onChange={(e) => edit(e.target.value)}
       />
       <div className="row">
-        {Object.entries({
-          "19 题阶段卷":
-            "八年级上册第一章到第五章，10 道单选题、3 道填空题、1 道实验题、5 道应用题",
-          机械运动专项:
-            "第一章机械运动，2 道单选题、1 道填空题、1 道实验题、2 道应用题",
-        }).map(([name, prompt]) => (
-          <button
-            key={name}
-            onClick={() => {
-              set({ ...req, prompt });
-              show(null);
-            }}
-          >
+        {Object.entries(examples).map(([name, value]) => (
+          <button key={name} disabled={busy} onClick={() => edit(value)}>
             {name}
           </button>
         ))}
-        <SkillPick
-          value={req.skill}
-          feature="组卷"
-          set={(skill) => set({ ...req, skill })}
-        />
-        <button onClick={parse} disabled={busy}>
-          {busy ? "解析中…" : "AI 解析要求"}
-        </button>
       </div>
-      <h3>确认选题范围</h3>
-      <div className="row">
-        {[
-          ["scope", "全部题库", ["公共", "私有"]],
-          ["level", "难度自动搭配", levels],
-          [
-            "avoid",
-            "排除该生近五份试卷",
-            students.map((x) => ({
-              id: x.id,
-              name: x.name + " · " + x.number,
-            })),
-          ],
-        ].map(([key, label, options]: any) => (
-          <Sel
-            key={key}
-            options={options}
-            placeholder={label}
-            value={req[key]}
-            onChange={(value) => {
-              set({ ...req, [key]: value });
-              show(null);
-            }}
-          />
-        ))}
-      </div>
-      <div className="row">
-        {directory.map((ch) => (
-          <button
-            key={ch}
-            className={req.chapters.includes(ch) ? "active" : ""}
-            onClick={() => {
-              show(null);
-              set({
-                ...req,
-                chapters: req.chapters.includes(ch)
-                  ? req.chapters.filter((x) => x !== ch)
-                  : [...req.chapters, ch],
-              });
-            }}
-          >
-            {ch}
-          </button>
-        ))}
-      </div>
-      <QuestionFilters
-        compose
-        value={req}
-        change={(patch) => {
-          set({ ...req, ...patch });
-          show(null);
-        }}
-      />
-      {kinds.map((k, i) => (
-        <div className="line" key={k}>
-          {k}
-          <div>
-            {["counts", "points"].map((key, j) => (
-              <span key={key}>
-                <input
-                  className="num"
-                  type="number"
-                  min={0}
-                  value={req[key][i]}
-                  onChange={(e) => {
-                    show(null);
-                    set({
-                      ...req,
-                      [key]: req[key].map((v, n) =>
-                        n === i ? Number(e.target.value) : v,
-                      ),
-                    });
-                  }}
-                />
-                {j ? " 分 / 题" : " 道　"}
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
-      <div className="line">
-        <b>
-          共 {req.counts.reduce((a, b) => a + b, 0)} 题 ·{" "}
-          {req.counts.reduce((a, b, i) => a + b * req.points[i], 0)} 分
-        </b>
-        <button
-          className="primary"
-          disabled={
-            busy ||
-            !!rangeError(req) ||
-            (!req.chapters.length && !req.selectedPoints?.length)
-          }
-          onClick={async () => {
-            try {
-              const match = await api("/compose", {
-                ...selectionParams(req),
-                counts: Object.fromEntries(
-                  kinds.map((k, i) => [k, req.counts[i]]),
-                ),
-                points: Object.fromEntries(
-                  kinds.map((k, i) => [k, req.points[i]]),
-                ),
-                locked: cart.filter((q) => q.locked),
-              });
-              show({ ...match, request: req });
-            } catch (error) {
-              warn(error);
-            }
-          }}
-        >
-          按范围匹配题库
-        </button>
-      </div>
-      {result && result.request === req && (
+      <button
+        className="primary"
+        style={{ marginBlock: 16 }}
+        disabled={busy || saving || !prompt.trim()}
+        onClick={generate}
+      >
+        {busy ? "正在解析要求并匹配题库…" : "生成选题方案"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {result && !valid && <p>当前草稿已变化，请重新生成。</p>}
+      {valid && (
         <>
+          <h3>
+            选题方案 · {result.items.length} 道 ·{" "}
+            {Number(
+              result.items
+                .reduce((sum, q) => sum + Number(q.points), 0)
+                .toFixed(2),
+            )}{" "}
+            分
+          </h3>
           <p>
-            {Object.entries(result.distribution || {})
-              .map(([k, v]) => k + " " + v + " 道")
+            {[
+              result.req.book,
+              ...result.req.chapters,
+              result.req.scope,
+              result.req.level,
+              result.req.avoid ? "已排除该生近五份试卷" : "",
+            ]
+              .filter(Boolean)
               .join(" · ")}
-            　匹配 {result.items.length} 道。
-            {Object.entries(result.missing)
-              .map(([k, n]) => k + " 缺 " + n + " 道")
-              .join("，")}
           </p>
-          {result.items.map((q) => (
-            <p key={q.id}>
-              {cart.some((x) => x.id === q.id) ? "保留" : "新增"} ·{" "}
-              {q.stem.slice(0, 45)}　
-              <small>
-                系数 {q.difficulty_value ?? "未知"} ·{" "}
-                {q.knowledgePoints?.join("、")}
-              </small>
+          {Object.keys(result.missing).length > 0 && (
+            <p role="alert">
+              题库数量不足，
+              {Object.entries(result.missing)
+                .map(([k, n]) => k + "缺 " + n + " 道")
+                .join("，")}
+              。请调整要求后重新生成。
             </p>
+          )}
+          {result.items.map((q, i) => (
+            <article
+              key={q.id}
+              style={{ borderTop: "1px solid #dfe6ef", paddingBlock: 14 }}
+            >
+              <small>
+                {i + 1}. {q.kind} · {q.points} 分 · {q.level} · {q.chapter}{" "}
+                {q.locked ? " · 已锁定" : ""} {q.knowledgePoints?.join("、")}
+              </small>
+              <Stem q={q} columns />
+            </article>
           ))}
-          <button
-            disabled={!!Object.keys(result.missing).length}
-            onClick={() => apply(result.items)}
-          >
-            确认替换已选栏
-          </button>
+          {result.items.length > 0 && !Object.keys(result.missing).length && (
+            <>
+              <p>
+                确认后
+                {cart.length
+                  ? "替换当前草稿中的题目，保留锁题"
+                  : "写入当前草稿"}
+                。预览并定稿后才会创建考试记录。
+              </p>
+              <button
+                className="primary"
+                disabled={saving}
+                onClick={() => apply(result.items).catch(warn)}
+              >
+                确认组卷
+              </button>
+            </>
+          )}
         </>
       )}
     </section>
@@ -879,9 +878,10 @@ export function Bank({ nav, go, admin, students }: any) {
                 students={students}
                 cart={items}
                 catalog={catalog}
-                apply={(x) => {
-                  updateItems(x);
-                  switchTo("手动组卷");
+                saving={saving || !current}
+                apply={async (x) => {
+                  await save({ items: x });
+                  switchTo("当前草稿");
                 }}
               />
             ) : (

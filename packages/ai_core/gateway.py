@@ -32,13 +32,14 @@ def complete(model, content):
     data = model["data"]
     check_url(data["url"])
     token = cipher().decrypt(model["key"].encode()).decode()
-    with httpx.Client(trust_env=False, timeout=60) as client:
+    with httpx.Client(trust_env=False, timeout=data.get("timeout", 60)) as client:
         r = client.post(
             data["url"].rstrip("/") + "/chat/completions",
             headers={"Authorization": "Bearer " + token},
             json=dict(
                 model=model["name"],
-                max_tokens=4096,
+                max_tokens=data.get("maxTokens", 4096),
+                **({"response_format": {"type": "json_object"}} if data.get("structured") else {}),
                 messages=[
                     {
                         "role": "system",

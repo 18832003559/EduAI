@@ -458,7 +458,9 @@ def compose(b: dict, ctx=Ctx):
     filters.extend_range(conditions, u["org"], b)
     point_ids = filters.selected_ids(b)
     point_coverage = Counter()
-    for name in ["grade", "book", "level"]:
+    if b.get("book"):
+        conditions.append(questions.c.book.in_(BOOK_ALIASES.get(b["book"], (b["book"],))))
+    for name in ["grade", "level"]:
         if b.get(name):
             conditions.append(questions.c[name] == b[name])
     if b.get("chapters"):

@@ -281,6 +281,48 @@ class Flow(unittest.TestCase):
         self.assertEqual(len(result["items"]), 19)
         self.assertEqual(sum(r["points"] for r in result["items"]), 100)
 
+    def test_model_assignments(self):
+        import httpx
+        os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()
+        path = "/admin/model-assignments"
+        call(self.a, path, status=403)
+        call(self.a, path, {}, status=403)
+        ids = []
+        for name, vision in [("text", False), ("image", True), ("second", True)]:
+            ids.append(call(self.admin, "/admin/models", dict(
+                name=name, vision=vision, features="*", enabled=True,
+                url="https://api.openai.com/v1", secret=secrets.token_hex(),
+            ))["id"])
+        text, image, second = ids
+        versions = call(self.admin, path)["versions"]
+        for pair in (dict(primary=text), dict(primary=image, backup=image),
+                     dict(primary=image, backup=text), dict(primary="999999")):
+            call(self.admin, path, dict(versions=versions, changes={"阅卷": pair}), 422)
+        body = dict(versions=versions, changes={
+            "助教": dict(primary=text, backup=image),
+            "组卷": dict(primary=image, backup=text),
+            "阅卷": dict(primary=image, backup=second),
+        })
+        saved = call(self.admin, path, body)
+        call(self.admin, path, body, 409)
+        routes = {x["name"]: x for x in saved["routes"]}
+        self.assertEqual(routes["阅卷"]["primary"], image)
+        self.assertEqual(routes["组卷"]["backup"], text)
+        self.assertFalse(routes["诊断"]["explicit"])
+        job = call(self.a, "/jobs", dict(feature="助教", prompt="测试"))
+        with patch.object(gateway, "complete", side_effect=[
+            httpx.ReadTimeout("timeout"),
+            {"id": "backup", "choices": [{"message": {"content": '{"text":"成功"}'}}],
+             "usage": {"prompt_tokens": 3, "completion_tokens": 2}},
+        ]) as mocked:
+            run_once()
+            self.assertEqual([c.args[0]["name"] for c in mocked.call_args_list],
+                             ["text", "image"])
+        self.assertEqual(call(self.a, "/jobs/" + job["id"])["state"], "succeeded")
+        restored = call(self.admin, path, dict(
+            versions=saved["versions"], changes={"助教": {"auto": True}}))
+        self.assertEqual(next(r for r in restored["routes"] if r["name"] == "助教")["primary"], second)
+
     def test_jobs(self):
         os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()
         call(

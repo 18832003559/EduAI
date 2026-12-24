@@ -21,6 +21,7 @@ function volume(label: string, grade: string, first: number, titles: string[]) {
     "人教版" + label.replaceAll(" ", "").replace(/^选修/, "选择性必修");
   return {
     label,
+    stage: grade.startsWith("高") ? "高中" : "初中",
     grade,
     book,
     chapters: titles.map((name, i) => ({
@@ -30,7 +31,7 @@ function volume(label: string, grade: string, first: number, titles: string[]) {
   };
 }
 
-const volumes = [
+export const volumes = [
   volume("八年级上册", "八年级", 1, [
     "机械运动",
     "声现象",
@@ -134,29 +135,88 @@ export function importedCatalog(title: unknown) {
   };
 }
 
-export function BookFields({ value, change, importing = false }: any) {
-  const current = volumes.find((v) => v.book === value.book);
+export function findVolume(book = "") {
+  const aliases = {
+    八上: "八年级上册",
+    八下: "八年级下册",
+    九全: "九年级全一册",
+  };
+  const name = normalize(book || "").replace(/^人教版/, "");
+  return volumes.find((v) => normalize(v.label) === (aliases[name] || name));
+}
+
+export function chapterOptions(book: string, historic: string[] = []) {
+  const current = findVolume(book);
+  const options = (current?.chapters || []).map((c) => ({
+    id: c.name,
+    name: c.label,
+  }));
+  for (const name of historic) {
+    if (!name || options.some((o) => o.id === name)) continue;
+    const known = volumes
+      .flatMap((v) => v.chapters)
+      .find((c) => c.name === name);
+    options.push({ id: name, name: known?.label || name });
+  }
+  return options;
+}
+
+export function BookFields({
+  value,
+  change,
+  importing = false,
+  withStage = false,
+  withChapter = true,
+  required = importing,
+}: any) {
+  const current = findVolume(value.book);
+  function choose(next: (typeof volumes)[number]) {
+    change({
+      grade: next.grade,
+      book: next.book,
+      ...(withStage ? { stage: next.stage } : {}),
+      ...(withChapter
+        ? {
+            chapter:
+              importing && typeof value.meta?.pageTitle === "string"
+                ? matchChapter(next, value.meta.pageTitle)
+                : "",
+          }
+        : {}),
+    });
+  }
+  const legacy = !current && value.book;
   return (
     <>
+      {withStage && (
+        <label>
+          学段
+          <select
+            required
+            value={value.stage || current?.stage || ""}
+            onChange={(e) =>
+              choose(volumes.find((v) => v.stage === e.target.value)!)
+            }
+          >
+            <option disabled value="">
+              请选择学段
+            </option>
+            {Array.from(new Set(volumes.map((v) => v.stage))).map((stage) => (
+              <option key={stage}>{stage}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         年级
         <select
           required
-          value={value.book}
-          onChange={(e) => {
-            const next = volumes.find((v) => v.book === e.target.value)!;
-            change({
-              grade: next.grade,
-              book: next.book,
-              chapter: importing && typeof value.meta?.pageTitle === "string"
-                ? matchChapter(next, value.meta.pageTitle)
-                : "",
-            });
-          }}
+          value={current?.book || value.book || ""}
+          onChange={(e) => choose(findVolume(e.target.value)!)}
         >
-          {importing && !current && (
-            <option value="" disabled>
-              请选择年级
+          {!current && (
+            <option disabled value={value.book || ""}>
+              {legacy ? value.grade + " · " + value.book : "请选择年级"}
             </option>
           )}
           {volumes.map((v) => (
@@ -172,24 +232,26 @@ export function BookFields({ value, change, importing = false }: any) {
           <option>人教版</option>
         </select>
       </label>
-      <label>
-        章节
-        <select
-          required={importing}
-          disabled={!current}
-          value={value.chapter}
-          onChange={(e) => change({ chapter: e.target.value })}
-        >
-          <option value="" disabled={importing}>
-            {importing ? "请选择章节" : "全部章节"}
-          </option>
-          {current?.chapters.map((c) => (
-            <option key={c.name} value={c.name}>
-              {c.label}
+      {withChapter && (
+        <label>
+          章节
+          <select
+            required={required}
+            disabled={!current && !legacy}
+            value={value.chapter || ""}
+            onChange={(e) => change({ chapter: e.target.value })}
+          >
+            <option value="" disabled={required}>
+              {required ? "请选择章节" : "全部章节"}
             </option>
-          ))}
-        </select>
-      </label>
+            {chapterOptions(value.book, [value.chapter]).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </>
   );
 }

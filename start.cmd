@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set EDUAI_MODEL_HOSTS=api.openai.com,api.deepseek.com,open.bigmodel.cn
 cd /d "%~dp0"
 if not exist .venv\Scripts\python.exe (
   python -m venv .venv || goto error

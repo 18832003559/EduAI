@@ -1,3 +1,4 @@
+import { BookFields, volumes } from "./bankCatalog";
 import React, { useState, useEffect } from "react";
 import { Modal, message } from "antd";
 import katex from "katex";
@@ -5,7 +6,6 @@ import "katex/dist/katex.min.css";
 export const base = "/api/v1";
 export const kinds = ["单选题", "多选题", "填空题", "实验题", "应用题"],
   levels = ["简单", "中等", "困难"],
-  grades = ["八年级", "九年级", "高一", "高二", "高三"],
   stages = ["初中", "高中"],
   features = ["助教", "诊断", "组卷", "识题", "阅卷", "变式", "生成答案"];
 export const today = () =>
@@ -14,9 +14,9 @@ export const today = () =>
     .slice(0, 10);
 export const blank = { id: null, items: [], title: "物理练习卷", minutes: 60 };
 export const defaults = {
-  grade: grades[0],
-  book: "人教版八年级上册",
-  chapter: "机械运动",
+  grade: volumes[0].grade,
+  book: volumes[0].book,
+  chapter: volumes[0].chapters[0].name,
   kind: kinds[0],
   level: "中等",
   points: 3,
@@ -136,6 +136,18 @@ export function Fields({ fields, value, set }: any) {
   return (
     <div className="fields">
       {fields.map(([key, label, type, required]: any) => {
+        if (type === "studentBook" || type === "questionBook") {
+          return (
+            <BookFields
+              key={key}
+              value={value}
+              withStage={type === "studentBook"}
+              withChapter={type === "questionBook"}
+              required
+              change={(patch) => set({ ...value, ...patch })}
+            />
+          );
+        }
         const props = {
           value: value[key] ?? "",
           required: !!required,

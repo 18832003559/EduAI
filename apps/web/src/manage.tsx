@@ -1,3 +1,5 @@
+import "./modelEditor.css";
+import { BookFields, findVolume } from "./bankCatalog";
 import { Modal } from "antd";
 import React, { useState } from "react";
 import {
@@ -9,7 +11,6 @@ import {
   Tabs,
   Empty,
   features,
-  grades,
   stages,
   task,
 } from "./shared";
@@ -244,19 +245,66 @@ function Resources({ admin, me, page }: any) {
       {edit?.catalog ? (
         <FormBox
           title="新增教材目录项"
-          fields={[
-            ["kind", "类型", ["教材", "章节", "知识点"], 1],
-            ["stage", "学段", stages, 1],
-            ["grade", "年级", grades, 1],
-            ["name", "名称", "text", 1],
-            ["parent", "上级目录", catalog],
-          ]}
+          fields={[["kind", "类型", ["教材", "章节", "知识点"], 1]]}
           close={close}
           submit={async (b) => {
-            await api("/catalog", b);
+            const book = catalog.find(
+              (c) => c.kind === "教材" && findVolume(c.name)?.book === b.book,
+            );
+            const chapter = catalog.find(
+              (c) =>
+                c.kind === "章节" &&
+                c.parent === book?.id &&
+                c.name === b.chapter,
+            );
+            if (b.kind === "教材" && book) throw Error("该教材已存在");
+            if (b.kind !== "教材" && !book)
+              throw Error("请先在目录中添加该教材");
+            if (b.kind === "章节" && chapter) throw Error("该章节已存在");
+            if (b.kind === "知识点" && !chapter)
+              throw Error("请先在目录中添加该章节");
+            await api("/catalog", {
+              kind: b.kind,
+              grade: b.grade,
+              stage: b.stage,
+              name:
+                b.kind === "教材"
+                  ? b.book
+                  : b.kind === "章节"
+                    ? b.chapter
+                    : b.name,
+              parent:
+                b.kind === "教材"
+                  ? undefined
+                  : b.kind === "章节"
+                    ? book.id
+                    : chapter.id,
+            });
             done();
           }}
-        />
+        >
+          {(value, set) => (
+            <div className="fields">
+              <BookFields
+                value={value}
+                withStage
+                required
+                withChapter={value.kind === "章节" || value.kind === "知识点"}
+                change={(patch) => set({ ...value, ...patch })}
+              />
+              {value.kind === "知识点" && (
+                <label>
+                  名称
+                  <input
+                    required
+                    value={value.name || ""}
+                    onChange={(e) => set({ ...value, name: e.target.value })}
+                  />
+                </label>
+              )}
+            </div>
+          )}
+        </FormBox>
       ) : (
         edit && (
           <FormBox
@@ -477,39 +525,7 @@ export function Manage(props: any) {
         <Tabs tabs={["模型渠道", "功能模型分配"]} value={tab} set={setTab} />
       )}
       {models && tab === "功能模型分配" ? (
-        <section className="panel">
-          {features.map((feature) => {
-            const matches = list.filter(
-              (m) =>
-                m.enabled &&
-                (m.data.features === "*" || m.data.features.includes(feature)),
-            );
-            return (
-              <div className="line" key={feature}>
-                <b>{feature}</b>
-                <div className="row">
-                  {matches.length ? (
-                    matches.map((m) => (
-                      <button
-                        key={m.id}
-                        onClick={() => open({ ...m, ...m.data })}
-                      >
-                        {m.name} · {m.data.backup ? "备用" : "主模型"}
-                      </button>
-                    ))
-                  ) : (
-                    <small>尚未分配</small>
-                  )}
-                  <button
-                    onClick={() => open({ features: feature, enabled: false })}
-                  >
-                    添加渠道
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </section>
+        <ModelAssignments version={v} changed={() => bump((x) => x + 1)} />
       ) : (
         <section className={users ? "panel" : "modelList"}>
           <input
@@ -518,17 +534,25 @@ export function Manage(props: any) {
             onChange={(e) => search(e.target.value)}
           />
           {list
-            .filter((x) => (x.name + (x.login || "")).includes(term))
+            .filter((x) =>
+              (
+                x.name +
+                (x.login || "") +
+                (models ? x.data.displayName || "" : "")
+              ).includes(term),
+            )
             .map((x) => (
               <div className={users ? "line" : "panel line"} key={x.id}>
                 <div className="row">
-                  <b>{x.name}</b>
+                  <b>{users ? x.name : x.data.displayName || x.name}</b>
                   <span>
                     {users
                       ? x.login +
                         " · " +
                         (x.role === "admin" ? "管理员" : "教师")
-                      : x.data.features +
+                      : x.name +
+                        " · " +
+                        x.data.features +
                         " · " +
                         (x.data.backup ? "备用" : "主模型")}
                   </span>
@@ -551,8 +575,12 @@ export function Manage(props: any) {
                             "将发起一次真实文本请求，可能产生费用。继续？",
                           )
                         ) {
-                          await api("/admin/models/" + x.id + "/test", {});
-                          alert("连接成功");
+                          try {
+                            await api("/admin/models/" + x.id + "/test", {});
+                            alert("连接成功");
+                          } catch (e) {
+                            warn(e);
+                          }
                         }
                       }}
                     >
@@ -565,70 +593,62 @@ export function Manage(props: any) {
                 </div>
               </div>
             ))}
-          {!list.some((x) => (x.name + (x.login || "")).includes(term)) && (
-            <Empty>{term ? "没有匹配记录" : "暂无" + label}</Empty>
-          )}
+          {!list.some((x) =>
+            (
+              x.name +
+              (x.login || "") +
+              (models ? x.data.displayName || "" : "")
+            ).includes(term),
+          ) && <Empty>{term ? "没有匹配记录" : "暂无" + label}</Empty>}
         </section>
       )}
-      {edit && (
+      {edit && models && (
+        <ModelEditor
+          initial={edit}
+          close={() => open(null)}
+          saved={() => bump((x) => x + 1)}
+        />
+      )}
+      {edit && users && (
         <FormBox
           title={label + "资料"}
           initial={edit}
           close={() => open(null)}
-          fields={
-            users
+          fields={[
+            ["name", "姓名", "text", 1],
+            ["login", "登录账号", "text", 1],
+            [
+              "password",
+              edit.id ? "重置密码（留空不改）" : "密码（至少十位）",
+              "password",
+              !edit.id,
+            ],
+            ...(edit.id && edit.role === "teacher"
               ? [
-                  ["name", "姓名", "text", 1],
-                  ["login", "登录账号", "text", 1],
                   [
-                    "password",
-                    edit.id ? "重置密码（留空不改）" : "密码（至少十位）",
-                    "password",
-                    !edit.id,
+                    "status",
+                    "状态",
+                    [
+                      { id: "active", name: "正常" },
+                      { id: "disabled", name: "停用" },
+                      { id: "deleted", name: "删除" },
+                    ],
+                    1,
                   ],
-                  ...(edit.id && edit.role === "teacher"
-                    ? [
-                        [
-                          "status",
-                          "状态",
-                          [
-                            { id: "active", name: "正常" },
-                            { id: "disabled", name: "停用" },
-                            { id: "deleted", name: "删除" },
-                          ],
-                          1,
-                        ],
-                      ]
-                    : []),
-                  ...(edit.id
-                    ? [
-                        [
-                          "transfer",
-                          "将全部学生移交给",
-                          list.filter(
-                            (x) => x.id !== edit.id && x.status === "active",
-                          ),
-                        ],
-                      ]
-                    : []),
                 ]
-              : [
-                  ["name", "模型 ID", "text", 1],
-                  ["url", "HTTPS Base URL（含 /v1）", "url", 1],
+              : []),
+            ...(edit.id
+              ? [
                   [
-                    "secret",
-                    edit.id ? "更换 API Key（留空不改）" : "API Key",
-                    "password",
-                    !edit.id,
+                    "transfer",
+                    "将全部学生移交给",
+                    list.filter(
+                      (x) => x.id !== edit.id && x.status === "active",
+                    ),
                   ],
-                  ["features", "功能名逗号分隔，* 表示全部", "text", 1],
-                  ["inputPrice", "每百万输入价格", "number"],
-                  ["outputPrice", "每百万输出价格", "number"],
-                  ["vision", "支持图片", "check"],
-                  ["backup", "备用渠道", "check"],
-                  ["enabled", "启用", "check"],
                 ]
-          }
+              : []),
+          ]}
           submit={async (b) => {
             if (
               (b.transfer || b.status === "deleted") &&
@@ -641,5 +661,323 @@ export function Manage(props: any) {
         />
       )}
     </>
+  );
+}
+
+function ModelEditor({ initial, close, saved }: any) {
+  const [m, set] = useState<any>({
+    maxTokens: initial.id ? 4096 : 8192,
+    timeout: initial.id ? 60 : 120,
+    displayName: initial.name || "",
+    provider: "",
+    ...initial,
+    enabled: initial.id ? initial.enabled : true,
+  });
+  const [busy, wait] = useState(""),
+    [notice, report] = useState("");
+  function update(k: string, v: any) {
+    set({ ...m, [k]: v });
+    report("");
+  }
+  function field(
+    k: string,
+    label: string,
+    placeholder = "",
+    type = "text",
+    required = false,
+    max?: number,
+  ) {
+    return (
+      <label>
+        {label}
+        <input
+          type={type}
+          required={required}
+          placeholder={placeholder}
+          autoComplete={type === "password" ? "new-password" : "off"}
+          min={type === "number" ? (max ? 1 : 0) : undefined}
+          max={max}
+          step={max ? 1 : "any"}
+          value={m[k] ?? ""}
+          onChange={(e) => update(k, e.target.value)}
+        />
+      </label>
+    );
+  }
+  function check(k: string, label: string) {
+    return (
+      <label>
+        <input
+          type="checkbox"
+          checked={!!m[k]}
+          onChange={(e) => update(k, e.target.checked)}
+        />
+        {label}
+      </label>
+    );
+  }
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const test =
+      (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ===
+      "test";
+    if (
+      busy ||
+      (test && !confirm("将发起一次真实文本请求，可能产生费用。继续？"))
+    )
+      return;
+    wait(test ? "test" : "save");
+    report("");
+    try {
+      await api(test ? "/admin/models/test" : "/admin/models", m);
+      if (test) report("连接成功，配置尚未保存");
+      else {
+        saved();
+        close();
+      }
+    } catch (err) {
+      report(err.message || "请求失败");
+    } finally {
+      wait("");
+    }
+  }
+  return (
+    <Modal
+      open
+      width={768}
+      title="添加或编辑模型 · OpenAI 兼容接口"
+      onCancel={busy ? undefined : close}
+      footer={null}
+      className="eduModel"
+      closable={!busy}
+    >
+      <form onSubmit={submit}>
+        <fieldset disabled={!!busy}>
+          <div className="modelHint">
+            密钥由服务端加密保存。测试连接会发起真实请求，可能产生费用。
+          </div>
+          <div className="modelPair">
+            {field("displayName", "配置名称", "阅卷模型", "text", true)}
+            {field("provider", "服务商 / 渠道", "自定义渠道")}
+          </div>
+          {field(
+            "url",
+            "API Base URL",
+            "https://api.example.com/v1",
+            "url",
+            true,
+          )}
+          {field(
+            "secret",
+            "API Key",
+            initial.id
+              ? "留空保留原密钥，更换地址需重新输入"
+              : "请输入 API Key",
+            "password",
+            !initial.id,
+          )}
+          {field("name", "模型 ID", "", "text", true)}
+          <div className="modelChecks">
+            <label>
+              <input checked readOnly disabled type="checkbox" />
+              文本
+            </label>
+            {check("vision", "视觉")}
+            {check("structured", "结构化输出")}
+            {["工具调用", "Embedding", "Rerank"].map((x) => (
+              <label key={x} title="暂不支持">
+                <input type="checkbox" disabled />
+                {x}
+              </label>
+            ))}
+          </div>
+          <small>
+            灰色扩展能力暂不支持。结构化输出要求渠道支持 JSON 模式。
+          </small>
+          <div className="modelPair">
+            {field("maxTokens", "最大输出 Token", "", "number", true, 131072)}
+            {field("timeout", "超时（秒）", "", "number", true, 300)}
+          </div>
+          <div className="modelPair">
+            {field(
+              "inputPrice",
+              "输入价（元 / 百万 Token）",
+              "未定价",
+              "number",
+            )}
+            {field(
+              "outputPrice",
+              "输出价（元 / 百万 Token）",
+              "未定价",
+              "number",
+            )}
+          </div>
+          <details>
+            <summary>
+              功能分配 · {m.features === "*" ? "全部功能" : m.features} ·{" "}
+              {m.enabled ? "已启用" : "未启用"} · {m.backup ? "备用" : "主模型"}
+            </summary>
+            {field(
+              "features",
+              "功能名用逗号分隔，* 表示全部",
+              "",
+              "text",
+              true,
+            )}
+            <div className="modelChecks">
+              {check("enabled", "启用")}
+              {check("backup", "备用渠道")}
+            </div>
+          </details>
+          {notice && <div role="status">{notice}</div>}
+          <div className="row">
+            <button type="submit" value="test">
+              {busy === "test" ? "测试中…" : "测试连接"}
+            </button>
+            <button type="submit" className="primary">
+              {busy === "save" ? "保存中…" : "保存配置"}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </Modal>
+  );
+}
+
+function ModelAssignments({ version, changed }: any) {
+  const path = "/admin/model-assignments";
+  const data = useData(path, version);
+  const [draft, setDraft] = useState<Record<string, any>>({});
+  const [busy, wait] = useState(false);
+  const [note, notify] = useState("");
+  if (!data) return <section className="panel">正在加载模型分配…</section>;
+  const dirty = Object.keys(draft).length > 0;
+  function update(name: string, pair: any) {
+    setDraft((prev) => ({ ...prev, [name]: pair }));
+    notify("");
+  }
+  async function save() {
+    wait(true);
+    try {
+      await api(path, { versions: data.versions, changes: draft });
+      setDraft({});
+      notify("分配已保存");
+      changed();
+    } catch (e) {
+      warn(e);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <section className="panel">
+      <p>未指定时沿用模型渠道的默认分配。图片任务仅列出已启用的视觉模型。</p>
+      {data.routes.map((row) => {
+        const name = row.name;
+        const selected = draft[name] || row;
+        const options = data.options.filter((m) => !row.vision || m.vision);
+        return (
+          <div
+            className="line"
+            key={name}
+            style={{ flexWrap: "wrap", gap: 12 }}
+          >
+            <div style={{ minWidth: 140 }}>
+              <b>{name}</b>
+              <small style={{ display: "block" }}>
+                {row.vision ? "需要视觉 · " : ""}
+                {selected.auto
+                  ? "待恢复默认"
+                  : draft[name]
+                    ? "待保存"
+                    : row.explicit
+                      ? "已指定"
+                      : "渠道默认"}
+              </small>
+            </div>
+            <div className="row" style={{ flex: 1, flexWrap: "wrap" }}>
+              {["primary", "backup"].map((role) => {
+                const primary = role === "primary";
+                const label = primary ? "主模型" : "备用模型";
+                return (
+                  <label key={role} style={{ flex: "1 1 190px", minWidth: 0 }}>
+                    {label}
+                    <select
+                      aria-label={name + label}
+                      style={{ width: "100%" }}
+                      disabled={
+                        busy ||
+                        !options.length ||
+                        (!primary && !selected.primary)
+                      }
+                      value={selected[role] || ""}
+                      onChange={(e) => {
+                        const id = e.target.value;
+                        update(name, {
+                          primary: primary ? id : selected.primary,
+                          backup: primary
+                            ? selected.backup === id
+                              ? ""
+                              : selected.backup
+                            : id,
+                        });
+                      }}
+                    >
+                      <option value="" disabled={primary}>
+                        {!options.length
+                          ? row.vision
+                            ? "暂无视觉模型"
+                            : "暂无可用模型"
+                          : primary
+                            ? "请选择主模型"
+                            : "未设置"}
+                      </option>
+                      {options
+                        .filter((m) => primary || m.id !== selected.primary)
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name}
+                            {m.name !== m.model ? " · " + m.model : ""} · #
+                            {m.id}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                );
+              })}
+              {!row.explicit && !draft[name] ? (
+                <button
+                  disabled={busy || !row.primary}
+                  onClick={() =>
+                    update(name, { primary: row.primary, backup: row.backup })
+                  }
+                >
+                  固定当前分配
+                </button>
+              ) : (
+                <button
+                  disabled={busy || selected.auto}
+                  onClick={() => update(name, { auto: true })}
+                >
+                  恢复默认
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <div
+        className="row"
+        style={{ marginTop: 16, justifyContent: "flex-end" }}
+      >
+        <small role="status">{dirty ? "分配有未保存的修改" : note}</small>
+        <button disabled={!dirty || busy} onClick={() => setDraft({})}>
+          取消修改
+        </button>
+        <button className="primary" disabled={!dirty || busy} onClick={save}>
+          {busy ? "保存中…" : "保存分配"}
+        </button>
+      </div>
+    </section>
   );
 }

@@ -173,17 +173,13 @@ def run_once():
                             },
                         )
                     )
-            channels = [
-                m
-                for m in rows(
-                    db, models, models.c.org == u["org"], models.c.enabled == True
-                )
-                if (
-                    j["feature"] in m["data"]["features"]
-                    or m["data"]["features"] == "*"
-                )
-                and (len(content) == 1 or m["data"]["vision"])
-            ]
+            images = len(content) > 1
+            route = j["feature"]
+            if images and route in MIXED_FEATURES:
+                route += "（图片）"
+            channels = assigned_channels(
+                rows(db, models, models.c.org == u["org"]), route, images
+            )
         if not channels:
             fail("管理员尚未分配具备所需能力的模型", 422)
         snapshot = j["data"]["context"]

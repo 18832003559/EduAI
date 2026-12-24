@@ -12,15 +12,15 @@ import {
   Stem,
   SkillPick,
   Downloads,
-  grades,
+  defaults,
   kinds,
-  stages,
   levels,
   task,
   today,
   base,
 } from "./shared";
 
+import { chapterOptions, volumes } from "./bankCatalog";
 const tabs = [
   "学情诊断",
   "课堂表现",
@@ -32,9 +32,7 @@ const tabs = [
 const studentFields = [
   ["name", "学生姓名", "text", 1],
   ["number", "学生编号", "text", 1],
-  ["stage", "学段", stages, 1],
-  ["grade", "年级", grades, 1],
-  ["book", "教材版本及册别", "text", 1],
+  ["book", "", "studentBook"],
   ["status", "状态", ["在读", "暂停", "结课"], 1],
   ["school", "学校"],
   ["enrolled", "入学日期", "date"],
@@ -397,7 +395,7 @@ function Variants({ s, selection, close, go }: any) {
               ["options", "选项", "area"],
               ["kind", "题型", kinds],
               ["level", "难度", levels],
-              ["chapter", "章节"],
+              ["chapter", "章节", chapterOptions(s.book, [q.chapter]), 1],
               ["points", "分值", "number"],
               ["answer", "答案", "area"],
               ["analysis", "解析", "area"],
@@ -752,7 +750,11 @@ export function Students({ nav, go, students, refresh }: any) {
                       options={
                         tab === tabs[3]
                           ? ["待复测", "复测正确", "复测错误"]
-                          : ["今日到期", "阶段掌握", ...chapters]
+                          : [
+                              "今日到期",
+                              "阶段掌握",
+                              ...chapterOptions(s?.book, chapters as string[]),
+                            ]
                       }
                       placeholder="全部"
                     />
@@ -865,9 +867,9 @@ export function Students({ nav, go, students, refresh }: any) {
         <FormBox
           title={edit.s ? "编辑学生" : "新建学生"}
           initial={{
-            stage: "初中",
-            grade: grades[0],
-            book: "人教版八年级上册",
+            stage: volumes[0].stage,
+            grade: defaults.grade,
+            book: defaults.book,
             status: "在读",
             enrolled: today(),
             ...edit.s,
