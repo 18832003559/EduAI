@@ -15,10 +15,11 @@ def main():
             "本地启动器只使用独立开发库，请在空白终端启动或按 README 使用服务端命令。"
         )
     from services.api.db import DATA, engine, one, orgs, Session
-    from services.api.init import bootstrap, upgrade
+    from services.api.init import bootstrap
+    from migrations.local import prepare_database
     from cryptography.fernet import Fernet
 
-    upgrade()
+    prepare_database(engine)
     with Session(engine) as db:
         first = not one(db, orgs)
     if first:
