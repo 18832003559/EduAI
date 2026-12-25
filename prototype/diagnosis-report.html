@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>八上物理 · 入学学情报告 | EduAI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#20354b;font:15px/1.75 "Microsoft YaHei","PingFang SC",sans-serif;--g:#08766d;--l:#dee7eb;--o:#ac5319}button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button{border:0;background:transparent;padding:7px 14px;border-radius:8px}header{background:white;border-bottom:1px solid var(--l);position:sticky;top:0;z-index:2}header>div,main{width:min(1120px,94%);margin:auto;display:flex;gap:22px}header>div{align-items:center;justify-content:space-between;padding:12px 0}strong{color:var(--g)}header strong{font-size:21px}header span{padding:3px;background:#eef3f6;border-radius:10px}button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #19394a20;color:var(--g);font-weight:bold}.print{background:var(--g);color:white}main{margin-top:26px;align-items:start}nav{position:sticky;top:100px;width:182px;flex:none}nav a{display:block;padding:10px;border-left:2px solid var(--l);font-size:14px}nav a:hover,nav a.on{background:#def2ee;color:var(--g);border-color:var(--g)}article{flex:1;min-width:0}section,.cover{padding:26px 32px;border:1px solid var(--l);border-radius:16px;background:white;margin-bottom:18px;scroll-margin-top:95px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:31px;line-height:1.4;margin-top:9px}h2{font-size:21px}h2 span{font:600 15px monospace;color:var(--g);margin-right:12px}h3{font-size:16px}small,.hint,footer{color:#586e80;font-size:13px}.cover{background:linear-gradient(112deg,#123347,#0d595b);color:white;display:flex;align-items:center;justify-content:space-between;gap:15px;position:relative;overflow:hidden}.cover:before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(ellipse 45% 120% at 92% 112%,transparent 0 25px,#ffffff0c 26px 27px);pointer-events:none}.cover small{color:#adede3;letter-spacing:2px}.cover p{margin:0;color:#deefee}.score{height:124px;width:124px;flex:none;border-radius:100%;display:grid;place-items:center;background:conic-gradient(#8ae5cf 72%,#ffffff30 0)}.score b{background:#104e55;border-radius:100%;width:110px;height:110px;display:grid;place-content:center;text-align:center;font-size:36px;line-height:1.15}.score small{font-weight:400;font-size:12px}
+.cols{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:16px 0}.tile,.note{padding:15px 18px;border-radius:10px;background:#edf7f4}.warm{background:#fff4e8}.warm b,.warn{color:var(--o)}.note{background:#f2f6fa}.tile b,.tile strong{display:block;margin-bottom:4px}.bar{display:grid;grid-template-columns:104px 1fr 65px 50px;align-items:center;gap:14px;margin:12px 0;font-size:14px}.bar i{background:#edf1f4;border-radius:6px;overflow:hidden}.bar em{display:block;height:10px;background:var(--g);border-radius:6px}.bar .low{background:#d38a43}.bar b,.bar small{text-align:right}details,.item{border-top:1px solid var(--l);padding:14px 0}summary{cursor:pointer;font-weight:bold}summary small{float:right;font-weight:400}details p{margin:10px 0 0}.chip{display:inline-block;font-size:13px;padding:2px 9px;background:#edf7f4;border-radius:5px;margin-right:9px;color:var(--g)}.chip.c1{background:#fff2e4;color:#964715}.chip.c2{background:#edf1f6;color:#485e77}footer{margin:18px 0 42px;text-align:center}.item:last-child{padding-bottom:0}section>:last-child{margin-bottom:0}nav p{padding-left:10px}
+@media(max-width:850px){nav{display:none}header>div{gap:6px;flex-wrap:wrap}header strong{display:none}button{font-size:13px;padding:7px 9px}.cols{grid-template-columns:1fr}section,.cover{padding:18px}h1{font-size:23px}.score{width:78px;height:78px}.score b{width:68px;height:68px;font-size:24px}.score small{font-size:10px}.bar{grid-template-columns:82px 1fr 48px 40px;gap:6px;font-size:13px}summary small{float:none;display:block}h2{font-size:19px}}
+@page{size:A4;margin:15mm}
+@media print{header,nav{display:none}body{background:white;font-size:11pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{width:100%;display:block;margin:0}section{border:none;padding:10px 0;margin:0}.item,details,.tile,.bar,.note,.cover,summary{break-inside:avoid}h2,h3{break-after:avoid}.cover{color:#143549;background:#eff6f5}.cover small,.cover p{color:#215c5c}.score b,.score small{color:#fff}summary{list-style:none}.cols{grid-template-columns:1fr 1fr}}
+</style>
+<header><div><strong>EduAI　<small>学情诊断 / 报告预览</small></strong><span><button id="teacher" onclick="view(false)">教师专业版</button><button id="parent" onclick="view(true)">家长阅读版</button></span><button class="print" onclick="window.print()">导出报告 / 打印</button></div></header>
+<main><nav></nav><article></article></main>
+<script>
+const chapters=[["机械运动",16,20,"1–4"],["声现象",10,10,"5–6"],["物态变化",12,15,"7–9"],["光现象",11,15,"10–12"],["透镜及其应用",8,15,"13–15"],["质量与密度",15,25,"16–19"]];
+const points=[
+["速度换算","P013-03","1、3","两次正确完成 m/s 与 km/h 的互换。","换成车速表读数，口述为什么要除以 3.6。",3],
+["反射定律","P042-03","10、11、12","能读出标在法线旁的角，改为标镜面夹角后出错。","让学生自己画出法线，再标入射角。",4],
+["参照物","P012-02","2","能以车厢为参照说明乘客静止。","换成站台上的观察者，再解释一次。",0],
+["音调","P022-01","5","能根据振动快慢判断音调。","保持频率不变，改变振幅，区分音调与响度。",0],
+["熔化条件","P032-04","9","写出达到熔点，漏写继续吸热。","追问冰水混合物停止吸热后能否继续熔化。",1],
+["全程平均速度","P013-07","4","两段速度直接取算术平均，未比较各段时间。","换一组等时间数据，让学生比较两种情况。",1],
+["焦点边界","P053-06","15","物距等于焦距时仍预测能用光屏承接实像。","画出折射光线，再解释光屏上为何找不到像。",1],
+["由密度求质量","P062-06","19","只写最终数值，无法判断是公式还是换算出错。","补写公式、代入过程及单位。",2]];
+const cases=[
+["第 19 题 · 密度计算","0 / 10","密度 2.7 g/cm³，体积 20 cm³，求质量。","只写了「5.4 g」。","m = ρV = 2.7 × 20 g = 54 g。","先让学生复述原思路。数值差十倍，但缺少草稿，不能直接认定为单位换算问题。"],
+["第 15 题 · 凸透镜成像","1 / 8","焦距 10 cm，物距也为 10 cm，移动光屏能找到清晰的像吗？","写了「光屏再远一点就可以」。","物体在焦点时，来自同一物点的折射光线平行，有限距离的光屏接不到清晰像。","先在图上标焦点，再分别预测物距 9、10、11 cm 时的现象。"],
+["第 4 题 · 全程平均速度","2 / 6","先用 10 s 走 20 m，再用 20 s 走 60 m，求全程平均速度。","写出两段速度 2 和 3 m/s，取平均得 2.5 m/s。","全程 80 m ÷ 30 s ≈ 2.67 m/s。","保留分段计算正确的证据，追问第二段用时更长，为什么结果应更接近 3 m/s。"]];
+const plan=[
+["第 1 次课 · 先复做，再决定补哪里","用第 19 题复原列式和小数运算，再用第 4 题区分总量与分段量。","各做 2 道新题，能独立列式并写对单位。若仅计算出错，跳过公式重讲。","请孩子讲一遍每个数字的含义，先不提醒公式。"],
+["第 2–3 次课 · 用图判断条件","从法线和镜面夹角入手，再比较物体在焦点内、焦点上和焦点外的光路。","独立完成 4 道变式，至少答对 3 道且焦点边界题能解释。否则回到画图验证。","让孩子边画边讲光线怎么走，留意他是否会先标关键位置。"],
+["一周后 · 换题复查","加入熔化条件和速度换算，做一组 6 题混合小测，记录独立完成情况。","目标为答对至少 5 题，密度和透镜各能解释一道。未达到时只回练对应环节。","隔两天再问一道相似题，记录需要提示的地方，交给老师复核。"]];
+const titles=[["学情诊断概览","考试成绩与表现","知识点掌握情况","核心问题与可能原因","典型错题分析","个性化教学建议"],["孩子目前的学习情况","知识点掌握情况","主要困难与可能原因","后续教学与家庭配合"]];
+function view(parent){
+const names=titles[+parent],$=s=>document.querySelector(s);
+$("#teacher").setAttribute("aria-pressed",!parent);$("#parent").setAttribute("aria-pressed",parent);
+document.title="林小满 · 八上物理入学诊断 · "+(parent?"家长阅读版":"教师专业版");
+$("nav").innerHTML='<p><small>本页目录</small></p>'+names.map((t,i)=>'<a href="#s'+i+'">'+(i+1)+'　'+t+'</a>').join("")+'<p><small>导出当前版本时可在打印窗口选择「另存为 PDF」。</small></p>';
+const chapterChart=chapters.map(([c,n,d,q])=>'<div class="bar"><span>'+c+'</span><i><em class="'+(n/d<.7?'low':'')+'" style="width:'+n/d*100+'%"></em></i><b>'+n+' / '+d+'</b><small>'+Math.round(n/d*100)+'%</small></div>').join("");
+const overview='<p>'+(parent?'小满能把简单的物理情境说清楚，也会做常见的速度换算。遇到条件变化时，他有时会沿用上一题的做法。接下来先练习判断题目条件，再动笔计算。':'建议从密度计算复做开始，再进入光学条件判断。声现象本次全对，可先用一道迁移题复核，暂缓整章重讲。')+'</p><div class="cols"><div class="tile"><strong>可以继续保持</strong>第 1、3 题的速度换算都正确。第 4 题也算对了两段速度。</div><div class="tile warm"><b>优先核实</b>第 19 题失去 10 分，只看到结果。先请小满补出过程，再判断需要补公式还是练计算。</div></div>';
+const scores=chapterChart+'<p class="note">本卷共失 28 分，其中质量与密度、透镜及其应用合计失 17 分，约占 61%。这两章值得优先复查。</p><small>按本次试卷逐题归类，19 题均已核分。章节得分率仅反映本卷表现。</small>';
+const groups=["本次较好","暴露困难","尚不明确","基本掌握","部分掌握"];
+const knowledge='<p>本次重点跟踪 8 个知识点。2 个有多道题可相互印证，其余 6 个先记录本次表现，留待新题核实。</p><div class="note">'+(parent?'熟练掌握 0　基本掌握 1　部分掌握 1　尚未掌握 0　证据不足 6':'L5 熟练掌握 0　L4 基本掌握 1　L3 部分掌握 1　L2 尚未掌握 0　L0 证据不足 6')+'<br>证据不足的 6 项中，本次较好 2 项、暴露困难 3 项、尚不明确 1 项。</div><p class="hint">展开知识点可查看作答依据和复核方法。没有考到的知识点不作评价。</p>'+points.map(([n,id,q,e,t,k])=>'<details><summary><span class="chip c'+[0,1,2,0,1][k]+'">'+groups[k]+'</span>'+n+'<small>'+(parent?"":id+"　")+'第 '+q+' 题</small></summary><p>'+e+'</p><strong>下次核实　</strong>'+t+'</details>').join("");
+const problems='<div class="item"><h3>先问清楚 · 数字错在哪里？</h3>第 19 题写了 5.4 g，正确结果为 54 g。可能是小数点位置错了，也可能是代入了错误的数值。要看一次完整列式才能区分。</div><div class="item"><h3>重点练习 · 条件变了，方法也要跟着变</h3>第 4 题能算分段速度，却忽略两段用时不同。第 12、15 题换了角度标法或物体位置后也出现失分。可以尝试先画图、圈条件，再选方法。</div><div class="item"><h3>顺带复查 · 说明理由是否完整</h3>第 9 题漏掉“继续吸热”。请小满口述完整条件，区分表达遗漏和概念不清。</div>';
+const mistakes=cases.map(([q,n,t,a,b,c])=>'<div class="item"><h3>'+q+'　<small>'+n+' 分</small></h3>'+t+'<div class="cols"><div class="tile warm"><b>学生作答</b>'+a+'</div><div class="tile"><strong>参考解法</strong>'+b+'</div></div>'+c+'</div>').join("");
+const next=plan.map(([title,doit,goal,home])=>'<div class="item"><h3>'+title+'</h3><p>'+doit+'</p><p><strong>复查标准　</strong>'+goal+'</p>'+(parent?'<div class="note">家长可以这样做　'+home+'</div>':'')+'</div>').join("");
+$("article").innerHTML='<div class="cover"><div><small>入学测评　/　'+(parent?'家长阅读版':'教师专业版')+'　·　虚构样例</small><h1>林小满的物理学习报告</h1><p>人教版 · 八年级上册综合卷　｜　19 题</p><p>2026 年 12 月 20 日　·　仅依据本次试卷与手写答卷</p></div><div class="score"><b>72<small>满分 100</small></b></div></div>'+(parent?[overview+scores,knowledge,problems,next]:[overview,scores,knowledge,problems,mistakes,next]).map((body,i)=>'<section id="s'+i+'"><h2><span>0'+(i+1)+'</span>'+names[i]+'</h2>'+body+'</section>').join("")+'<footer>EduAI · 入学测评原型　｜　结果仅用于本次教学安排，后续结合独立复测调整。</footer>';
+window.scrollTo(0,0);mark()
+}
+function mark(){let i=0;document.querySelectorAll("section").forEach((s,j)=>{if(s.getBoundingClientRect().top<150)i=j});document.querySelectorAll("nav a").forEach((a,j)=>a.classList.toggle("on",j===i))}
+window.onscroll=mark;let folded=[];
+onbeforeprint=()=>{folded=[...document.querySelectorAll("details:not([open])")];folded.forEach(d=>d.open=true)};
+onafterprint=()=>folded.forEach(d=>d.open=false);
+view(location.search.includes("parent"))
+</script></html>

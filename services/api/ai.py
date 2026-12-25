@@ -1,4 +1,5 @@
 from .exams import *
+from . import admission
 from packages.ai_core import gateway
 import httpx
 from sqlalchemy.exc import IntegrityError
@@ -188,8 +189,12 @@ def resources_list(ctx=Ctx):
 
 
 @router.post("/resources/package")
-def unpack(file: UploadFile, ctx=Ctx):
-    return gateway.parse_package(raw(file))
+def unpack(file: UploadFile, diagnostic: bool = False, ctx=Ctx):
+    try:
+        docs = gateway.parse_package(raw(file), allow_wrapper=diagnostic)
+        return admission.normalize_package(docs) if diagnostic else docs
+    except ValueError as error:
+        fail(str(error), 422)
 
 
 @router.post("/resources")
@@ -204,9 +209,26 @@ def save_resource(b: dict, ctx=Ctx):
         knowledge=b.get("knowledge"),
         model=b.get("model"),
     )
+    diagnostic = (
+        v["kind"] == "技能" and v["stage"] == "初中" and b.get("feature") == "诊断"
+    )
+    if not isinstance(d["text"], str) or not isinstance(d["docs"], dict):
+        fail("资源正文或文件内容不正确", 422)
+    if v["kind"] == "知识库" and b.get("mappingText"):
+        if v["stage"] != "初中":
+            fail("入学诊断知识库请选择初中", 422)
+        d["mappingText"] = b["mappingText"]
+        d["pointCount"] = len(admission.library(d))
+    if diagnostic and d["docs"]:
+        d["docs"] = {**d["docs"], "SKILL.md": d["text"]}
+        d["docs"] = admission.normalize_package(d["docs"])
+        if admission.is_intake(d["docs"]):
+            d["admission"] = True
+            if not d.get("knowledge"):
+                fail("请绑定带有知识模块映射的初中知识库", 422)
     if not d["text"].strip() or len(json.dumps(d, ensure_ascii=False)) > 3000000:
         fail("正文为空或过长", 422)
-    if v["kind"] == "技能":
+    if v["kind"] == "技能" and not d.get("admission"):
         try:
             gateway.modules(d["text"], d["docs"])
             gateway.workflow(d["docs"])
@@ -223,17 +245,28 @@ def save_resource(b: dict, ctx=Ctx):
         )
         if not kb or (not kb["public"] and (kb["owner"] != u["id"] or b.get("public"))):
             fail("知识库范围或学段不匹配", 422)
+        if (
+            d.get("admission")
+            and b.get("enabled")
+            and (not kb["data"].get("mappingText") or not kb["enabled"])
+        ):
+            fail("请选择有映射 JSON 且已启用的初中知识库", 422)
     v.update(
         feature=b.get("feature", ""),
         public=bool(b.get("public")),
         enabled=bool(b.get("enabled")),
         data=d,
     )
-    if v["enabled"] and v["kind"] == "技能":
+    if v["enabled"] and v["kind"] == "技能" and not d.get("admission"):
         db.execute(
             resources.update()
             .where(
                 resources.c.owner == u["id"],
+                (
+                    resources.c.data["admission"].as_boolean().is_not(True)
+                    if diagnostic
+                    else True
+                ),
                 resources.c.kind == "技能",
                 resources.c.stage == v["stage"],
                 resources.c.feature == v["feature"],
@@ -267,11 +300,15 @@ def speed(b: dict, ctx=Ctx):
     return gateway.speed(b["distance"], b["time"])
 
 
-def prepare(db, u, b):
+def prepare(db, u, b, pinned=None):
     feature = b["feature"]
     if feature not in PROMPTS:
         fail("不支持的任务", 422)
     s = scope(db, u, b["student"]) if b.get("student") else None
+    if feature == "诊断" and b.get("intake"):
+        if not s:
+            fail("请选择学生", 422)
+        return admission.prepare_intake(db, u, s, b, exam, pinned)
     trial = b.get("trial") is True
     if trial and (
         s
@@ -391,6 +428,7 @@ def prepare(db, u, b):
                 for r in available
                 if r["enabled"]
                 and r["kind"] == "技能"
+                and not r["data"].get("admission")
                 and r["feature"] == feature
                 and r["stage"] == stage
                 and r["owner"] == str(u["id"])
@@ -401,6 +439,8 @@ def prepare(db, u, b):
             b["skill"] = preferred["id"]
     if b.get("skill"):
         skill = lookup(b["skill"], "技能")
+        if skill["data"].get("admission"):
+            fail("请从学生档案的新建入学诊断使用此技能",422)
         if skill["feature"] != feature:
             fail("技能不适用于当前任务", 422)
         context["skill"] = dict(
@@ -456,7 +496,7 @@ def enqueue(b: dict, request: Request, ctx=Ctx):
 @router.get("/jobs/{jid}")
 def job_result(jid: int, ctx=Ctx):
     db, u = ctx
-    j = one(db, jobs, jobs.c.owner == u["id"], jobs.c.id == jid)
+    j = one(db, jobs, jobs.c.owner == u["id"], jobs.c.id == jid, jobs.c.state != "purged")
     if not j:
         fail()
     if j["student"]:
@@ -466,6 +506,43 @@ def job_result(jid: int, ctx=Ctx):
         completed=list(j["data"].get("completed", {})),
         steps=j["data"]["context"].get("skill", {}).get("steps", []),
     )
+
+
+@router.get("/students/{sid}/intake-jobs")
+def intake_history(sid: int, ctx=Ctx):
+    db, u = ctx
+    scope(db, u, sid)
+    history = []
+    stmt = (
+        select(jobs)
+        .where(
+            jobs.c.student == sid,
+            jobs.c.org == u["org"],
+            jobs.c.owner == u["id"],
+            jobs.c.feature == "诊断",
+            jobs.c.state != "cancelled",
+        )
+        .order_by(jobs.c.id.desc())
+        .limit(30)
+    )
+    for j in db.execute(stmt).mappings():
+        req = j["data"]["request"]
+        if (
+            not req.get("intake")
+            or not j["data"]["context"].get("binding")
+            or one(db, reports, reports.c.job == j["id"])
+        ):
+            continue
+        history.append(
+            dict(
+                id=str(j["id"]),
+                title=j["data"]["context"]["title"],
+                date=str(j["created"])[:16],
+                prompt=req.get("prompt", ""),
+                mode=req["intake"],
+            )
+        )
+    return history
 
 
 @router.post("/jobs/{jid}/cancel")
@@ -501,6 +578,8 @@ def archive(jid: int, ctx=Ctx):
     )
     if not j:
         fail()
+    if j["data"]["request"].get("intake") == "read":
+        fail("请先完成诊断，识别结果不能直接归档", 422)
     if not j["student"]:
         fail("试跑结果不能归档", 422)
     sid = j["student"]
@@ -529,14 +608,19 @@ def archive(jid: int, ctx=Ctx):
 
 @router.get("/jobs")
 def mine(ctx=Ctx):
+    from .db import assignments as teacher_assignments
+
     db, u = ctx
-    ids = select(assignments.c.student).where(assignments.c.teacher == u["id"])
+    ids = select(teacher_assignments.c.student).where(
+        teacher_assignments.c.teacher == u["id"]
+    )
     return [
         public(j, "data", "result")
         for j in rows(
             db,
             jobs,
             jobs.c.owner == u["id"],
+            jobs.c.state != "purged",
             or_(jobs.c.student == None, jobs.c.student.in_(ids)),
         )[:80]
     ]

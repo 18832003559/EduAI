@@ -189,9 +189,11 @@ export function FormBox({
   children,
   ok = "保存",
   wide = false,
+  inlineErrors = false,
 }: any) {
   const [value, set] = useState<any>(initial || {}),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [error, setError] = useState("");
   return (
     <Modal
       open
@@ -205,12 +207,15 @@ export function FormBox({
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
+          setError("");
           wait(true);
           try {
             await submit(value);
             close();
           } catch (e) {
-            warn(e);
+            if (inlineErrors)
+              setError(e instanceof Error ? e.message : "保存失败，请重试");
+            else warn(e);
           } finally {
             wait(false);
           }
@@ -218,6 +223,11 @@ export function FormBox({
       >
         <Fields fields={fields} value={value} set={set} />
         {children?.(value, set)}
+        {error && (
+          <p role="alert" style={{ color: "#b42318" }}>
+            {error}
+          </p>
+        )}
         <div className="actions">
           <button type="button" onClick={close}>
             取消
@@ -335,6 +345,7 @@ export function SkillPick({ feature, value, set, stage }: any) {
         (s: any) =>
           s.enabled &&
           s.kind === "技能" &&
+          !s.data?.admission &&
           s.feature === feature &&
           (!stage || s.stage === stage),
       )}

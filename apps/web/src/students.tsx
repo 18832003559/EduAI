@@ -1,7 +1,11 @@
+import { Intake, IntakeReport } from "./intake";
 import React, { useState } from "react";
+import "./grading.css";
+import { Sparkles } from "lucide-react";
 import { Modal, message } from "antd";
 import {
   api,
+  warn,
   useData,
   Fields,
   FormBox,
@@ -29,11 +33,13 @@ const tabs = [
   "复查计划",
   "重点巩固",
 ];
+const studentStatuses = ["在读", "暂停", "结课"];
 const studentFields = [
   ["name", "学生姓名", "text", 1],
   ["number", "学生编号", "text", 1],
   ["book", "", "studentBook"],
-  ["status", "状态", ["在读", "暂停", "结课"], 1],
+  ["status", "状态", studentStatuses, 1],
+  ["renewals", "续费次数", "number", 1],
   ["school", "学校"],
   ["enrolled", "入学日期", "date"],
   ["score", "入学成绩", "number"],
@@ -41,7 +47,43 @@ const studentFields = [
   ["target", "目标分", "number"],
   ["memo", "备注", "area"],
 ];
-function Grade({ paper: p, close, done }: any) {
+function GradePicker({ initial, student, exams, close, done }: any) {
+  const profile = useData(exams ? "" : "/students/" + student.id);
+  const [id, choose] = useState(initial?.id);
+  const papers = (exams || profile?.exams || []).filter(
+    (p) => p.status !== "已归档" || p.id === initial?.id,
+  );
+  const p = papers.find((p) => p.id === id) || papers[0];
+  if (!p)
+    return (
+      <Modal
+        open
+        title={"批改答卷 · " + student.name}
+        onCancel={close}
+        footer={null}
+      >
+        <Empty>
+          {profile || exams
+            ? "暂无待批改试卷，请先为学生出卷。"
+            : "正在加载试卷…"}
+        </Empty>
+      </Modal>
+    );
+  return (
+    <Grade
+      key={p.id}
+      paper={p}
+      papers={papers}
+      choose={choose}
+      close={close}
+      done={done}
+    />
+  );
+}
+function maximum(p) {
+  return +p.data.items.reduce((sum, q) => sum + Number(q.points), 0).toFixed(2);
+}
+function Grade({ paper: p, papers, choose, close, done }: any) {
   const archived = p.status === "已归档";
   const versions =
     useData(archived ? "/attempts/" + p.id + "/revisions" : "") || [];
@@ -53,6 +95,27 @@ function Grade({ paper: p, close, done }: any) {
     },
   );
   const [pending, wait] = useState(false);
+  const [checking, show] = useState(archived || !!p.review);
+  const [index, jump] = useState(0);
+  const [previews, preview] = useState<string[]>([]);
+  const link = (fid) =>
+    base + "/files/" + fid + "/download?student=" + p.student;
+  async function uploadAnswers(files: File[]) {
+    wait(true);
+    try {
+      for (const file of files) {
+        const body = new FormData();
+        body.append("file", file);
+        const f = await api("/files?student=" + p.student, body);
+        set((r) => ({ ...r, files: [...(r.files || []), f.id] }));
+        if (f.mime === "image/jpeg") preview((prev) => [...prev, f.id]);
+      }
+    } catch (error) {
+      warn(error);
+    } finally {
+      wait(false);
+    }
+  }
   function patch(i, v) {
     set((r) => ({
       ...r,
@@ -82,6 +145,10 @@ function Grade({ paper: p, close, done }: any) {
         };
       });
       set({ ...review, answers });
+      jump(0);
+      show(true);
+    } catch (error) {
+      warn(error);
     } finally {
       wait(false);
     }
@@ -95,32 +162,324 @@ function Grade({ paper: p, close, done }: any) {
       });
       done();
       close();
+    } catch (error) {
+      warn(error);
     } finally {
       wait(false);
     }
   }
-  return (
-    <Modal
-      open
-      width={960}
-      title={p.data.title + " · " + p.data.name}
-      onCancel={close}
-      footer={null}
-      maskClosable={false}
-    >
+  const items = p.data.items,
+    q = items[index],
+    a = review.answers[index];
+  const scored = (ans) => ans.score !== "" && ans.score != null;
+  const lost = (ans, i) =>
+    scored(ans) && Number(ans.score) < Number(items[i].points);
+  const total = review.answers.reduce((n, v) => n + Number(v.score || 0), 0);
+  const invalid = review.answers.findIndex(
+    (v, i) =>
+      !scored(v) || !v.confirmed || +v.score < 0 || +v.score > +items[i].points,
+  );
+  const attachments = (
+    <div className="markFiles">
       {p.data.external &&
         [p.data.paperFile, p.data.keyFile].map(
-          (id, i) =>
-            id && (
-              <a
-                key={id}
-                target="_blank"
-                href={base + "/files/" + id + "/download?student=" + p.student}
-              >
-                {i ? "参考标准" : "原题卷"} ↗　
+          (fid, i) =>
+            fid && (
+              <a key={i} href={link(fid)} target="_blank">
+                {i ? "参考标准" : "原题卷"} ↗
               </a>
             ),
         )}
+      {review.files?.map((fid, i) => (
+        <div key={fid}>
+          <a href={link(fid)} target="_blank">
+            {!checking && previews.includes(fid) && (
+              <img src={link(fid)} alt={"答卷 " + (i + 1)} />
+            )}
+            查看答卷 {i + 1} ↗
+          </a>
+          {!checking && (
+            <button
+              disabled={pending}
+              onClick={() =>
+                set({ ...review, files: review.files.filter((x) => x !== fid) })
+              }
+            >
+              移除
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+  if (!checking)
+    return (
+      <Modal
+        open
+        className="eduMark"
+        width={660}
+        title={"批改答卷 · " + p.data.name}
+        onCancel={close}
+        footer={null}
+        maskClosable={false}
+        closable={!pending}
+        keyboard={!pending}
+      >
+        <label>
+          关联试卷
+          <select
+            disabled={pending}
+            value={p.id}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (review.files?.length || review.prompt || review.skill) {
+                Modal.confirm({
+                  title: "切换试卷？",
+                  content: "本次未保存的答卷选择和说明会清空。",
+                  okText: "切换",
+                  cancelText: "取消",
+                  onOk: () => choose(next),
+                });
+              } else choose(next);
+            }}
+          >
+            {papers.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.data.title}（{maximum(x)} 分） · {x.data.date} #{x.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          学生答卷（可预览图片）
+          <input
+            disabled={pending}
+            type="file"
+            accept="image/*,application/pdf"
+            multiple
+            onChange={(e) => {
+              const files = Array.from(e.target.files || []);
+              e.target.value = "";
+              if (files.length) uploadAnswers(files);
+            }}
+          />
+        </label>
+        {attachments}
+        <small>
+          支持多张照片或 PDF。请确保题号清晰，自动批卷后需逐题复核。
+        </small>
+        <details>
+          <summary>作答说明、文字答案与阅卷技能</summary>
+          <label>
+            作答说明或文字答案
+            <textarea
+              disabled={pending}
+              value={review.prompt || ""}
+              onChange={(e) => set({ ...review, prompt: e.target.value })}
+            />
+          </label>
+          <SkillPick
+            feature="阅卷"
+            value={review.skill}
+            set={(skill) => set({ ...review, skill })}
+          />
+        </details>
+        <button
+          className="primary markStart"
+          disabled={pending}
+          onClick={() =>
+            review.files?.length || review.prompt?.trim()
+              ? read()
+              : message.warning("请上传答卷或填写文字答案")
+          }
+        >
+          <Sparkles size={18} />
+          {pending ? "处理中…" : "开始自动批卷"}
+        </button>
+        <button
+          className="linkBtn"
+          disabled={pending}
+          onClick={() => show(true)}
+        >
+          {p.review ? "继续复核" : "手动批改"}
+        </button>
+      </Modal>
+    );
+  return (
+    <Modal
+      open
+      className="eduMark"
+      width={1060}
+      title={"阅卷 · " + p.data.name + " / " + p.data.title}
+      onCancel={close}
+      footer={null}
+      maskClosable={false}
+      closable={!pending}
+      keyboard={!pending}
+    >
+      <div className="markNav">
+        <div>
+          {items.map((item, i) => (
+            <button
+              key={i}
+              aria-current={i === index ? "step" : undefined}
+              className={
+                lost(review.answers[i], i)
+                  ? "loss"
+                  : review.answers[i].confirmed
+                    ? "checked"
+                    : ""
+              }
+              onClick={() => jump(i)}
+            >
+              {i + 1}
+            </button>
+          ))}
+        </div>
+        <small>
+          红色为失分题，可逐题调整
+          <br />
+          已复核 {review.answers.filter((x) => x.confirmed).length} /{" "}
+          {items.length}
+        </small>
+      </div>
+      <div className="markGrid">
+        <section>
+          <h3>第 {index + 1} 题 · 学生答卷</h3>
+          <div className="markStem">
+            <Stem q={q} columns student={p.student} />
+          </div>
+          <div className="markBox">
+            <label>
+              学生作答
+              <textarea
+                rows={2}
+                value={a.answer || ""}
+                onChange={(e) =>
+                  patch(index, { answer: e.target.value, confirmed: false })
+                }
+              />
+            </label>
+          </div>
+          {attachments}
+          {!archived && (
+            <button
+              className="linkBtn"
+              disabled={pending}
+              onClick={() => show(false)}
+            >
+              返回答卷设置
+            </button>
+          )}
+        </section>
+        <section>
+          <div className="row">
+            <em>{q.kind}</em>
+            <em>{q.level || "难度未定"}</em>
+            {q.difficulty_value != null && <em>系数 {q.difficulty_value}</em>}
+            <small>
+              {q.chapter} ·{" "}
+              {p.data.external ? "外部试卷" : q.public ? "公共" : "私有"}
+            </small>
+          </div>
+          <button
+            className="markFocus"
+            aria-label={a.focusSelected ? "已添加巩固" : "添加巩固"}
+            aria-pressed={!!a.focusSelected}
+            onClick={() => patch(index, { focusSelected: !a.focusSelected })}
+          >
+            {a.focusSelected ? "已添加巩固" : "添加巩固"}
+          </button>
+          <div className="markBox">
+            <b>参考答案　{q.data.answer || "暂无"}</b>
+            <div>{q.data.analysis}</div>
+            {q.data.rubric && <div>采分点　{q.data.rubric}</div>}
+          </div>
+          <label>
+            教师确认得分 · 满分 {q.points} 分
+            <input
+              type="number"
+              min="0"
+              max={q.points}
+              step="0.01"
+              value={a.score ?? ""}
+              onChange={(e) =>
+                patch(index, { score: e.target.value, confirmed: false })
+              }
+            />
+          </label>
+          <div className="row">
+            <button
+              className="checked"
+              onClick={() => patch(index, { score: q.points, confirmed: true })}
+            >
+              判全对
+            </button>
+            <button
+              className="loss"
+              onClick={() => patch(index, { score: 0, confirmed: true })}
+            >
+              判错
+            </button>
+            <button
+              disabled={index === items.length - 1}
+              onClick={() => jump(index + 1)}
+            >
+              下一题
+            </button>
+            <label>
+              <input
+                type="checkbox"
+                checked={!!a.confirmed}
+                onChange={(e) => patch(index, { confirmed: e.target.checked })}
+              />{" "}
+              已复核
+            </label>
+          </div>
+          <label>
+            失分原因
+            <select
+              value={a.lossReason || ""}
+              onChange={(e) => patch(index, { lossReason: e.target.value })}
+            >
+              {[
+                "",
+                "概念不清",
+                "审题错误",
+                "公式运用错误",
+                "计算错误",
+                "单位错误",
+                "步骤不完整",
+                "未作答",
+                "其他",
+              ].map((x) => (
+                <option key={x} value={x}>
+                  {x || "待确认"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            批改说明或疑点
+            <textarea
+              rows={2}
+              value={a.reason || ""}
+              onChange={(e) => patch(index, { reason: e.target.value })}
+            />
+          </label>
+          {q.data.mistake && (
+            <label>
+              复测错误原因
+              <textarea
+                value={a.retestErrorReason || ""}
+                onChange={(e) =>
+                  patch(index, { retestErrorReason: e.target.value })
+                }
+              />
+            </label>
+          )}
+        </section>
+      </div>
       {archived && (
         <details>
           <summary>评分修订记录</summary>
@@ -132,115 +491,30 @@ function Grade({ paper: p, close, done }: any) {
           ))}
         </details>
       )}
-      <Fields
-        value={review}
-        set={set}
-        fields={[
-          ["date", "实际作答日期", "date"],
-          ...(archived
-            ? [["reason", "更正原因"]]
-            : [["prompt", "作答说明或文字答案", "area"]]),
-        ]}
-      />
-      {!archived && (
-        <>
-          <FileInput
-            student={p.student}
-            label="上传答题照片或 PDF（可多选）"
-            multiple
-            onFile={(f) => set((r) => ({ ...r, files: [...r.files, f.id] }))}
+      <div className="row">
+        <label>
+          实际作答日期
+          <input
+            type="date"
+            value={review.date}
+            onChange={(e) => set({ ...review, date: e.target.value })}
           />
-          <div className="row">
-            <SkillPick
-              feature="阅卷"
-              value={review.skill}
-              set={(skill) => set({ ...review, skill })}
+        </label>
+        {archived && (
+          <label>
+            更正原因
+            <input
+              value={review.reason || ""}
+              onChange={(e) => set({ ...review, reason: e.target.value })}
             />
-            <button disabled={pending} onClick={read}>
-              {pending ? "处理中…" : "AI 批改"}
-            </button>
-          </div>
-        </>
-      )}
-      {review.files?.map((fid) => (
-        <a
-          key={fid}
-          target="_blank"
-          href={base + "/files/" + fid + "/download?student=" + p.student}
-        >
-          {" "}
-          查看答卷 {fid} ↗{" "}
-        </a>
-      ))}
-      <div className="row gradeNumbers">
-        {p.data.items.map((q, i) => (
-          <button
-            key={i}
-            className={review.answers[i].confirmed ? "active" : ""}
-            onClick={() =>
-              document
-                .getElementById("grade-" + i)
-                ?.scrollIntoView({ block: "center" })
-            }
-          >
-            {i + 1}
-          </button>
-        ))}
+          </label>
+        )}
       </div>
-      {p.data.items.map((q, i) => {
-        const a = review.answers[i];
-        return (
-          <div className="panel" key={i} id={"grade-" + i}>
-            <div className="line">
-              <b>
-                第 {i + 1} 题 · {q.points} 分
-              </b>
-              <em>
-                {a.score === ""
-                  ? "待判"
-                  : +a.score === q.points
-                    ? "正确"
-                    : "失分"}
-              </em>
-            </div>
-            <div className="columns">
-              <div>
-                <Stem q={q} />
-                <p>参考答案　{q.data.answer}</p>
-              </div>
-              <Fields
-                value={a}
-                set={(v) => patch(i, { ...v, confirmed: false })}
-                fields={[
-                  ["answer", "学生答案"],
-                  ["score", "得分", "number"],
-                  ["reason", "批改说明或疑点", "area"],
-                  ...(q.data.mistake
-                    ? [["retestErrorReason", "复测错误原因", "area"]]
-                    : []),
-                ]}
-              />
-            </div>
-            <div className="line">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!!a.confirmed}
-                  onChange={(e) => patch(i, { confirmed: e.target.checked })}
-                />{" "}
-                已复核
-              </label>
-              <button
-                className={a.focusSelected ? "active" : ""}
-                onClick={() => patch(i, { focusSelected: !a.focusSelected })}
-              >
-                {a.focusSelected ? "已添加巩固" : "添加巩固"}
-              </button>
-            </div>
-          </div>
-        );
-      })}
-      <div className="actions">
+      <div className="markSummary">
+        <strong>
+          得分 {+total.toFixed(2)} / {maximum(p)} ·{" "}
+          {review.answers.filter(lost).length} 道失分
+        </strong>
         {!archived && (
           <button disabled={pending} onClick={() => save("save")}>
             保存草稿
@@ -249,9 +523,18 @@ function Grade({ paper: p, close, done }: any) {
         <button
           className="primary"
           disabled={pending}
-          onClick={() => save(archived ? "correct" : "confirm")}
+          onClick={() => {
+            if (invalid >= 0) {
+              jump(invalid);
+              message.warning(
+                "请核对第 " + (invalid + 1) + " 题得分并确认已复核",
+              );
+              return;
+            }
+            save(archived ? "correct" : "confirm");
+          }}
         >
-          {archived ? "提交更正" : "确认归档"}
+          {archived ? "提交更正" : "确认成绩并归档错题"}
         </button>
       </div>
     </Modal>
@@ -436,6 +719,7 @@ export function Students({ nav, go, students, refresh }: any) {
   const [sid, select] = useState(nav.id),
     [tab, change] = useState(nav.tab || tabs[0]),
     [q, search] = useState(""),
+    [studentStatus, setStudentStatus] = useState(""),
     [edit, open] = useState<any>(),
     [v, bump] = useState(0),
     [status, filter] = useState(""),
@@ -447,7 +731,30 @@ export function Students({ nav, go, students, refresh }: any) {
     bump((x) => x + 1);
   }
   const close = () => open(null);
-  const list = students.filter((x) => (x.name + x.number).includes(q));
+  const [deleting, removeStudent] = useState<any>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
+  async function confirmDelete() {
+    if (!deleting || deletingBusy) return;
+    setDeletingBusy(true);
+    try {
+      await api("/students/" + deleting.id, undefined, "DELETE");
+      select(null);
+      pick([]);
+      close();
+      removeStudent(null);
+      done();
+      message.success("学生及关联数据已删除");
+    } catch (error) {
+      warn(error);
+    } finally {
+      setDeletingBusy(false);
+    }
+  }
+  const list = students.filter(
+    (x) =>
+      (!studentStatus || x.status === studentStatus) &&
+      (x.name + x.number).includes(q),
+  );
   const mistakes = info?.mistakes || [];
   const chapters = Array.from(
     new Set(mistakes.map((m) => m.data.question.chapter).filter(Boolean)),
@@ -512,6 +819,17 @@ export function Students({ nav, go, students, refresh }: any) {
                 value={q}
                 onChange={(e) => search(e.target.value)}
               />
+              <select
+                aria-label="学生状态"
+                style={{ width: 130 }}
+                value={studentStatus}
+                onChange={(e) => setStudentStatus(e.target.value)}
+              >
+                <option value="">全部状态</option>
+                {studentStatuses.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
               <small>点击姓名查看完整档案</small>
             </div>
             <div className="studentScroll">
@@ -521,6 +839,8 @@ export function Students({ nav, go, students, refresh }: any) {
                     {[
                       "学生",
                       "年级 / 教材",
+                      "状态",
+                      "续费次数",
                       "最近成绩",
                       "错题",
                       "待复查",
@@ -552,10 +872,13 @@ export function Students({ nav, go, students, refresh }: any) {
                         </td>
                         <td>
                           {x.grade} · {x.book}
-                          <small>{x.status}</small>
                         </td>
+                        <td>{x.status}</td>
+                        <td>{x.info?.renewals ?? 0}</td>
                         <td>
-                          {x.lastScore == null ? "—" : x.lastScore + " 分"}
+                          {x.lastScore == null
+                            ? "—"
+                            : x.lastScore + "/" + x.lastTotal}
                         </td>
                         <td>{x.mistakeCount}</td>
                         <td>
@@ -568,7 +891,24 @@ export function Students({ nav, go, students, refresh }: any) {
                           <button className="linkBtn" onClick={() => view()}>
                             查看档案
                           </button>
-                          <button onClick={() => view(tabs[2])}>批改</button>
+                          <button
+                            className="linkBtn"
+                            onClick={() => open({ type: "student", s: x })}
+                          >
+                            编辑
+                          </button>
+                          <button
+                            onClick={() => open({ type: "grade", student: x })}
+                          >
+                            批改
+                          </button>
+                          <button
+                            className="linkBtn"
+                            style={{ color: "#c33748" }}
+                            onClick={() => removeStudent(x)}
+                          >
+                            删除学生
+                          </button>
                         </td>
                       </tr>
                     );
@@ -589,6 +929,12 @@ export function Students({ nav, go, students, refresh }: any) {
               <div className="row">
                 <button onClick={() => open({ type: "student", s })}>
                   编辑档案
+                </button>
+                <button
+                  onClick={() => removeStudent(s)}
+                  style={{ color: "#c33748" }}
+                >
+                  删除学生
                 </button>
                 <button
                   className="primary"
@@ -628,7 +974,9 @@ export function Students({ nav, go, students, refresh }: any) {
                   <h2>学情报告</h2>
                   <button
                     className="primary"
-                    onClick={() => open({ type: "diagnose" })}
+                    onClick={() =>
+                      open({ type: s.stage === "初中" ? "intake" : "diagnose" })
+                    }
                   >
                     新建诊断
                   </button>
@@ -641,11 +989,23 @@ export function Students({ nav, go, students, refresh }: any) {
                     </h3>
                     <details>
                       <summary>查看报告</summary>
-                      <Report r={r.data} />
+                      {r.data.intake ? (
+                        <IntakeReport
+                          student={s.id}
+                          r={r.data}
+                          id={r.id}
+                          name={s.name}
+                          date={r.created.slice(0, 10)}
+                        />
+                      ) : (
+                        <Report r={r.data} />
+                      )}
                     </details>
-                    <a href={base + "/reports/" + r.id + "/exports"}>
-                      下载诊断报告 Word ↓
-                    </a>
+                    {!r.data.intake && (
+                      <a href={base + "/reports/" + r.id + "/exports"}>
+                        下载诊断报告 Word ↓
+                      </a>
+                    )}
                     {!r.baseline && r.data.type === "入学" && (
                       <button
                         onClick={async () => {
@@ -863,6 +1223,27 @@ export function Students({ nav, go, students, refresh }: any) {
           </>
         )
       )}
+      {deleting && (
+        <Modal
+          open
+          title={"删除学生 · " + deleting.name + "（" + deleting.number + "）"}
+          onCancel={() => removeStudent(null)}
+          onOk={confirmDelete}
+          okText="永久删除"
+          cancelText="取消"
+          confirmLoading={deletingBusy}
+          cancelButtonProps={{ disabled: deletingBusy }}
+          okButtonProps={{ danger: true }}
+          maskClosable={false}
+          keyboard={!deletingBusy}
+          closable={!deletingBusy}
+        >
+          <p>
+            将永久删除该学生档案、课堂记录、试卷和答卷、成绩、诊断、错题、复查与巩固记录及相关附件。
+          </p>
+          <strong>删除后无法恢复，学生编号可重新使用。</strong>
+        </Modal>
+      )}
       {edit?.type === "student" && (
         <FormBox
           title={edit.s ? "编辑学生" : "新建学生"}
@@ -872,6 +1253,7 @@ export function Students({ nav, go, students, refresh }: any) {
             book: defaults.book,
             status: "在读",
             enrolled: today(),
+            renewals: 0,
             ...edit.s,
             ...edit.s?.info,
           }}
@@ -879,6 +1261,9 @@ export function Students({ nav, go, students, refresh }: any) {
           close={close}
           submit={async (b) => {
             const { school, enrolled, score, total, target, memo } = b;
+            const renewals = Number(b.renewals);
+            if (!Number.isSafeInteger(renewals) || renewals < 0)
+              throw Error("续费次数须为非负整数");
             if (
               !b.id &&
               students.some((x) => x.name === b.name) &&
@@ -887,7 +1272,16 @@ export function Students({ nav, go, students, refresh }: any) {
               throw Error("已取消");
             await api("/students", {
               ...b,
-              info: { school, enrolled, score, total, target, memo },
+              info: {
+                ...edit.s?.info,
+                school,
+                enrolled,
+                score,
+                total,
+                target,
+                memo,
+                renewals,
+              },
             });
             done();
           }}
@@ -976,7 +1370,23 @@ export function Students({ nav, go, students, refresh }: any) {
         <External sid={sid} close={close} done={done} />
       )}
       {edit?.type === "grade" && (
-        <Grade paper={edit.p} close={close} done={done} />
+        <GradePicker
+          initial={edit.p}
+          student={edit.student || s}
+          exams={edit.p ? info?.exams : undefined}
+          close={close}
+          done={done}
+        />
+      )}
+      {edit?.type === "intake" && s && (
+        <Intake
+          key={s.id}
+          s={s}
+          exams={info.exams.filter((p) => p.draft && p.data?.items?.length)}
+          close={close}
+          done={done}
+          legacy={() => open({ type: "diagnose" })}
+        />
       )}
       {edit?.type === "diagnose" && (
         <Diagnosis s={s} close={close} done={done} />

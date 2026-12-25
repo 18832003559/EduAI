@@ -202,6 +202,12 @@ function Edit({ q, close, done }: any) {
               ))}
             </section>
           )}
+          {v.unplaced?.length > 0 && (
+            <p>
+              原文件未标明以下图片的位置，请将标记复制到题干或选项的对应位置。
+              {v.unplaced.map((n: string) => "【题图" + n + "】").join(" ")}
+            </p>
+          )}
           {v.needsImage && <p>请补齐题图与公式，确认原始题图位置。</p>}
           <label className="row">
             <input
@@ -261,6 +267,12 @@ function Importer({ close, done }: any) {
               <div className="row">
                 已录入 {x.result.count} 道公共题，异常行{" "}
                 {x.result.errors.join(",") || "无"}
+                {x.result.pending > 0 && (
+                  <span>
+                    其中 {x.result.pending}{" "}
+                    道含图题已加入后台下载。当前页会自动更新，下载失败可在题目卡片补图。
+                  </span>
+                )}
                 <button
                   disabled={x.undone}
                   onClick={async () => {
@@ -379,15 +391,8 @@ function StudentPicker({ students, choose, close }: any) {
     </Modal>
   );
 }
-const examples = {
-  "19 题阶段卷":
-    "帮我组一套人教版八年级上册第一章到第五章的物理卷，10 道单选题、3 道填空题、1 道实验题、5 道应用题。",
-  机械运动专项:
-    "第一章机械运动，2 道单选题、1 道填空题、1 道实验题、2 道应用题。",
-  试试题量不足: "八年级上册第一章，10 道单选题。",
-};
 function AI({ cart, apply, catalog, students, saving }: any) {
-  const [prompt, setPrompt] = useState(examples["19 题阶段卷"]),
+  const [prompt, setPrompt] = useState(""),
     [busy, wait] = useState(false),
     [result, show] = useState<any>(),
     [error, report] = useState("");
@@ -536,13 +541,6 @@ function AI({ cart, apply, catalog, students, saving }: any) {
         disabled={busy}
         onChange={(e) => edit(e.target.value)}
       />
-      <div className="row">
-        {Object.entries(examples).map(([name, value]) => (
-          <button key={name} disabled={busy} onClick={() => edit(value)}>
-            {name}
-          </button>
-        ))}
-      </div>
       <button
         className="primary"
         style={{ marginBlock: 16 }}
@@ -619,8 +617,36 @@ function AI({ cart, apply, catalog, students, saving }: any) {
     </section>
   );
 }
+function useBankPage(path: string, version: number) {
+  const [page, setPage] = useState<any>();
+  useEffect(() => {
+    let active = true;
+    let timer: number | undefined;
+    setPage(undefined);
+    async function load() {
+      try {
+        const result = await api(path);
+        if (!active) return;
+        setPage(result);
+        if (result.items.some((q: any) => q.state === "importing")) {
+          timer = window.setTimeout(load, 3000);
+        }
+      } catch (error) {
+        if (active) warn(error);
+      }
+    }
+    if (path) void load();
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [path, version]);
+  return page;
+}
+
 export function Bank({ nav, go, admin, students }: any) {
   const [v, refresh] = useState(0),
+    [draftRevision, refreshDrafts] = useState(0),
     [mode, switchTo] = useState(nav.tab || "手动组卷"),
     [query, filter] = useState<any>(initialQuery),
     [edit, setEdit] = useState<any>(),
@@ -631,9 +657,9 @@ export function Bank({ nav, go, admin, students }: any) {
     [removed, restore] = useState<any[]>([]);
   const [search, setSearch] = useState(false);
   const params = new URLSearchParams(selectionParams(query));
-  const data = useData(rangeError(query) ? "" : "/questions?" + params, v),
+  const data = useBankPage(rangeError(query) ? "" : "/questions?" + params, v),
     catalog = useData("/catalog", v) || [],
-    drafts = useData("/drafts", v),
+    drafts = useData("/drafts", v + draftRevision),
     papers = useData("/papers", v) || [];
   useEffect(() => {
     if (drafts && !current)
@@ -659,7 +685,9 @@ export function Bank({ nav, go, admin, students }: any) {
       });
       set(next);
       if (changes.items) restore(undoItems);
-      done();
+      // Keep the question list mounted while updating the manual selection.
+      if (mode === "手动组卷" && changes.items) refreshDrafts((x) => x + 1);
+      else done();
     } finally {
       wait(false);
     }
@@ -1004,6 +1032,17 @@ export function Bank({ nav, go, admin, students }: any) {
                       )}
                       <Stem q={q} columns />
                       <div className="actions">
+                        {admin && q.public && q.state === "importing" && (
+                          <small>题图下载中，完成后自动显示</small>
+                        )}
+                        {admin &&
+                          q.public &&
+                          q.state === "draft" &&
+                          q.data?.imageUrls?.length > 0 && (
+                            <button onClick={() => setEdit(q)}>
+                              补齐题图 / 重试
+                            </button>
+                          )}
                         {!q.public && (
                           <>
                             <button onClick={() => setEdit(q)}>编辑</button>

@@ -33,7 +33,8 @@ import { Manage } from "./manage";
 import "./style.css";
 import "./workspace.css";
 const Lab = lazy(() => import("./lab"));
-function Login({ enter }: any) {
+function Login({ enter, notice }: any) {
+  const [error, setError] = useState("");
   const [form, set] = useState({});
   return (
     <div className="login">
@@ -44,7 +45,7 @@ function Login({ enter }: any) {
           try {
             enter(await api("/auth/login", form));
           } catch (e) {
-            warn(e);
+            setError(e instanceof Error ? e.message : "登录失败");
           }
         }}
       >
@@ -52,6 +53,13 @@ function Login({ enter }: any) {
           <Layers /> EduAI
         </div>
         <h1>登录教学工作台</h1>
+        {error ? (
+          <p role="alert" style={{ color: "#b42318" }}>
+            {error}
+          </p>
+        ) : (
+          notice && <p role="status">{notice}</p>
+        )}
         <Fields
           fields={[
             ["login", "账号", "text", 1],
@@ -70,7 +78,7 @@ function Login({ enter }: any) {
 function Home({ students, go }: any) {
   const due = useData("/reviews/due") || [],
     papers = useData("/papers") || [],
-    drafts = useData("/drafts") || [];
+    drafts = (useData("/drafts") || []).filter((x) => x.data.items.length > 0);
   const pending = papers.filter((x) => x.status !== "已归档");
   return (
     <>
@@ -148,18 +156,19 @@ function Home({ students, go }: any) {
         ))}
         {!students.length && <Empty />}
       </section>
-      <section className="panel">
-        <h3>组卷草稿 · {drafts.length}</h3>
-        {!drafts.length && <Empty />}
-        {drafts.map((x) => (
-          <div key={x.id} className="line">
-            {x.data.title} · {x.data.items.length} 题
-            <button onClick={() => go("题库管理", x.id, "当前草稿")}>
-              继续编辑
-            </button>
-          </div>
-        ))}
-      </section>
+      {drafts.length > 0 && (
+        <section className="panel">
+          <h3>组卷草稿 · {drafts.length}</h3>
+          {drafts.map((x) => (
+            <div key={x.id} className="line">
+              {x.data.title} · {x.data.items.length} 题
+              <button onClick={() => go("题库管理", x.id, "当前草稿")}>
+                继续编辑
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
     </>
   );
 }
@@ -325,16 +334,22 @@ function Workspace({ me, exit }: any) {
         </header>
         {settings && (
           <FormBox
+            inlineErrors
             title="个人设置 · 修改密码"
             close={() => configure(false)}
             initial={{}}
             fields={[
               ["old", "当前密码", "password", 1],
-              ["password", "新密码（至少 10 位）", "password", 1],
+              [
+                "password",
+                "新密码（至少 6 位，含英文字母和数字）",
+                "password",
+                1,
+              ],
             ]}
             submit={async (b) => {
               await api("/me/password", b);
-              exit();
+              exit(true);
             }}
           />
         )}
@@ -356,7 +371,7 @@ function Workspace({ me, exit }: any) {
               <Lab />
             </Suspense>
           ) : (
-            <Manage {...props} />
+            <Manage {...props} passwordChanged={() => exit(true)} />
           )}
         </div>
       </main>
@@ -365,6 +380,7 @@ function Workspace({ me, exit }: any) {
 }
 function App() {
   const [me, enter] = useState<any>();
+  const [notice, setNotice] = useState("");
   React.useEffect(() => {
     api("/me")
       .then(enter)
@@ -380,9 +396,21 @@ function App() {
       theme={{ token: { colorPrimary: "#087b70", borderRadius: 9 } }}
     >
       {me === undefined ? null : me ? (
-        <Workspace me={me} exit={() => enter(null)} />
+        <Workspace
+          me={me}
+          exit={(changed = false) => {
+            setNotice(changed ? "密码已修改，请使用新密码重新登录。" : "");
+            enter(null);
+          }}
+        />
       ) : (
-        <Login enter={enter} />
+        <Login
+          enter={(user) => {
+            setNotice("");
+            enter(user);
+          }}
+          notice={notice}
+        />
       )}
     </ConfigProvider>
   );

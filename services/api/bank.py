@@ -280,6 +280,9 @@ def save(b: dict, ctx=Ctx):
         and "【题图】" in v["stem"]
     ):
         fail("请上传缺失题图", 422)
+    if q and q["public"] and q["data"].get("unplaced"):
+        if not set(q["data"]["unplaced"]).issubset(v["data"]["images"]):
+            fail("请将未定位的题图标记放入题干或选项，并补齐图片", 422)
     if q and q["data"].get("mistake"):
         v["data"]["mistake"] = q["data"]["mistake"]
     if q and q["public"]:
@@ -347,7 +350,7 @@ def preview(row):
         attrs = filters.snapshot_fields({"data": {"source": row}})
     except HTTPException as error:
         raise ValueError(error.detail) from error
-    return dict(
+    result = dict(
         **attrs,
         stem=render(q["stem"]),
         kind=TYPES.get(q["kind"]),
@@ -360,8 +363,17 @@ def preview(row):
         external=q["id"],
         issues=q["issues"],
         imageUrls=urls,
-        needsImage=bool(urls),
     )
+    # Resource lists alone do not establish where a figure belongs.
+    resources = row.get("images")
+    if isinstance(resources, list):
+        excluded = q["answer"]["images"] + q["analysis"]["images"]
+        for url in resources:
+            if isinstance(url, str) and url and url not in urls and url not in excluded:
+                urls.append(url)
+                result.setdefault("unplaced", []).append(str(len(urls)))
+    result["needsImage"] = bool(urls)
+    return result
 
 
 @router.post("/admin/imports")
@@ -435,7 +447,7 @@ def commit(bid: int, action: str, b: dict, ctx=Ctx):
     if action != "commit" or batch["state"] != "preview":
         fail("批次状态已变化", 409)
     catalog_fields = fields(b, "book", "grade", "chapter")
-    count = 0
+    count = pending = 0
     errors = []
     for index in set(b["indices"]):
         if not 0 <= index < len(batch["data"]["questions"]):
@@ -458,12 +470,15 @@ def commit(bid: int, action: str, b: dict, ctx=Ctx):
         )
         if old and old["data"].get("source") == row:
             continue
-        if old and not b.get("overwrite"):
+        if old and (old["state"] == "importing" or not b.get("overwrite")):
             errors.append(index + 1)
             continue
         attrs = {k: v.pop(k) or "" for k in ["kind", "level", "stem"]}
         for key in ("knowledgePoints", "difficulty_name", "difficulty_value"):
             attrs[key] = v.pop(key)
+        if v["imageUrls"]:
+            pending += 1
+            v["imageBatch"] = bid
         saveq(
             db,
             u,
@@ -472,7 +487,7 @@ def commit(bid: int, action: str, b: dict, ctx=Ctx):
                 **catalog_fields,
                 data=dict(**v, source=row),
                 subject="physics",
-                state="published",
+                state="importing" if v["imageUrls"] else "published",
             ),
             old,
             bid,
@@ -481,49 +496,23 @@ def commit(bid: int, action: str, b: dict, ctx=Ctx):
         count += 1
     change(db, imports, bid, state="committed")
     log(db, u, "import", bid)
-    return dict(count=count, errors=errors)
+    return dict(count=count, errors=errors, pending=pending)
 
 
 @router.post("/admin/questions/{qid}/images")
 def fetch_images(qid: int, ctx=Ctx):
-    from urllib.parse import urlsplit
-    import httpx
+    from .import_images import download, store_image
 
     db, u = ctx
     admin(u)
     q = getq(db, u, qid)
-    if not q["public"]:
+    if not q["public"] or q["state"] == "importing":
         fail()
     urls = preview(q["data"]["source"])["imageUrls"]
     if len(urls) > 40:
         fail("请分批手工上传题图", 422)
     result = {}
-    with httpx.Client(timeout=5, trust_env=False, follow_redirects=False) as client:
-        for i, url in enumerate(urls, 1):
-            try:
-                parsed = urlsplit(url)
-                if (
-                    parsed.scheme != "https"
-                    or parsed.netloc != "staticzujuan.xkw.com"
-                    or not parsed.path.startswith("/quesimg/")
-                ):
-                    continue
-                with client.stream("GET", url) as response:
-                    if response.status_code != 200:
-                        continue
-                    stream = BytesIO()
-                    for chunk in response.iter_bytes(65536):
-                        stream.write(chunk)
-                        if stream.tell() > 4 * 1024 * 1024:
-                            break
-                    if stream.tell() > 4 * 1024 * 1024 or stream.getvalue().startswith(
-                        b"%PDF-"
-                    ):
-                        continue
-                    stream.seek(0)
-                    result[str(i)] = upload(
-                        UploadFile(stream, filename=f"figure-{i}.jpg"), None, ctx
-                    )["id"]
-            except (HTTPException, httpx.HTTPError, ValueError):
-                continue
+    for i, url in enumerate(urls, 1):
+        if str(i) not in q["data"].get("images", {}) and (data := download(url)):
+            result[str(i)] = store_image(db, u, data, False)
     return result

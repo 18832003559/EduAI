@@ -41,7 +41,8 @@ def context(db, j):
     if not u:
         fail()
     b = j["data"]["request"]
-    if prepare(db, u, b) != j["data"]["context"]:
+    pin=j["data"]["context"].get("binding")
+    if prepare(db, u, b, pinned=pin) != j["data"]["context"]:
         fail("材料或版本有变化，请重新提交", 409)
     return u, b
 
@@ -120,6 +121,67 @@ def invoke(j, channels, content, step):
     return result
 
 
+def run_intake(j, channels, content):
+    ctx = j["data"]["context"]
+    with Session(engine) as db:
+        user, _ = context(db, j)
+        pin = ctx["binding"]
+        _, skill, knowledge = admission.bundle(db, user, pin["skill"]["id"], pin)
+    if ctx["mode"] == "read":
+        payload = admission.prompt(
+            skill,
+            "read",
+            dict(
+                material={k: v for k, v in ctx.items() if k != "binding"},
+                output=admission.READ,
+            ),
+        )
+        content[0]["text"] = json.dumps(payload, ensure_ascii=False)
+        return dict(
+            admission.recognition(ctx, invoke(j, channels, content, "read")),
+            files=j["data"]["request"]["files"],
+        )
+    completed = j["data"].get("completed", {})
+    analysis = completed.get("analysis")
+    if not analysis:
+        entries = admission.library(knowledge)
+        matches = {q["no"]: admission.candidates(q, entries) for q in ctx["items"]}
+        payload = admission.prompt(
+            skill,
+            "analysis",
+            dict(
+                items=ctx["items"],
+                book=ctx["book"],
+                observations=ctx["prompt"],
+                candidates=matches,
+                output=admission.ANALYSIS,
+            ),
+        )
+        raw = invoke(j, channels, json.dumps(payload, ensure_ascii=False), "analysis")
+        analysis = admission.analyze(ctx, raw, matches, entries)
+        with Session(engine) as db, db.begin():
+            change(
+                db,
+                jobs,
+                j["id"],
+                j["version"] + 1,
+                data=dict(j["data"], completed={"analysis": analysis}),
+                lease=int(time.time()) + 600,
+            )
+        j["version"] += 1
+    payload = admission.prompt(
+        skill,
+        "report",
+        dict(
+            analysis=analysis,
+            totals=admission.totals(ctx["items"]),
+            output=admission.REPORT,
+        ),
+    )
+    raw = invoke(j, channels, json.dumps(payload, ensure_ascii=False), "report")
+    return admission.assemble(ctx, analysis, raw)
+
+
 def run_once():
     j = claim()
     if not j:
@@ -135,7 +197,17 @@ def run_once():
                     text=json.dumps(j["data"]["context"], ensure_ascii=False),
                 )
             ]
-            for fid in b.get("files", []):
+            intake = j["feature"] == "诊断" and b.get("intake")
+            attachments = [(fid, "") for fid in b.get("files", [])]
+            if intake == "read":
+                ctx = j["data"]["context"]
+                attachments = [(fid, "原卷" if i < ctx["paperFiles"] else "学生答卷")
+                               for i, fid in enumerate(b["files"])]
+                for q in ctx["items"]:
+                    attachments.extend((fid, "原题图 · 第" + q["no"] + "题") for fid in q["figures"])
+            for fid, label in attachments:
+                if label:
+                    content.append(dict(type="text", text=label))
                 f, path = asset(db, u, fid, j["student"])
                 if f["mime"] == "application/pdf":
                     import pypdfium2
@@ -180,8 +252,20 @@ def run_once():
             channels = assigned_channels(
                 rows(db, models, models.c.org == u["org"]), route, images
             )
+        if intake and not any(not m["data"]["backup"] for m in channels):
+            route_name = "诊断（图片）" if intake == "read" else "诊断"
+            fail(f"请在功能模型分配中为「{route_name}」设置并启用主模型", 422)
         if not channels:
             fail("管理员尚未分配具备所需能力的模型", 422)
+        if intake:
+            try:
+                result = run_intake(j, channels, content)
+            except (json.JSONDecodeError, KeyError, TypeError, IndexError, AttributeError):
+                fail("模型返回的诊断结构不完整，请检查输出 Token 上限或拆分材料后重试", 422)
+            with Session(engine) as db, db.begin():
+                context(db, j)
+                change(db, jobs, jid, j["version"] + 1, state="succeeded", result=result)
+            return True
         snapshot = j["data"]["context"]
         skill = snapshot.get("skill", {})
         completed = j["data"].get("completed", {}).copy()
@@ -310,6 +394,10 @@ def run_once():
 
 
 if __name__ == "__main__":
+    from threading import Thread
+    from services.api.import_images import run_downloads
+
+    Thread(target=run_downloads, daemon=True).start()
     while True:
         try:
             if not run_once():

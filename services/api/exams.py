@@ -232,7 +232,7 @@ def export(pid: int, teacher: bool = False, pdf: bool = False, ctx=Ctx):
 
 
 @router.get("/reports/{rid}/exports")
-def report_export(rid: int, pdf: bool = False, ctx=Ctx):
+def report_export(rid: int, pdf: bool = False, family: bool = False, ctx=Ctx):
     db, u = ctx
     r = one(
         db,
@@ -246,6 +246,11 @@ def report_export(rid: int, pdf: bool = False, ctx=Ctx):
     s = scope(db, u, r["student"])
     doc = Document()
     doc.add_heading(s["name"] + " · 学情诊断", 0)
+    if r["data"].get("intake"):
+        from .admission import document
+        document(doc, r["data"], family)
+        log(db, u, "export_report", rid)
+        return doc_download(doc, ("family-" if family else "teacher-") + str(rid), pdf)
     doc.add_paragraph(str(r["data"].get("text", "")))
     for x in r["data"]["findings"]:
         doc.add_heading(str(x.get("observation", "待观察")), 2)

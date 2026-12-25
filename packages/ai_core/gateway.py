@@ -53,7 +53,7 @@ def complete(model, content):
         return r.json()
 
 
-def parse_package(data):
+def parse_package(data, *, allow_wrapper=False):
     if not zipfile.is_zipfile(BytesIO(data)):
         return {"SKILL.md": data.decode("utf-8-sig")}
     docs = {}
@@ -76,7 +76,7 @@ def parse_package(data):
                 raise ValueError("技能包路径重复")
             if path.suffix.lower() in [".md", ".txt", ".json"]:
                 docs[str(path)] = z.read(e).decode("utf-8-sig")
-    if "SKILL.md" not in docs:
+    if not allow_wrapper and "SKILL.md" not in docs:
         raise ValueError("压缩包根目录缺少 SKILL.md")
     return docs
 

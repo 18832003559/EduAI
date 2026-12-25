@@ -1,0 +1,154 @@
+.eduMark .ant-modal-header {
+  border-bottom: 1px solid #dfe7f2;
+  padding-bottom: 15px;
+}
+.eduMark .ant-modal-title,
+.eduMark h3,
+.eduMark strong {
+  font-size: 18px;
+  color: #20334f;
+}
+.eduMark .ant-modal-body {
+  max-height: 75vh;
+  padding: 6px 3px;
+}
+.eduMark label {
+  display: block;
+  color: #516788;
+}
+.eduMark :is(select, input:not([type="checkbox"]), textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.eduMark small,
+.eduMark summary {
+  color: #6c809e;
+}
+.eduMark details {
+  margin: 12px 0;
+  cursor: pointer;
+}
+.eduMark .markStart,
+.eduMark .markFocus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  margin: 15px 0;
+}
+.eduMark .markFocus:before {
+  content: "＋";
+}
+.eduMark .markFocus[aria-pressed="true"]:before {
+  content: "✓";
+}
+.eduMark .markFiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+}
+.eduMark .markFiles img {
+  display: block;
+  max-width: 160px;
+  max-height: 110px;
+}
+.eduMark .markFiles button {
+  margin-left: 8px;
+}
+.eduMark .markNav,
+.eduMark .markSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  padding: 10px 0;
+}
+.eduMark .markNav > div {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 110px;
+  overflow: auto;
+}
+.eduMark .markNav button {
+  padding: 5px 9px;
+  min-width: 32px;
+  color: #087f75;
+  background: #e6f6f3;
+}
+.eduMark .markNav .checked {
+  border-color: #087f75;
+}
+.eduMark .checked,
+.eduMark .markFocus[aria-pressed="true"] {
+  background: #e3f5f0;
+  color: #007d70;
+}
+.eduMark button.loss {
+  background: #ffebed;
+  color: #ce3847;
+}
+.eduMark button[aria-current="step"] {
+  background: #087c73;
+  color: white;
+}
+.eduMark .markGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin: 10px 0;
+}
+.eduMark .markGrid section {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid #dae6f3;
+  overflow-wrap: anywhere;
+}
+.eduMark h3 {
+  margin: 0 0 16px;
+}
+.eduMark .markStem {
+  white-space: pre-wrap;
+  line-height: 1.85;
+  font-size: 16px;
+  margin-bottom: 20px;
+}
+.eduMark .markBox {
+  padding: 14px;
+  background: #f4f8fb;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.eduMark .markBox b {
+  color: #007d70;
+}
+.eduMark .markSummary {
+  flex-wrap: wrap;
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid #e1eaf3;
+}
+.eduMark strong {
+  margin-right: auto;
+}
+@media (max-width: 740px) {
+  .eduMark .markGrid {
+    grid-template-columns: 1fr;
+  }
+  .eduMark .markNav {
+    display: block;
+  }
+  .eduMark .markSummary {
+    position: static;
+  }
+  .eduMark .markGrid section {
+    padding: 12px;
+  }
+}

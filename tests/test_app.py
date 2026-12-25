@@ -39,7 +39,7 @@ class Flow(unittest.TestCase):
         dbfile=Path(folder.name)/"test.db"
         if dbfile.exists():
             dbfile.rename(dbfile.with_name(secrets.token_hex(8)+".db"))
-        self.pw = secrets.token_hex(12)
+        self.pw = "a1" + secrets.token_hex(12)
         bootstrap("admin", self.pw)
         self.admin = self.login("admin")
         self.users = []
@@ -124,6 +124,90 @@ class Flow(unittest.TestCase):
         )
         return body
 
+    def test_import_image_download(self):
+        import json, httpx
+        from PIL import Image
+        from services.api.import_images import process_images
+
+        a = '<img src="//staticzujuan.xkw.com/quesimg/a.png">'
+        b = '<img src="https://img.xkw.com/dksih/QBM/b.png">'
+        questions = [
+            dict(
+                questionId=str(i),
+                type="解答题",
+                stemHtml="题目" + html,
+                difficulty={"name": "适中", "value": 0.65},
+                answerText="0",
+            )
+            for i, html in enumerate(
+                [
+                    a + a + b,
+                    a + '<img src="https://localhost/x">',
+                    b.replace("b.png", "missing.png"),
+                ],
+                1,
+            )
+        ]
+        questions.append(
+            dict(
+                questions[0],
+                questionId="4",
+                stemHtml="如图",
+                images=["https://img.xkw.com/dksih/QBM/b.png"],
+            )
+        )
+        res = self.admin.post(
+            "/api/v1/admin/imports",
+            files={"file": ("f.json", json.dumps(dict(questions=questions)).encode())},
+        ).json()
+        path = "/admin/imports/" + res["id"]
+        result = call(
+            self.admin,
+            path + "/commit",
+            dict(indices=[0, 1, 2, 3], book="八下", grade="八年级", chapter="力"),
+        )
+        self.assertEqual(result["pending"], 4)
+        self.assertEqual(call(self.a, "/questions")["total"], 0)
+        png = BytesIO()
+        Image.new("RGBA", (30, 30)).save(png, "PNG")
+
+        def respond(request):
+            self.assertEqual(request.url.scheme, "https")
+            return httpx.Response(
+                404 if "missing" in request.url.path else 200,
+                headers={"Content-Type": "image/png"},
+                stream=httpx.ByteStream(png.getvalue()),
+            )
+
+        with patch.object(
+            httpx.HTTPTransport, "handle_request", side_effect=respond
+        ) as transport:
+            self.assertTrue(process_images())
+            self.assertEqual(transport.call_count, 3)
+        self.assertFalse(process_images())
+        items = call(self.a, "/questions")["items"]
+        self.assertEqual(len(items), 1)
+        q = items[0]
+        self.assertEqual(q["stem"].count("【题图1】"), 2)
+        self.assertEqual(len(q["data"]["images"]), 2)
+        fid = q["data"]["images"]["1"]
+        image = self.a.get("/api/v1/files/" + fid + "/download")
+        self.assertEqual(
+            Image.open(BytesIO(image.content)).getpixel((0, 0)), (255, 255, 255)
+        )
+        extra = next(
+            item
+            for item in call(self.admin, "/questions")["items"]
+            if item["stem"] == "如图"
+        )
+        self.assertTrue(extra["data"]["images"]["1"])
+        self.assertEqual(extra["state"], "draft")
+        pid = self.paper([dict(id=q["id"], points=4)])
+        response = self.a.get("/api/v1/paper-versions/" + pid + "/exports")
+        self.assertEqual(len(Document(BytesIO(response.content)).inline_shapes), 3)
+        call(self.admin, path + "/undo", {})
+        self.assertEqual(call(self.admin, "/questions")["total"], 0)
+
     def test_inline_figures(self):
         from PIL import Image
 
@@ -139,6 +223,109 @@ class Flow(unittest.TestCase):
         response = self.a.get("/api/v1/paper-versions/" + pid + "/exports")
         self.assertEqual(len(Document(BytesIO(response.content)).inline_shapes), 2)
         call(self.b, "/files/" + fid + "/download", status=404)
+
+    def test_password_policy(self):
+        for invalid in ("ab123", "123456", "abcdef", "a1" * 65):
+            call(self.a, "/me/password", dict(old=self.pw, password=invalid), 422)
+        new = "A1" + secrets.token_hex(2)
+        call(self.a, "/me/password", dict(old=self.pw, password=new))
+        call(self.a, "/auth/login", dict(login="a", password=new))
+
+    def test_student_renewals(self):
+        student = call(self.a, "/students")[0]
+        self.assertEqual(student["info"]["renewals"], 0)
+        for value in (-1, 1.5, True):
+            call(self.a, "/students", dict(student, info={"renewals": value}), 422)
+        call(self.a, "/students", dict(student, status="暂停", info={"renewals": 3}))
+        updated = call(self.a, "/students")[0]
+        self.assertEqual((updated["status"], updated["info"]["renewals"]), ("暂停", 3))
+
+    def test_remove_student(self):
+        from services.api import db as t
+        from PIL import Image
+
+        pid = self.paper()
+        self.grade(pid, [0, 5])
+        other = self.student(self.a, "2")
+        path = "/api/v1/students/" + self.sid
+        self.assertEqual(self.b.delete(path).status_code, 404)
+
+        def attach(student, color):
+            buf = BytesIO()
+            Image.new("RGB", (12, 12), color).save(buf, "PNG")
+            result = self.a.post(
+                "/api/v1/files?student=" + student,
+                files={"file": ("answer.png", buf.getvalue())},
+            )
+            fid = int(result.json()["id"])
+            with t.Session(engine) as db:
+                return t.DATA / t.one(db, t.files, t.files.c.id == fid)["sha"]
+
+        unique = attach(self.sid, "red")
+        shared = attach(self.sid, "blue")
+        self.assertEqual(attach(other, "blue"), shared)
+        sid = int(self.sid)
+        with t.Session(engine) as db, db.begin():
+            link = t.one(db, t.assignments, t.assignments.c.student == sid)
+            meta = dict(org=link["org"], owner=link["teacher"])
+            t.add(db, t.notes, **meta, student=sid, data={})
+            t.add(db, t.drafts, **meta, state="open", data={"student": str(sid)})
+            mid = t.one(db, t.mistakes, t.mistakes.c.student == sid)["id"]
+            t.add(db, t.questions, **meta, public=False, data={"mistake": str(mid)})
+            jid = t.add(
+                db,
+                t.jobs,
+                **meta,
+                student=sid,
+                state="running",
+                feature="诊断",
+                data={"request": {"student": sid}},
+                result={"text": "test"},
+            )
+            model = t.add(db, t.models, org=link["org"], name="test", data={})
+            t.add(
+                db,
+                t.usage,
+                **meta,
+                job=jid,
+                model=model,
+                receipt="test",
+                input=1,
+                output=1,
+            )
+            t.add(db, t.reports, org=link["org"], student=sid, job=jid, data={})
+        self.assertEqual(self.a.delete(path).status_code, 409)
+        self.assertTrue(unique.exists())
+        with t.Session(engine) as db, db.begin():
+            t.change(db, t.jobs, jid, state="succeeded")
+        self.assertEqual(self.a.delete(path).status_code, 200)
+        self.assertFalse(unique.exists())
+        self.assertTrue(shared.exists())
+        self.assertEqual([s["id"] for s in call(self.a, "/students")], [other])
+        call(self.a, "/students/" + self.sid, status=404)
+        call(self.a, f"/paper-versions/{pid}/exports", status=404)
+        call(self.a, f"/jobs/{jid}", status=404)
+        self.assertEqual(call(self.a, "/jobs"), [])
+        self.assertEqual(len(call(self.admin, "/admin/usage")), 1)
+        with t.Session(engine) as db:
+            for table in (
+                t.notes,
+                t.drafts,
+                t.papers,
+                t.edits,
+                t.focus,
+                t.mistakes,
+                t.reports,
+            ):
+                self.assertIsNone(t.one(db, table), table.name)
+            self.assertIsNone(t.one(db, t.files, t.files.c.student == sid))
+            job = t.one(db, t.jobs, t.jobs.c.id == jid)
+            self.assertEqual(
+                (job["student"], job["data"], job["result"]), (None, {}, None)
+            )
+            self.assertEqual(len(db.execute(t.select(t.questions)).all()), 2)
+        fresh = self.student(self.a, "1")
+        self.assertEqual(call(self.a, "/students/" + fresh)["exams"], [])
 
     def test_scope(self):
         self.student(self.b, "2")
@@ -157,6 +344,7 @@ class Flow(unittest.TestCase):
         summary = call(self.a, "/students")[0]
         self.assertEqual(summary["mistakeCount"], 1)
         self.assertEqual(float(summary["lastScore"]), 5)
+        self.assertEqual(summary["lastTotal"], 10)
         call(
             self.admin,
             "/admin/users",
@@ -322,6 +510,230 @@ class Flow(unittest.TestCase):
         restored = call(self.admin, path, dict(
             versions=saved["versions"], changes={"助教": {"auto": True}}))
         self.assertEqual(next(r for r in restored["routes"] if r["name"] == "助教")["primary"], second)
+
+    def test_admission(self):
+        import json
+        from PIL import Image
+
+        os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()
+        for name, vision in [("image", True), ("text", False)]:
+            call(
+                self.admin,
+                "/admin/models",
+                dict(
+                    name=name,
+                    features="诊断",
+                    url="https://api.openai.com/v1",
+                    vision=vision,
+                    enabled=True,
+                    secret=secrets.token_hex(),
+                ),
+            )
+        pid = self.paper()
+        image = BytesIO()
+        Image.new("RGB", (24, 24)).save(image, "PNG")
+        fid = self.a.post(
+            "/api/v1/files?student=" + self.sid,
+            files={"file": ("sheet.png", image.getvalue())},
+        ).json()["id"]
+        req = dict(
+            feature="诊断",
+            type="入学",
+            student=self.sid,
+            intake="read",
+            paper=pid,
+            files=[fid],
+        )
+        call(self.b, "/jobs", req, 404)
+        call(self.a, "/jobs", dict(req, files=[fid, fid]), 422)
+        call(
+            self.a,
+            "/students/" + self.sid + "/notes",
+            dict(date="2026-01-01", content="无关课堂记录"),
+        )
+        call(self.a, "/jobs", req, 422)
+        kb = dict(
+            kind="知识库",
+            name="自定义运动",
+            stage="初中",
+            enabled=True,
+            text="**X01 速度**  ·  观察速度的单位",
+            mappingText='{"X01":["速度","力学","机械运动"]}',
+        )
+        call(self.a, "/resources", dict(kb, mappingText="{}"), 422)
+        call(self.a, "/resources", dict(kb, text="**X01 其他**"), 422)
+        kid = call(self.a, "/resources", kb)["id"]
+        docs = {
+            "SKILL.md": "上传的主技能",
+            "workflow.json": json.dumps(
+                dict(read=[1, 2, 3], analysis=[4, 5, 6, 7], report=[8, 9, 10])
+            ),
+            **{f"{n:02}/SKILL.md": f"模块{n}" for n in range(1, 11)},
+        }
+        skill = dict(
+            kind="技能",
+            stage="初中",
+            name="我的入学诊断",
+            feature="诊断",
+            enabled=True,
+            docs=docs,
+            text=docs["SKILL.md"],
+            knowledge=kid,
+        )
+        call(self.b, "/resources", skill, 422)
+        call(self.a, "/resources", dict(skill, docs={**docs, "01/SKILL.md": ""}), 422)
+        # A plain Markdown skill and knowledge base must still work independently.
+        plain = call(
+            self.a,
+            "/resources",
+            dict(kind="知识库", name="普通", stage="初中", text="速度", enabled=True),
+        )
+        call(self.a, "/resources", dict(skill, knowledge=plain["id"]), 422)
+        call(
+            self.a, "/resources", dict(skill, docs={**docs, "workflow.json": "{}"}), 422
+        )
+        req["skill"] = call(self.a, "/resources", skill)["id"]
+        call(self.a, "/jobs", dict(req, files=[fid, fid]), 422)
+        call(self.a, "/jobs", dict(req, expected=[2, 1]), 409)
+        start = call(self.a, "/jobs", req)["id"]
+        call(
+            self.a,
+            "/resources",
+            dict(skill, docs={}, text="单文件技能", knowledge=plain["id"]),
+        )
+        stages = []
+
+        def mock(model, content):
+            ctx = json.loads(
+                content[0]["text"] if isinstance(content, list) else content
+            )
+            stage = ctx["stage"]
+            stages.append(stage)
+            self.assertEqual(ctx["skill"], "上传的主技能")
+            self.assertEqual(
+                ctx["rules"][0],
+                {"read": "模块1", "analysis": "模块4", "report": "模块8"}[stage],
+            )
+            self.assertNotIn("无关课堂记录", str(ctx))
+            self.assertEqual(model["name"], "image" if stage == "read" else "text")
+            if stage == "read":
+                result = dict(
+                    items=[dict(no="1", answer="原始作答", reason="待核步骤", score=3)]
+                )
+            elif stage == "analysis":
+                code = next(iter(ctx["candidates"]["1"]))
+                result = dict(
+                    overview="教师专用概览",
+                    points=[
+                        dict(
+                            id=code,
+                            level="L4",
+                            refs=["1"],
+                            status="尚不明确",
+                            performance="看到部分作答",
+                            limit="单题",
+                            probe="再测",
+                        )
+                    ],
+                    issues=[
+                        dict(
+                            refs=["1"],
+                            observation="待核",
+                            cause="需要复做",
+                            action="口述",
+                        )
+                    ],
+                )
+            else:
+                result = dict(
+                    family="家庭建议摘要",
+                    concerns=["还需复核"],
+                    plan=[
+                        dict(
+                            title=n,
+                            teach="教学",
+                            goal="验收",
+                            home="家庭任务",
+                            issues=[1],
+                        )
+                        for n in ("首课", "复测")
+                    ],
+                )
+                if stages.count("report") == 1:
+                    result["plan"] = []
+            return dict(choices=[dict(message=dict(content=json.dumps(result)))])
+
+        with patch.object(gateway, "complete", side_effect=mock):
+            run_once()
+            call(
+                self.a,
+                "/resources",
+                dict(skill, id=req["skill"], version=1, text="主技能第二版"),
+            )
+            call(
+                self.a,
+                "/resources",
+                dict(
+                    kb,
+                    id=kid,
+                    version=1,
+                    text="**X02 速度**",
+                    mappingText='{"X02":["速度","力学","机械运动"]}',
+                ),
+            )
+            first = call(self.a, "/jobs/" + start)
+            self.assertEqual(first["state"], "succeeded", first.get("error"))
+            self.assertEqual(len(first["result"]["items"]), 2)
+            call(self.a, "/jobs/" + start + "/archive", {}, 422)
+            submit = dict(
+                student=self.sid,
+                type="入学",
+                feature="诊断",
+                intake="report",
+                source=start,
+                confirmed=True,
+                items=first["result"]["items"],
+            )
+            call(self.a, "/jobs", dict(submit, confirmed=False), 422)
+            submit["items"][0].update(score=6, total=10)
+            call(self.a, "/jobs", submit, 422)
+            submit["items"][0]["score"] = 4
+            path = "/jobs/" + call(self.a, "/jobs", submit)["id"]
+            run_once()
+            self.assertEqual(call(self.a, path)["state"], "failed")
+            call(self.a, path + "/retry", {})
+            run_once()
+        self.assertEqual(stages, ["read", "analysis", "report", "report"])
+        j = call(self.a, path)
+        self.assertEqual(j["state"], "succeeded", j.get("error"))
+        self.assertEqual(j["result"]["totals"], dict(checked=5, total=10, score=4))
+        self.assertEqual(j["result"]["points"][0]["level"], "L0")
+        rid = call(self.a, path + "/archive", {})["id"]
+        self.assertEqual(rid, call(self.a, path + "/archive", {})["id"])
+        profile = call(self.a, "/students/" + self.sid)
+        self.assertTrue(profile["reports"][0]["baseline"])
+        self.assertEqual(profile["exams"][0]["status"], "待批改")
+        self.assertEqual(profile["mistakes"], [])
+        self.assertEqual(len(call(self.a, "/students/" + self.sid + "/intake-jobs")), 1)
+        export = "/api/v1/reports/" + rid + "/exports"
+        self.assertEqual(self.b.get(export).status_code, 404)
+        for family in [True, False]:
+            doc = Document(
+                BytesIO(self.a.get(export, params={"family": family}).content)
+            )
+            body = "".join(p.text for p in doc.paragraphs)
+            self.assertEqual("家庭建议摘要" in body, family)
+            self.assertEqual("原始作答" in body, not family)
+        self.assertEqual(j["result"]["points"][0]["id"], "X01")
+        self.assertEqual(j["result"]["binding"]["knowledge"]["version"], 1)
+        latest = call(self.a, "/jobs", req)["id"]
+        call(
+            self.a, "/resources", dict(skill, id=req["skill"], version=2, enabled=False)
+        )
+        with patch.object(gateway, "complete") as provider:
+            run_once()
+            provider.assert_not_called()
+        self.assertEqual(call(self.a, "/jobs/" + latest)["state"], "failed")
 
     def test_jobs(self):
         os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()

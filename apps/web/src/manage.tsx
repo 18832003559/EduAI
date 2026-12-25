@@ -151,7 +151,14 @@ function Resources({ admin, me, page }: any) {
               <div className="row">
                 <h2>{x.name}</h2>
                 <em className="blueTag">{x.stage}物理</em>
-                {skill && <em>{x.feature}</em>}
+                {skill && (
+                  <em>
+                    {x.data.admission ? "入学诊断 · 10 个子技能" : x.feature}
+                  </em>
+                )}
+                {x.data.pointCount > 0 && (
+                  <em>入学诊断 · {x.data.pointCount} 个知识点</em>
+                )}
                 <em>{x.public ? "公共" : "个人"}</em>
                 <em>v{x.version}</em>
                 <em className={x.enabled ? "" : "mutedTag"}>
@@ -193,6 +200,7 @@ function Resources({ admin, me, page }: any) {
                     " 个关联技能"}
               </small>
               {skill &&
+                !x.data.admission &&
                 ["诊断", "助教", "识题", "生成答案", "组卷"].includes(
                   x.feature,
                 ) && (
@@ -319,6 +327,7 @@ function Resources({ admin, me, page }: any) {
             ]}
             close={close}
             submit={async (b) => {
+              if (b.reading) throw Error("请等待文件读取完成");
               await api("/resources", {
                 ...b,
                 versions: undefined,
@@ -337,7 +346,10 @@ function Resources({ admin, me, page }: any) {
                         (x) =>
                           x.kind === "知识库" &&
                           x.stage === b.stage &&
-                          x.enabled,
+                          (!intakePackage(b) ||
+                            (x.data.pointCount && (!b.public || x.public))) &&
+                          (x.enabled ||
+                            (intakePackage(b) && x.id === b.knowledge)),
                       )}
                       value={b.knowledge}
                       onChange={(knowledge) => set({ ...b, knowledge })}
@@ -358,43 +370,12 @@ function Resources({ admin, me, page }: any) {
                       }))}
                       onChange={(id) => {
                         const r = b.versions.find((x) => x.id === id)?.data;
-                        if (r) set({ ...b, ...r, ...r.data });
+                        if (r) set({ ...b, mappingText: "", ...r, ...r.data });
                       }}
                     />
                   </label>
                 )}
-                <label>
-                  上传文件
-                  <input
-                    type="file"
-                    accept={skill ? ".md,.zip" : ".md"}
-                    onChange={async (e) => {
-                      let f = e.target.files[0];
-                      if (!f) return;
-                      let form = new FormData();
-                      form.append("file", f);
-                      const docs = skill
-                        ? await api("/resources/package", form)
-                        : {};
-                      set({
-                        ...b,
-                        name: b.name || f.name,
-                        docs,
-                        text: skill ? docs["SKILL.md"] : await f.text(),
-                      });
-                    }}
-                  />
-                </label>
-                <small>{Object.keys(b.docs || {}).join(" · ")}</small>
-                <label>
-                  正文
-                  <textarea
-                    rows={9}
-                    required
-                    value={b.text || ""}
-                    onChange={(e) => set({ ...b, text: e.target.value })}
-                  />
-                </label>
+                <ResourceFiles skill={skill} b={b} set={set} />
               </>
             )}
           </FormBox>
@@ -611,6 +592,7 @@ export function Manage(props: any) {
       )}
       {edit && users && (
         <FormBox
+          inlineErrors
           title={label + "资料"}
           initial={edit}
           close={() => open(null)}
@@ -619,7 +601,9 @@ export function Manage(props: any) {
             ["login", "登录账号", "text", 1],
             [
               "password",
-              edit.id ? "重置密码（留空不改）" : "密码（至少十位）",
+              edit.id
+                ? "重置密码（留空不改，至少 6 位，含英文字母和数字）"
+                : "密码（至少 6 位，含英文字母和数字）",
               "password",
               !edit.id,
             ],
@@ -656,6 +640,10 @@ export function Manage(props: any) {
             )
               throw Error("已取消");
             await api(path, b);
+            if (b.password && b.id === props.me.id) {
+              props.passwordChanged();
+              return;
+            }
             bump((x) => x + 1);
           }}
         />
@@ -979,5 +967,142 @@ function ModelAssignments({ version, changed }: any) {
         </button>
       </div>
     </section>
+  );
+}
+
+function intakePackage(b: any) {
+  return (
+    b.stage === "初中" &&
+    b.feature === "诊断" &&
+    b.docs?.["workflow.json"] &&
+    b.docs?.["10/SKILL.md"]
+  );
+}
+function ResourceFiles({ skill, b, set }: any) {
+  const [part, select] = useState("SKILL.md");
+  const [loading, wait] = useState(false);
+  const special = skill && intakePackage(b);
+  const current = special && b.docs[part] !== undefined ? part : "SKILL.md";
+  const diagnostic = skill && b.stage === "初中" && b.feature === "诊断";
+  async function upload(e, mapping = false) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    e.target.value = "";
+    wait(true);
+    set((x) => ({ ...x, reading: true }));
+    try {
+      if (mapping) {
+        const mappingText = await f.text();
+        if (!mappingText.trim()) throw Error("映射文件为空");
+        set((x) => ({ ...x, mappingText }));
+        return;
+      }
+      const form = new FormData();
+      form.append("file", f);
+      const docs = skill
+        ? await api(
+            "/resources/package" + (diagnostic ? "?diagnostic=true" : ""),
+            form,
+          )
+        : {};
+      const text = skill ? docs["SKILL.md"] : await f.text();
+      select("SKILL.md");
+      set((x) => ({ ...x, name: x.name || f.name, docs, text }));
+    } catch (e) {
+      warn(e);
+    } finally {
+      wait(false);
+      set((x) => ({ ...x, reading: false }));
+    }
+  }
+  return (
+    <>
+      <label>
+        {skill ? "上传技能（MD / ZIP）" : "上传知识库正文（MD）"}
+        <input
+          type="file"
+          accept={skill ? ".md,.zip" : ".md"}
+          disabled={loading}
+          onChange={(e) => upload(e)}
+        />
+      </label>
+      {diagnostic && (
+        <small>
+          入学诊断请上传包含主 SKILL.md、workflow.json 和 01–10 子技能的
+          ZIP，再绑定已启用的初中映射知识库。普通诊断仍可用单个 MD。
+        </small>
+      )}
+      {!skill && b.stage === "初中" && (
+        <>
+          <label>
+            知识模块映射（JSON，入学诊断必需）
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={loading}
+              onChange={(e) => upload(e, true)}
+            />
+          </label>
+          {b.mappingText !== undefined && (b.mappingText || b.pointCount) ? (
+            <details>
+              <summary>查看与编辑映射 JSON</summary>
+              <textarea
+                aria-label="映射 JSON"
+                rows={10}
+                style={{ width: "100%" }}
+                value={b.mappingText}
+                onChange={(e) => set({ ...b, mappingText: e.target.value })}
+              />
+            </details>
+          ) : (
+            <small>
+              普通知识库可只上传 MD。入学诊断需配套上传
+              JSON，保存时校验编号与名称。
+            </small>
+          )}
+        </>
+      )}
+      {special ? (
+        <label>
+          编辑诊断模块
+          <select value={current} onChange={(e) => select(e.target.value)}>
+            {[
+              "SKILL.md",
+              ...Object.keys(b.docs)
+                .filter((k) => k.endsWith("/SKILL.md"))
+                .sort(),
+              "workflow.json",
+            ].map((k) => (
+              <option key={k} value={k}>
+                {k === "SKILL.md"
+                  ? "主技能"
+                  : k === "workflow.json"
+                    ? "执行流程 · workflow.json"
+                    : b.docs[k].split("\n")[0].replace(/^#+\s*/, "") || k}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <small>{Object.keys(b.docs || {}).join(" · ")}</small>
+      )}
+      <label>
+        {special ? current : "正文"}
+        <textarea
+          rows={10}
+          required
+          value={(current === "SKILL.md" ? b.text : b.docs[current]) || ""}
+          onChange={(e) => {
+            const value = e.target.value;
+            set({
+              ...b,
+              ...(current === "SKILL.md" ? { text: value } : {}),
+              ...(special ? { docs: { ...b.docs, [current]: value } } : {}),
+            });
+          }}
+        />
+      </label>
+      {loading && <small>正在读取文件…</small>}
+    </>
   );
 }

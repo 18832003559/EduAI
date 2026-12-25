@@ -16,6 +16,7 @@ def main():
         )
     from services.api.db import DATA, engine, one, orgs, Session
     from services.api.init import bootstrap
+    from services.api.auth import PASSWORD_RULE, valid_new_password
     from migrations.local import prepare_database
     from cryptography.fernet import Fernet
 
@@ -27,9 +28,11 @@ def main():
         login = input("账号：").strip()
         if not login:
             raise SystemExit("账号不能为空")
-        password = getpass("密码（至少 10 位）：")
-        if len(password) < 10 or password != getpass("重复密码："):
-            raise SystemExit("两次密码须一致且至少 10 位")
+        password = getpass(PASSWORD_RULE + "：")
+        if not valid_new_password(password):
+            raise SystemExit(PASSWORD_RULE)
+        if password != getpass("重复密码："):
+            raise SystemExit("两次输入的密码不一致")
         bootstrap(login, password)
     if not os.getenv("EDUAI_MASTER_KEY"):
         key = DATA / "local.key"
