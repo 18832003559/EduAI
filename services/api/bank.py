@@ -1,5 +1,6 @@
 from io import BytesIO
 import json, re, hashlib, base64
+import random
 from fastapi import UploadFile
 from PIL import Image, ImageOps
 from pypdf import PdfReader
@@ -446,57 +447,110 @@ def commit(bid: int, action: str, b: dict, ctx=Ctx):
         return {}
     if action != "commit" or batch["state"] != "preview":
         fail("批次状态已变化", 409)
-    catalog_fields = fields(b, "book", "grade", "chapter")
-    count = pending = 0
-    errors = []
-    for index in set(b["indices"]):
-        if not 0 <= index < len(batch["data"]["questions"]):
-            fail("行号无效", 422)
-        row = batch["data"]["questions"][index]
-        try:
-            v = preview(row)
-        except (AttributeError, TypeError, KeyError, ValueError):
-            errors.append(index + 1)
-            continue
-        if not v["external"] or not v["kind"] or not v["stem"].strip():
-            errors.append(index + 1)
-            continue
-        old = one(
+    return import_selected(db, u, [(batch, b)])[str(bid)]
+
+
+@router.post("/admin/imports/commit")
+def commit_files(b: dict, ctx=Ctx):
+    db, u = ctx
+    admin(u)
+    selected = b.get("batches")
+    if not isinstance(selected, list) or not selected:
+        fail("请选择导入文件", 422)
+    batches = []
+    seen = set()
+    for entry in selected:
+        if not isinstance(entry, dict) or not str(entry.get("id", "")).isdecimal():
+            fail("导入批次无效", 422)
+        bid = int(entry["id"])
+        batch = one(
             db,
-            questions,
-            questions.c.org == u["org"],
-            questions.c.external == v["external"],
+            imports,
+            imports.c.org == u["org"],
+            imports.c.owner == u["id"],
+            imports.c.id == bid,
             lock=True,
         )
-        if old and old["data"].get("source") == row:
-            continue
-        if old and (old["state"] == "importing" or not b.get("overwrite")):
-            errors.append(index + 1)
-            continue
-        attrs = {k: v.pop(k) or "" for k in ["kind", "level", "stem"]}
-        for key in ("knowledgePoints", "difficulty_name", "difficulty_value"):
-            attrs[key] = v.pop(key)
-        if v["imageUrls"]:
-            pending += 1
-            v["imageBatch"] = bid
-        saveq(
-            db,
-            u,
-            dict(
-                **attrs,
-                **catalog_fields,
-                data=dict(**v, source=row),
-                subject="physics",
-                state="importing" if v["imageUrls"] else "published",
-            ),
-            old,
-            bid,
-            v["external"],
-        )
-        count += 1
-    change(db, imports, bid, state="committed")
-    log(db, u, "import", bid)
-    return dict(count=count, errors=errors, pending=pending)
+        if not batch:
+            fail()
+        if bid in seen or batch["state"] != "preview":
+            fail("批次重复或状态已变化", 409)
+        seen.add(bid)
+        batches.append((batch, entry))
+    return import_selected(db, u, batches)
+
+
+def import_selected(db, u, batches):
+    results = {}
+    groups = {}
+    for batch, b in batches:
+        bid = batch["id"]
+        catalog_fields = fields(b, "book", "grade", "chapter")
+        results[str(bid)] = dict(count=0, errors=[], pending=0)
+        indices = b.get("indices")
+        questions_in_file = batch["data"]["questions"]
+        if not isinstance(indices, list) or any(
+            type(i) is not int or not 0 <= i < len(questions_in_file) for i in indices
+        ):
+            fail("行号无效", 422)
+        for index in sorted(set(indices)):
+            row = questions_in_file[index]
+            external = str(row.get("questionId") or "") if isinstance(row, dict) else ""
+            groups.setdefault(external, []).append((bid, b, catalog_fields, index, row))
+
+    # Shuffle across files, keeping conflicting versions of each ID in source order.
+    order = list(groups)
+    random.shuffle(order)
+    for external in order:
+        for bid, b, catalog_fields, index, row in groups[external]:
+            result = results[str(bid)]
+            try:
+                v = preview(row)
+            except (AttributeError, TypeError, KeyError, ValueError):
+                result["errors"].append(index + 1)
+                continue
+            if not v["external"] or not v["kind"] or not v["stem"].strip():
+                result["errors"].append(index + 1)
+                continue
+            old = one(
+                db,
+                questions,
+                questions.c.org == u["org"],
+                questions.c.external == v["external"],
+                lock=True,
+            )
+            if old and old["data"].get("source") == row:
+                continue
+            if old and (old["state"] == "importing" or not b.get("overwrite")):
+                result["errors"].append(index + 1)
+                continue
+            attrs = {k: v.pop(k) or "" for k in ["kind", "level", "stem"]}
+            for key in ("knowledgePoints", "difficulty_name", "difficulty_value"):
+                attrs[key] = v.pop(key)
+            if v["imageUrls"]:
+                result["pending"] += 1
+                v["imageBatch"] = bid
+            saveq(
+                db,
+                u,
+                dict(
+                    **attrs,
+                    **catalog_fields,
+                    data=dict(**v, source=row),
+                    subject="physics",
+                    state="importing" if v["imageUrls"] else "published",
+                ),
+                old,
+                bid,
+                v["external"],
+            )
+            result["count"] += 1
+    for batch, _ in batches:
+        bid = batch["id"]
+        results[str(bid)]["errors"].sort()
+        change(db, imports, bid, state="committed")
+        log(db, u, "import", bid)
+    return results
 
 
 @router.post("/admin/questions/{qid}/images")

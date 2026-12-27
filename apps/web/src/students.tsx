@@ -1,3 +1,4 @@
+import { Reference, ReviewAll, reviewChange, noAnswer } from "./markReview";
 import { Intake, IntakeReport } from "./intake";
 import React, { useState } from "react";
 import "./grading.css";
@@ -47,11 +48,12 @@ const studentFields = [
   ["target", "目标分", "number"],
   ["memo", "备注", "area"],
 ];
-function GradePicker({ initial, student, exams, close, done }: any) {
+function GradePicker({ initial, student, exams, close, done, setNotice }: any) {
   const profile = useData(exams ? "" : "/students/" + student.id);
   const [id, choose] = useState(initial?.id);
   const papers = (exams || profile?.exams || []).filter(
-    (p) => p.status !== "已归档" || p.id === initial?.id,
+    (p) =>
+      p.status !== "批改中" && (p.status !== "已归档" || p.id === initial?.id),
   );
   const p = papers.find((p) => p.id === id) || papers[0];
   if (!p)
@@ -63,17 +65,21 @@ function GradePicker({ initial, student, exams, close, done }: any) {
         footer={null}
       >
         <Empty>
-          {profile || exams
-            ? "暂无待批改试卷，请先为学生出卷。"
-            : "正在加载试卷…"}
+          {(exams || profile?.exams)?.some((x) => x.status === "批改中")
+            ? "试卷正在后台批改，请在考试记录中查看进度。"
+            : profile || exams
+              ? "暂无待批改试卷，请先为学生出卷。"
+              : "正在加载试卷…"}
         </Empty>
       </Modal>
     );
   return (
     <Grade
       key={p.id}
+      stage={student.stage}
       paper={p}
       papers={papers}
+      setNotice={setNotice}
       choose={choose}
       close={close}
       done={done}
@@ -83,19 +89,85 @@ function GradePicker({ initial, student, exams, close, done }: any) {
 function maximum(p) {
   return +p.data.items.reduce((sum, q) => sum + Number(q.points), 0).toFixed(2);
 }
-function Grade({ paper: p, papers, choose, close, done }: any) {
+function PaperView({ paper: p, student, close }: any) {
+  const d = p.data || {};
+  const items = d.items || [];
+  const total = +items
+    .reduce((sum: number, q: any) => sum + Number(q.points || 0), 0)
+    .toFixed(2);
+  const link = (fid: string) =>
+    base + "/files/" + fid + "/download?student=" + student;
+  return (
+    <Modal
+      open
+      width={850}
+      title={"查看试卷 · " + (d.title || "试卷")}
+      onCancel={close}
+      footer={null}
+    >
+      <div className="sheet">
+        <h2>{d.title}</h2>
+        <center>
+          {d.name && "姓名 " + d.name + "　"}
+          {d.date && d.date + "　"}
+          {d.minutes ? d.minutes + " 分钟　" : ""}
+          满分 {total} 分
+        </center>
+        {d.external && (
+          <p>
+            {d.paperFile && (
+              <a target="_blank" rel="noreferrer" href={link(d.paperFile)}>
+                查看原题卷
+              </a>
+            )}
+            {d.paperFile && d.keyFile && "　"}
+            {d.keyFile && (
+              <a target="_blank" rel="noreferrer" href={link(d.keyFile)}>
+                查看参考答案
+              </a>
+            )}
+          </p>
+        )}
+        {items.length ? (
+          items.map((q: any, i: number) => (
+            <div key={q.id || i}>
+              {items[i - 1]?.kind !== q.kind && <h3>{q.kind}</h3>}
+              {i + 1}.（{q.points} 分）
+              <Stem q={q} student={student} />
+            </div>
+          ))
+        ) : (
+          <Empty>这份试卷暂无题目内容</Empty>
+        )}
+      </div>
+    </Modal>
+  );
+}
+function Grade({
+  paper: p,
+  papers,
+  choose,
+  close,
+  done,
+  setNotice,
+  stage,
+}: any) {
   const archived = p.status === "已归档";
   const versions =
     useData(archived ? "/attempts/" + p.id + "/revisions" : "") || [];
   const [review, set] = useState<any>(
-    p.review || {
-      date: today(),
-      files: [],
-      answers: p.data.items.map(() => ({ score: "", confirmed: false })),
-    },
+    p.review?.answers
+      ? p.review
+      : {
+          date: today(),
+          files: [],
+          ...p.review,
+          answers: p.data.items.map(() => ({ score: "", confirmed: false })),
+        },
   );
   const [pending, wait] = useState(false);
-  const [checking, show] = useState(archived || !!p.review);
+  const [gradeError, setGradeError] = useState("");
+  const [checking, show] = useState(archived || !!p.review?.answers);
   const [index, jump] = useState(0);
   const [previews, preview] = useState<string[]>([]);
   const link = (fid) =>
@@ -111,7 +183,7 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
         if (f.mime === "image/jpeg") preview((prev) => [...prev, f.id]);
       }
     } catch (error) {
-      warn(error);
+      setGradeError(error.message || "处理失败，请重试");
     } finally {
       wait(false);
     }
@@ -125,30 +197,21 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
   async function read() {
     wait(true);
     try {
-      const r = await task({
+      setGradeError("");
+      await api("/jobs", {
         student: p.student,
         paper: p.id,
+        paperVersion: p.version,
         feature: "阅卷",
         files: review.files,
         skill: review.skill,
         prompt: review.prompt,
       });
-      const answers = review.answers.map((a, i) => {
-        const found = r.answers.filter((x) => x.position === i + 1);
-        const value = found.length === 1 ? found[0] : {};
-        return {
-          ...a,
-          score: value.score ?? "",
-          answer: value.answer || "",
-          reason: value.reason || "题号未匹配或待人工确认",
-          confirmed: false,
-        };
-      });
-      set({ ...review, answers });
-      jump(0);
-      show(true);
+      close();
+      done();
+      setNotice("已提交后台批改，请在学生档案的考试记录查看进度。");
     } catch (error) {
-      warn(error);
+      setGradeError(error.message || "处理失败，请重试");
     } finally {
       wait(false);
     }
@@ -156,6 +219,7 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
   async function save(action) {
     wait(true);
     try {
+      setGradeError("");
       await api("/attempts/" + p.id + "/" + action, {
         ...review,
         version: p.version,
@@ -163,7 +227,7 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
       done();
       close();
     } catch (error) {
-      warn(error);
+      setGradeError(error.message || "处理失败，请重试");
     } finally {
       wait(false);
     }
@@ -174,10 +238,16 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
   const scored = (ans) => ans.score !== "" && ans.score != null;
   const lost = (ans, i) =>
     scored(ans) && Number(ans.score) < Number(items[i].points);
+  const doubt = (ans) => !!ans?.needsReview && !ans?.confirmed;
   const total = review.answers.reduce((n, v) => n + Number(v.score || 0), 0);
   const invalid = review.answers.findIndex(
     (v, i) =>
-      !scored(v) || !v.confirmed || +v.score < 0 || +v.score > +items[i].points,
+      (+v.score > 0 &&
+        (noAnswer(v.answer) || (v.status && !String(v.answer || "").trim()))) ||
+      !scored(v) ||
+      !v.confirmed ||
+      +v.score < 0 ||
+      +v.score > +items[i].points,
   );
   const attachments = (
     <div className="markFiles">
@@ -225,6 +295,7 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
         closable={!pending}
         keyboard={!pending}
       >
+        {gradeError && <p role="alert">{gradeError}</p>}
         <label>
           关联试卷
           <select
@@ -266,7 +337,7 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
         </label>
         {attachments}
         <small>
-          支持多张照片或 PDF。请确保题号清晰，自动批卷后需逐题复核。
+          支持多张照片或 PDF。保留题号和小问编号，不会的题或空可单独写“不会”。
         </small>
         <details>
           <summary>作答说明、文字答案与阅卷技能</summary>
@@ -280,6 +351,7 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
           </label>
           <SkillPick
             feature="阅卷"
+            stage={stage}
             value={review.skill}
             set={(skill) => set({ ...review, skill })}
           />
@@ -290,18 +362,18 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
           onClick={() =>
             review.files?.length || review.prompt?.trim()
               ? read()
-              : message.warning("请上传答卷或填写文字答案")
+              : setGradeError("请上传答卷或填写文字答案")
           }
         >
           <Sparkles size={18} />
-          {pending ? "处理中…" : "开始自动批卷"}
+          {pending ? "正在提交…" : "开始自动批卷"}
         </button>
         <button
           className="linkBtn"
           disabled={pending}
           onClick={() => show(true)}
         >
-          {p.review ? "继续复核" : "手动批改"}
+          {p.review?.answers ? "继续复核" : "手动批改"}
         </button>
       </Modal>
     );
@@ -317,6 +389,7 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
       closable={!pending}
       keyboard={!pending}
     >
+      {gradeError && <p role="alert">{gradeError}</p>}
       <div className="markNav">
         <div>
           {items.map((item, i) => (
@@ -324,11 +397,13 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
               key={i}
               aria-current={i === index ? "step" : undefined}
               className={
-                lost(review.answers[i], i)
-                  ? "loss"
-                  : review.answers[i].confirmed
-                    ? "checked"
-                    : ""
+                doubt(review.answers[i])
+                  ? "doubt"
+                  : lost(review.answers[i], i)
+                    ? "loss"
+                    : review.answers[i].confirmed
+                      ? "checked"
+                      : ""
               }
               onClick={() => jump(i)}
             >
@@ -336,8 +411,9 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
             </button>
           ))}
         </div>
+
         <small>
-          红色为失分题，可逐题调整
+          绿色为正确，红色为失分题，黄色需要人工复核
           <br />
           已复核 {review.answers.filter((x) => x.confirmed).length} /{" "}
           {items.length}
@@ -353,14 +429,35 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
             <label>
               学生作答
               <textarea
-                rows={2}
+                rows={Math.min(
+                  18,
+                  Math.max(3, String(a.answer || "").split("\n").length + 1),
+                )}
+                style={{ resize: "vertical", whiteSpace: "pre-wrap" }}
                 value={a.answer || ""}
                 onChange={(e) =>
-                  patch(index, { answer: e.target.value, confirmed: false })
+                  patch(index, {
+                    answer: e.target.value,
+                    confirmed: false,
+                    needsReview: true,
+                  })
                 }
               />
             </label>
           </div>
+          {a.status && !a.answer?.trim() && (
+            <small>请核对缺页和漏识别，作答留空复核后计 0 分。</small>
+          )}
+          {a.status && !a.answer?.trim() && (
+            <button
+              disabled={pending}
+              onClick={() =>
+                patch(index, { answer: "空白", score: 0, confirmed: true })
+              }
+            >
+              确认未作答（0 分）
+            </button>
+          )}
           {attachments}
           {!archived && (
             <button
@@ -391,7 +488,7 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
             {a.focusSelected ? "已添加巩固" : "添加巩固"}
           </button>
           <div className="markBox">
-            <b>参考答案　{q.data.answer || "暂无"}</b>
+            <Reference text={q.data.answer} />
             <div>{q.data.analysis}</div>
             {q.data.rubric && <div>采分点　{q.data.rubric}</div>}
           </div>
@@ -410,6 +507,7 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
           </label>
           <div className="row">
             <button
+              disabled={!!a.status && (!a.answer?.trim() || noAnswer(a.answer))}
               className="checked"
               onClick={() => patch(index, { score: q.points, confirmed: true })}
             >
@@ -431,7 +529,9 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
               <input
                 type="checkbox"
                 checked={!!a.confirmed}
-                onChange={(e) => patch(index, { confirmed: e.target.checked })}
+                onChange={(e) =>
+                  patch(index, reviewChange(a, "confirmed", e.target.checked))
+                }
               />{" "}
               已复核
             </label>
@@ -450,6 +550,9 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
                 "计算错误",
                 "单位错误",
                 "步骤不完整",
+                ...(a.science
+                  ? ["推理错误", "表达不规范", "实验分析错误", "作图错误"]
+                  : []),
                 "未作答",
                 "其他",
               ].map((x) => (
@@ -462,7 +565,10 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
           <label>
             批改说明或疑点
             <textarea
-              rows={2}
+              rows={Math.min(
+                12,
+                Math.max(2, String(a.reason || "").split("\n").length),
+              )}
               value={a.reason || ""}
               onChange={(e) => patch(index, { reason: e.target.value })}
             />
@@ -520,6 +626,12 @@ function Grade({ paper: p, papers, choose, close, done }: any) {
             保存草稿
           </button>
         )}
+        <ReviewAll
+          answers={review.answers}
+          flag="confirmed"
+          update={(answers) => set({ ...review, answers })}
+          disabled={pending}
+        />
         <button
           className="primary"
           disabled={pending}
@@ -576,6 +688,7 @@ function Diagnosis({ s, close, done }: any) {
           value={b.skill}
           set={(skill) => set({ ...b, skill })}
         />
+
         <button
           disabled={busy || !b.skill}
           onClick={async () => {
@@ -724,8 +837,40 @@ export function Students({ nav, go, students, refresh }: any) {
     [v, bump] = useState(0),
     [status, filter] = useState(""),
     [selection, pick] = useState<string[]>([]);
+  const [notice, setNotice] = useState("");
   const info = useData(sid ? "/students/" + sid : "", v);
   const s = info?.student;
+  React.useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  React.useEffect(() => {
+    if (!info?.exams?.some((p) => p.status === "批改中")) return;
+    let active = true;
+    const timer = setInterval(async () => {
+      try {
+        const running = info.exams.filter((p) => p.status === "批改中");
+        const results = await Promise.all(
+          running.map((p) => api("/jobs/" + p.review.gradingJob)),
+        );
+        if (
+          active &&
+          results.some((j) => !["queued", "running"].includes(j.state))
+        )
+          done();
+      } catch (e) {
+        if (active) {
+          clearInterval(timer);
+          warn(e);
+        }
+      }
+    }, 4000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [info]);
   function done() {
     refresh();
     bump((x) => x + 1);
@@ -770,6 +915,11 @@ export function Students({ nav, go, students, refresh }: any) {
     .sort((a, b) => String(a.due).localeCompare(String(b.due)));
   return (
     <>
+      {notice && (
+        <div className="panel" role="status">
+          {notice}
+        </div>
+      )}
       {!sid ? (
         <>
           <div className="pageTitle">
@@ -1072,12 +1222,44 @@ export function Students({ nav, go, students, refresh }: any) {
                         {p.score != null ? p.score + " 分" : ""}
                       </p>
                     </div>
+                    {p.review?.gradingError && (
+                      <small role="alert">{p.review.gradingError}</small>
+                    )}
+                    {p.status === "批改中" && (
+                      <button
+                        onClick={async () => {
+                          try {
+                            await api(
+                              "/jobs/" + p.review.gradingJob + "/cancel",
+                              {},
+                            );
+                            done();
+                          } catch (e) {
+                            setNotice(e.message);
+                          }
+                        }}
+                      >
+                        取消批改
+                      </button>
+                    )}
                     <Downloads id={p.id} />
+                    <button onClick={() => open({ type: "paper", p })}>
+                      查看
+                    </button>
                     <button
+                      disabled={p.status === "批改中"}
                       className={p.status === "已归档" ? "linkBtn" : "primary"}
                       onClick={() => open({ type: "grade", p })}
                     >
-                      {p.status === "已归档" ? "批改详情" : "批改"}
+                      {p.status === "已归档"
+                        ? "批改详情"
+                        : p.status === "批改中"
+                          ? "后台批改中"
+                          : p.status === "批改失败"
+                            ? "重新批改"
+                            : p.review?.answers
+                              ? "查看批改"
+                              : "批改"}
                     </button>
                   </div>
                 ))}
@@ -1369,8 +1551,12 @@ export function Students({ nav, go, students, refresh }: any) {
       {edit?.type === "external" && (
         <External sid={sid} close={close} done={done} />
       )}
+      {edit?.type === "paper" && (
+        <PaperView paper={edit.p} student={sid} close={close} />
+      )}
       {edit?.type === "grade" && (
         <GradePicker
+          setNotice={setNotice}
           initial={edit.p}
           student={edit.student || s}
           exams={edit.p ? info?.exams : undefined}

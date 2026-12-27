@@ -1,7 +1,16 @@
+import { Reference, ReviewAll, reviewChange, noAnswer } from "./markReview";
 import React, { useState, useEffect } from "react";
 import { Modal, message } from "antd";
-import { api, base, useData, warn } from "./shared";
+import {
+  api,
+  base,
+  useData,
+  warn,
+  scoringSkill,
+  boundKnowledge,
+} from "./shared";
 import "./intake.css";
+import "./grading.css";
 
 const levels = {
   L5: "熟练掌握",
@@ -12,6 +21,11 @@ const levels = {
 };
 const number = (n: number) => Number(n.toFixed(2));
 const label = (refs) => "第 " + refs.join("、") + " 题";
+function stateLabel(state: string, mode: string) {
+  if (["queued", "running"].includes(state)) return "进行中";
+  if (state === "failed") return "异常";
+  return mode === "read" ? "待核对" : "待归档";
+}
 function Scores({ r }: any) {
   return (
     <>
@@ -414,28 +428,28 @@ export function Intake({ s, exams, close, done, legacy }: any) {
     [busy, lock] = useState(false),
     [prompt, note] = useState(""),
     [job, watch] = useState<any>(),
+    [closing, setClosing] = useState(""),
+    [historyVersion, refreshHistory] = useState(0),
+    [historyOpen, openHistory] = useState(false),
     [source, read] = useState<any>(),
     [items, edit] = useState<any[]>([]),
     [result, show] = useState<any>(),
     [error, report] = useState(""),
-    [confirmed, check] = useState(false);
+    [hint, showHint] = useState(""),
+    [index, jump] = useState(0);
+  const box = React.useRef<HTMLDivElement>(null);
   const resources = useData("/resources");
   const [chosen, selectSkill] = useState("");
+  const grading = scoringSkill(resources);
   const available = (resources || [])
-    .filter(
-      (x) =>
-        x.kind === "技能" &&
-        x.data.admission &&
-        x.enabled &&
-        x.stage === "初中",
-    )
+    .filter((x) => x.kind === "技能" && x.data.admission && x.enabled)
     .map((x) => ({
       ...x,
       kb: resources.find(
         (k) =>
           k.kind === "知识库" &&
-          k.id === String(x.data.knowledge) &&
-          k.stage === "初中" &&
+          k.id === String(boundKnowledge(x.data.knowledge, s.stage)) &&
+          k.stage === s.stage &&
           k.enabled &&
           k.data.pointCount,
       ),
@@ -444,7 +458,8 @@ export function Intake({ s, exams, close, done, legacy }: any) {
   const selected =
     available.find((x) => x.id === chosen) ||
     (available.length === 1 ? available[0] : undefined);
-  const recent = useData("/students/" + s.id + "/intake-jobs") || [];
+  const recent =
+    useData("/students/" + s.id + "/intake-jobs", historyVersion) || [];
   const external = paper === "external";
   const pending = job && ["queued", "running"].includes(job.state);
   const review = !!source && !result;
@@ -469,12 +484,14 @@ export function Intake({ s, exams, close, done, legacy }: any) {
                 title: next.result.title,
               });
               edit(Object.values(next.result.evidence));
+              jump(0);
             }
             show({ ...next.result, job: next.id });
           } else {
             read({ ...next.result, job: next.id });
-            edit(next.result.items);
-            check(false);
+            edit(next.result.items.map((x) => ({ ...x, reviewed: false })));
+            showHint("");
+            jump(0);
           }
         } else if (next.state === "failed" || next.state === "cancelled")
           report(next.error || "任务已停止");
@@ -496,6 +513,21 @@ export function Intake({ s, exams, close, done, legacy }: any) {
     report("");
     watch({ id, state: "queued" });
   }
+  async function dismissJob(item) {
+    setClosing(item.id);
+    try {
+      await api("/jobs/" + item.id + "/dismiss", {});
+      if (job?.id === item.id) {
+        watch(null);
+        report("");
+      }
+      refreshHistory((n) => n + 1);
+    } catch (e) {
+      report(e.message);
+    } finally {
+      setClosing("");
+    }
+  }
   async function run(body) {
     lock(true);
     report("");
@@ -514,20 +546,47 @@ export function Intake({ s, exams, close, done, legacy }: any) {
       lock(false);
     }
   }
-  function field(q, i, k, title, num = false) {
+  const at = items.length ? Math.min(index, items.length - 1) : 0;
+  const q = items[at];
+  function top() {
+    const body = box.current?.closest(".ant-modal-body");
+    if (body) body.scrollTop = 0;
+  }
+  useEffect(top, [review, at]);
+  const num = (v) => {
+    if (v == null || (typeof v === "string" && !v.trim())) return undefined;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : undefined;
+  };
+  const amount = (v) => num(v) ?? 0;
+  const scored = (x) => num(x?.score) != null;
+  const lost = (x) => {
+    const full = num(x?.total);
+    const got = num(x?.score);
+    return got != null && full != null && full > 0 && got < full;
+  };
+  const doubt = (x) => !!x?.needsReview && !x?.reviewed;
+  const validAmount = (v) => /^\d+(\.\d{1,2})?$/.test(String(v ?? "").trim());
+  const reviewedCount = items.filter((x) => x?.reviewed).length;
+  const scoreSum = +items
+    .reduce((n, x) => n + (scored(x) ? amount(x.score) : 0), 0)
+    .toFixed(2);
+  const totalSum = +items.reduce((n, x) => n + amount(x.total), 0).toFixed(2);
+  function patch(i, v) {
+    showHint("");
+    edit(items.map((x, j) => (j === i ? { ...x, ...v } : x)));
+  }
+  function field(i, k, title, numField = false) {
     const props = {
-      value: q[k] ?? "",
+      value: items[i]?.[k] ?? "",
       onChange: (e) => {
-        edit(
-          items.map((v, j) => (j === i ? { ...v, [k]: e.target.value } : v)),
-        );
-        check(false);
+        patch(i, { [k]: e.target.value, reviewed: false });
       },
     };
     return (
       <label>
         {title}
-        {num ? (
+        {numField ? (
           <input type="number" min={0} step=".01" {...props} />
         ) : ["stem", "answer", "reason", "reference"].includes(k) ? (
           <textarea rows={2} {...props} />
@@ -537,30 +596,118 @@ export function Intake({ s, exams, close, done, legacy }: any) {
       </label>
     );
   }
+  function back() {
+    showHint("");
+    read(null);
+    watch(null);
+    report("");
+  }
+  function addItem() {
+    if (items.length >= 150) {
+      showHint("最多核对 150 道题");
+      top();
+      return;
+    }
+    showHint("");
+    edit([...items, {}]);
+    jump(items.length);
+  }
+  function removeItem(i) {
+    showHint("");
+    const next = items.filter((_, j) => j !== i);
+    edit(next);
+    jump(Math.min(i, Math.max(0, next.length - 1)));
+  }
+  function issueOf(x, i) {
+    if (!x) return "";
+    const no = String(x.no ?? "").trim();
+    if (!no) return "请填写第 " + (i + 1) + " 题题号";
+    if (no.length > 24) return "第 " + no.slice(0, 10) + " 题题号过长";
+    if (items.findIndex((y) => String(y?.no ?? "").trim() === no) !== i)
+      return "题号 " + no + " 重复，请核对";
+    if (!source.paper) {
+      if (!String(x.chapter ?? "").trim()) return "请补全第 " + no + " 题章节";
+      if (!String(x.stem ?? "").trim()) return "请补全第 " + no + " 题题干";
+      if (
+        !validAmount(x.total) ||
+        amount(x.total) <= 0 ||
+        amount(x.total) > 1000
+      )
+        return "请为第 " + no + " 题补充满分（0–1000，最多两位小数）";
+    }
+    if (x.score != null && String(x.score).trim() !== "" && !scored(x))
+      return "第 " + no + " 题得分格式不正确，请重新填写或留空待核";
+    if (scored(x)) {
+      if (
+        !validAmount(x.score) ||
+        amount(x.score) < 0 ||
+        amount(x.score) > amount(x.total)
+      )
+        return (
+          "第 " + no + " 题得分需在 0 到 " + x.total + " 分之间，且最多两位小数"
+        );
+      if (
+        +x.score > 0 &&
+        (!String(x.answer ?? "").trim() || noAnswer(x.answer))
+      )
+        return "第 " + no + " 题空白不能得分";
+    }
+    if (!x.reviewed) return "请核对第 " + no + " 题作答与评分，并勾选“已复核”";
+    return "";
+  }
+  function submitReport() {
+    showHint("");
+    if (!items.length) {
+      showHint("请至少保留一道题");
+      top();
+      return;
+    }
+    for (let i = 0; i < items.length; i++) {
+      const problem = issueOf(items[i], i);
+      if (problem) {
+        jump(i);
+        showHint(problem);
+        top();
+        return;
+      }
+    }
+    if (!items.some((x) => scored(x) || String(x?.answer ?? "").trim())) {
+      showHint("没有可用的作答证据，请核对至少一道题的作答或得分");
+      top();
+      return;
+    }
+    run({
+      intake: "report",
+      confirmed: true,
+      source: source.job,
+      items: items.map((x) => ({ ...x, score: num(x.score) ?? "" })),
+    });
+  }
   return (
     <Modal
       open
-      title={s.name + " · 入学学情诊断"}
-      width={980}
+      className={review ? "eduMark" : undefined}
+      title={
+        review
+          ? "核对 · " + s.name + " / " + (source?.title || "入学诊断")
+          : s.name + " · 入学学情诊断"
+      }
+      width={review ? 1060 : 980}
       footer={null}
       maskClosable={false}
       onCancel={close}
     >
-      <div className="di-form">
-        <div className="row">
-          <b>
-            {result
-              ? "03　双版报告复核"
-              : review
-                ? "02　逐题核对"
-                : "01　选择本次测评"}
-          </b>
-          <small>
-            {source?.binding
-              ? bindingLabel(source.binding)
-              : "初中物理入学诊断"}
-          </small>
-        </div>
+      <div className="di-form" ref={box}>
+        {!review && (
+          <div className="row">
+            <b>{result ? "03　双版报告复核" : "01　选择本次测评"}</b>
+            <small>
+              {source?.binding
+                ? bindingLabel(source.binding)
+                : "初中物理入学诊断"}
+            </small>
+          </div>
+        )}
         {!source && !result && (
           <fieldset disabled={disabled}>
             <p>
@@ -589,10 +736,20 @@ export function Intake({ s, exams, close, done, legacy }: any) {
               </p>
             ) : resources && !available.length ? (
               <p role="alert">
-                暂无可用的入学诊断技能。请先在「知识库 → 初中」上传 MD 和映射
-                JSON 并启用，再在「技能 → 初中」上传诊断 ZIP，绑定知识库并启用。
+                暂无可用的入学诊断技能。请先在「知识库 → {s.stage}」上传 MD
+                和映射 JSON 并启用，再在「技能」上传诊断
+                ZIP，绑定该学段知识库并启用。
               </p>
             ) : null}
+            {grading && (
+              <p>
+                阅卷评分　{grading.name} · v{grading.version}
+              </p>
+            )}
+            <small>
+              保留题号和小问编号，独立写“不会”或明确留空计 0
+              分。缺失题号请复核。
+            </small>
             <label>
               本次试卷
               <select value={paper} onChange={(e) => pick(e.target.value)}>
@@ -666,19 +823,41 @@ export function Intake({ s, exams, close, done, legacy }: any) {
               <button onClick={legacy}>其他诊断 / 自选技能</button>
             </div>
             {!!recent.length && (
-              <details>
+              <details
+                open={historyOpen}
+                onToggle={(e) => openHistory(e.currentTarget.open)}
+              >
                 <summary>继续最近的诊断任务</summary>
                 {recent.map((j) => (
-                  <button
-                    key={j.id}
-                    onClick={() => {
-                      note(j.prompt);
-                      resume(j.id);
-                    }}
-                  >
-                    {j.title} · {j.date} · {j.mode === "read" ? "识别" : "报告"}{" "}
-                    #{j.id}
-                  </button>
+                  <div className="row" key={j.id}>
+                    <button
+                      onClick={() => {
+                        note(j.prompt);
+                        resume(j.id);
+                      }}
+                    >
+                      {j.title} · {j.date} ·{" "}
+                      {j.mode === "read" ? "识别" : "报告"} ·{" "}
+                      {stateLabel(j.state, j.mode)} #{j.id}
+                    </button>
+                    <button
+                      className="linkBtn"
+                      aria-label={
+                        ["queued", "running"].includes(j.state)
+                          ? "取消并关闭任务"
+                          : "关闭任务"
+                      }
+                      title={
+                        ["queued", "running"].includes(j.state)
+                          ? "取消并关闭任务"
+                          : "关闭任务"
+                      }
+                      disabled={closing === j.id}
+                      onClick={() => dismissJob(j)}
+                    >
+                      ×
+                    </button>
+                  </div>
                 ))}
               </details>
             )}
@@ -686,102 +865,275 @@ export function Intake({ s, exams, close, done, legacy }: any) {
         )}
         {review && (
           <fieldset disabled={disabled}>
-            <p>
-              {source.title} ·
-              未辨认或分值不明时请留空，待核不计零分。确认未作答时可写“空白”并评
-              0 分。请核对建议分和依据，尤其是图片推导的参考答案。
-            </p>
-            <div className="row">
-              {source.files?.map((fid, i) => (
-                <a
-                  key={fid}
-                  target="_blank"
-                  rel="noopener"
-                  href={base + "/files/" + fid + "/download?student=" + s.id}
-                >
-                  查看材料 {i + 1} ↗
-                </a>
-              ))}
-            </div>
-            {items.map((q, i) => (
-              <div key={i} className="di-item">
-                {source.paper ? (
-                  <>
-                    <b>
-                      第 {q.no} 题 · {q.chapter} · {q.total} 分
-                    </b>
-                    <p>{q.stem}</p>
-                    <small>
-                      参考：{q.reference}　{q.rubric}
-                    </small>
-                  </>
-                ) : (
-                  <>
-                    <div className="fields">
-                      {field(q, i, "no", "题号")}
-                      {field(q, i, "chapter", "章节")}
-                      {field(q, i, "total", "满分", true)}
-                    </div>
-                    {field(q, i, "stem", "题干")}
-                    {field(q, i, "reference", "参考答案")}
+            {!!items.length && (
+              <div className="markNav">
+                <div>
+                  {items.map((x, i) => (
                     <button
+                      key={i}
+                      aria-current={i === at ? "step" : undefined}
+                      className={
+                        doubt(x)
+                          ? "doubt"
+                          : lost(x)
+                            ? "loss"
+                            : x?.reviewed
+                              ? "checked"
+                              : ""
+                      }
                       onClick={() => {
-                        edit(items.filter((_, j) => j !== i));
-                        check(false);
+                        showHint("");
+                        jump(i);
                       }}
+                    >
+                      {x?.no || i + 1}
+                    </button>
+                  ))}
+                </div>
+
+                <small>
+                  绿色为正确，红色为失分题，黄色需要人工复核
+                  <br />
+                  已复核 {reviewedCount} / {items.length}
+                </small>
+              </div>
+            )}
+            {hint && (
+              <p className="di-hint" role="alert">
+                {hint}
+              </p>
+            )}
+            {!!items.length ? (
+              <div className="markGrid">
+                <section>
+                  <h3>第 {q?.no || at + 1} 题 · 学生答卷</h3>
+                  {source.paper ? (
+                    <div className="markStem">{q?.stem}</div>
+                  ) : (
+                    <>
+                      <div className="fields">
+                        {field(at, "no", "题号")}
+                        {field(at, "chapter", "章节")}
+                        {field(at, "total", "满分", true)}
+                      </div>
+                      {field(at, "stem", "题干")}
+                    </>
+                  )}
+                  <div className="markBox">
+                    <label>
+                      学生作答
+                      <textarea
+                        rows={Math.min(
+                          18,
+                          Math.max(
+                            3,
+                            String(q?.answer || "").split("\n").length + 1,
+                          ),
+                        )}
+                        style={{ resize: "vertical", whiteSpace: "pre-wrap" }}
+                        value={q?.answer ?? ""}
+                        onChange={(e) =>
+                          patch(at, {
+                            answer: e.target.value,
+                            needsReview: true,
+                            reviewed: false,
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+                  {!q?.answer?.trim() && (
+                    <button
+                      disabled={disabled}
+                      onClick={() =>
+                        patch(at, { answer: "空白", score: 0, reviewed: true })
+                      }
+                    >
+                      确认未作答（0 分）
+                    </button>
+                  )}
+                  {!!source.files?.length && (
+                    <div className="markFiles">
+                      {source.files.map((fid, i) => (
+                        <a
+                          key={fid}
+                          target="_blank"
+                          rel="noopener"
+                          href={
+                            base + "/files/" + fid + "/download?student=" + s.id
+                          }
+                        >
+                          查看材料 {i + 1} ↗
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  {!source.paper && (
+                    <button
+                      className="linkBtn"
+                      disabled={disabled}
+                      onClick={() => removeItem(at)}
                     >
                       移除误识别题
                     </button>
-                  </>
-                )}
-                <div className="fields">
-                  {field(q, i, "answer", "学生原答")}
-                  {field(q, i, "reason", "评分依据与疑点")}
-                </div>
-                {field(q, i, "score", "核定得分（待核留空）", true)}
+                  )}
+                  <button
+                    className="linkBtn"
+                    disabled={disabled}
+                    onClick={back}
+                  >
+                    返回选卷
+                  </button>
+                </section>
+                <section>
+                  <div className="row">
+                    <em>{source.paper ? "系统试卷" : "外部试卷"}</em>
+                    <em>满分 {q?.total || "待定"} 分</em>
+                    <small>
+                      {q?.chapter || "待归类"}
+                      {q?.tags ? " · " + q.tags : ""}
+                    </small>
+                  </div>
+                  <div className="markBox">
+                    {source.paper ? (
+                      <>
+                        <Reference text={q?.reference} />
+                        {q?.rubric && <div>采分点　{q.rubric}</div>}
+                      </>
+                    ) : (
+                      <label>
+                        参考答案（可修正）
+                        <textarea
+                          rows={2}
+                          value={q?.reference ?? ""}
+                          onChange={(e) =>
+                            patch(at, {
+                              reference: e.target.value,
+                              reviewed: false,
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                  </div>
+                  <label>
+                    教师确认得分 · 满分 {q?.total || "待定"} 分
+                    <input
+                      type="number"
+                      min="0"
+                      max={q?.total || undefined}
+                      step="0.01"
+                      placeholder="待核留空"
+                      value={q?.score ?? ""}
+                      onChange={(e) =>
+                        patch(at, {
+                          score: e.target.value,
+                          reviewed: false,
+                        })
+                      }
+                    />
+                  </label>
+                  <small>
+                    作答留空或独立写“不会”复核后按 0
+                    分计，请先检查缺页和漏识别。请核对建议分和依据，尤其是图片推导的参考答案。
+                  </small>
+                  <div className="row">
+                    <button
+                      className="checked"
+                      disabled={
+                        disabled ||
+                        !(amount(q?.total) > 0) ||
+                        !q.answer?.trim() ||
+                        noAnswer(q.answer)
+                      }
+                      onClick={() =>
+                        patch(at, {
+                          score: amount(q.total),
+                          reviewed: true,
+                        })
+                      }
+                    >
+                      判全对
+                    </button>
+                    <button
+                      className="loss"
+                      disabled={disabled}
+                      onClick={() => patch(at, { score: 0, reviewed: true })}
+                    >
+                      判错
+                    </button>
+                    <button
+                      disabled={disabled || at === items.length - 1}
+                      onClick={() => {
+                        showHint("");
+                        jump(at + 1);
+                      }}
+                    >
+                      下一题
+                    </button>
+                    <label>
+                      <input
+                        type="checkbox"
+                        disabled={disabled}
+                        checked={!!q?.reviewed}
+                        onChange={(e) =>
+                          patch(
+                            at,
+                            reviewChange(q, "reviewed", e.target.checked),
+                          )
+                        }
+                      />{" "}
+                      已复核
+                    </label>
+                  </div>
+                  <label>
+                    评分依据与疑点
+                    <textarea
+                      rows={Math.min(
+                        12,
+                        Math.max(2, String(q?.reason || "").split("\n").length),
+                      )}
+                      value={q?.reason ?? ""}
+                      onChange={(e) =>
+                        patch(at, {
+                          reason: e.target.value,
+                          reviewed: false,
+                        })
+                      }
+                    />
+                  </label>
+                </section>
               </div>
-            ))}
-            {!source.paper && (
-              <button
-                onClick={() => {
-                  edit([...items, {}]);
-                  check(false);
-                }}
-              >
-                补录漏题
-              </button>
+            ) : (
+              <div className="row">
+                <p>暂无可核对的题目，请返回选卷重新识别，或补录漏题。</p>
+                <button className="linkBtn" disabled={disabled} onClick={back}>
+                  返回选卷
+                </button>
+              </div>
             )}
-            <label>
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => check(e.target.checked)}
-              />{" "}
-              已核对本卷题号、作答和评分，允许保留待核项
-            </label>
-            <div className="row">
-              <button
-                onClick={() => {
-                  read(null);
-                  watch(null);
-                  report("");
-                }}
-              >
-                返回选卷
-              </button>
+            <div className="markSummary">
+              <strong>
+                得分 {scoreSum} / {totalSum} · {items.filter(lost).length}{" "}
+                道失分
+              </strong>
+              {!source.paper && (
+                <button disabled={disabled} onClick={addItem}>
+                  补录漏题
+                </button>
+              )}
+              <ReviewAll
+                answers={items}
+                flag="reviewed"
+                update={edit}
+                disabled={disabled}
+              />
               <button
                 className="primary"
-                disabled={!confirmed || !items.length || disabled}
-                onClick={() =>
-                  run({
-                    intake: "report",
-                    confirmed: true,
-                    source: source.job,
-                    items,
-                  })
-                }
+                disabled={disabled || !items.length}
+                onClick={submitReport}
               >
-                生成双版学情报告
+                {pending ? "处理中…" : "确认并生成双版学情报告"}
               </button>
             </div>
           </fieldset>
@@ -828,8 +1180,8 @@ export function Intake({ s, exams, close, done, legacy }: any) {
               {source && (
                 <button
                   onClick={() => {
+                    edit(items.map((x) => ({ ...x, reviewed: false })));
                     show(null);
-                    check(false);
                   }}
                 >
                   返回复核

@@ -1,0 +1,852 @@
+{
+  "meta": {
+    "pageTitle": "第四章 光现象练习题/试题及答案-初中物理人教版八年级上册",
+    "chapter": "光现象",
+    "questionCount": 20,
+    "answerCount": 20,
+    "difficultyEstimated": true,
+    "review": "回归夹具，不入库"
+  },
+  "questions": [
+    {
+      "questionId": "EDUAI-T02-4-01",
+      "index": 1,
+      "type": "作图题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "像的位置"
+      ],
+      "methods": {
+        "解题方法": [
+          "垂线等距"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中水平线M代表平面镜，S为点光源。作出S的像并标注。",
+      "stemHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-01-0.png\">",
+      "contentHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-01-0.png\">",
+      "images": [
+        "images/EDUAI-T02-4-01-0.png",
+        "images/EDUAI-T02-4-01-1.png"
+      ],
+      "options": [],
+      "answerText": "见图，像点在镜面下方。",
+      "answerHtml": "<p>见图，像点在镜面下方。</p><img src=\"images/EDUAI-T02-4-01-1.png\">",
+      "analysisText": "过S作镜面垂线，在镜后取等距离点，用虚线连接物像。",
+      "analysisHtml": "<p>过S作镜面垂线，在镜后取等距离点，用虚线连接物像。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-02",
+      "index": 2,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "反射定律"
+      ],
+      "methods": {
+        "解题方法": [
+          "余角转换"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "入射线与镜面夹角为20°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。",
+      "stemHtml": "<p>入射线与镜面夹角为20°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "contentHtml": "<p>入射线与镜面夹角为20°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "70°；140°",
+      "answerHtml": "<p>70°；140°</p>",
+      "analysisText": "入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。",
+      "analysisHtml": "<p>入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-03",
+      "index": 3,
+      "type": "多选题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "物像大小"
+      ],
+      "methods": {
+        "解题方法": [
+          "物像比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "身高1.6 m的人正对竖直平面镜，从距镜3 m处向镜面走1 m。选择正确说法。",
+      "stemHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜3 m处向镜面走1 m。选择正确说法。</p>",
+      "contentHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜3 m处向镜面走1 m。选择正确说法。</p><table name=\"optionsTable\"><tr><td>A. 像高1.6 m</td><td>B. 像变大</td><td>C. 最终物像相距4 m</td><td>D. 像能呈在光屏上</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "像高1.6 m"
+        },
+        {
+          "label": "B",
+          "text": "像变大"
+        },
+        {
+          "label": "C",
+          "text": "最终物像相距4 m"
+        },
+        {
+          "label": "D",
+          "text": "像能呈在光屏上"
+        }
+      ],
+      "answerText": "AC",
+      "answerHtml": "<p>AC</p>",
+      "analysisText": "像高不变，像为虚像；物像距离减小2 m。",
+      "analysisHtml": "<p>像高不变，像为虚像；物像距离减小2 m。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-04",
+      "index": 4,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "真空光速"
+      ],
+      "methods": {
+        "解题方法": [
+          "光程计算"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "真空中光速为3×10⁸ m/s，求光在2 s内通过的路程。",
+      "stemHtml": "<p>真空中光速为3×10⁸ m/s，求光在2 s内通过的路程。</p>",
+      "contentHtml": "<p>真空中光速为3×10⁸ m/s，求光在2 s内通过的路程。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "6×10⁸ m",
+      "answerHtml": "<p>6×10⁸ m</p>",
+      "analysisText": "s=vt=3×10⁸ m/s×2 s。",
+      "analysisHtml": "<p>s=vt=3×10⁸ m/s×2 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-05",
+      "index": 5,
+      "type": "作图题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "像的位置"
+      ],
+      "methods": {
+        "解题方法": [
+          "垂线等距"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中水平线M代表平面镜，S为点光源。作出S的像并标注。",
+      "stemHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-05-0.png\">",
+      "contentHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-05-0.png\">",
+      "images": [
+        "images/EDUAI-T02-4-05-0.png",
+        "images/EDUAI-T02-4-05-1.png"
+      ],
+      "options": [],
+      "answerText": "见图，像点在镜面下方。",
+      "answerHtml": "<p>见图，像点在镜面下方。</p><img src=\"images/EDUAI-T02-4-05-1.png\">",
+      "analysisText": "过S作镜面垂线，在镜后取等距离点，用虚线连接物像。",
+      "analysisHtml": "<p>过S作镜面垂线，在镜后取等距离点，用虚线连接物像。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-06",
+      "index": 6,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "反射定律"
+      ],
+      "methods": {
+        "解题方法": [
+          "余角转换"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "入射线与镜面夹角为30°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。",
+      "stemHtml": "<p>入射线与镜面夹角为30°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "contentHtml": "<p>入射线与镜面夹角为30°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "60°；120°",
+      "answerHtml": "<p>60°；120°</p>",
+      "analysisText": "入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。",
+      "analysisHtml": "<p>入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-07",
+      "index": 7,
+      "type": "多选题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "物像大小"
+      ],
+      "methods": {
+        "解题方法": [
+          "物像比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "身高1.6 m的人正对竖直平面镜，从距镜4 m处向镜面走1 m。选择正确说法。",
+      "stemHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜4 m处向镜面走1 m。选择正确说法。</p>",
+      "contentHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜4 m处向镜面走1 m。选择正确说法。</p><table name=\"optionsTable\"><tr><td>A. 像高1.6 m</td><td>B. 像变大</td><td>C. 最终物像相距6 m</td><td>D. 像能呈在光屏上</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "像高1.6 m"
+        },
+        {
+          "label": "B",
+          "text": "像变大"
+        },
+        {
+          "label": "C",
+          "text": "最终物像相距6 m"
+        },
+        {
+          "label": "D",
+          "text": "像能呈在光屏上"
+        }
+      ],
+      "answerText": "AC",
+      "answerHtml": "<p>AC</p>",
+      "analysisText": "像高不变，像为虚像；物像距离减小2 m。",
+      "analysisHtml": "<p>像高不变，像为虚像；物像距离减小2 m。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-08",
+      "index": 8,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "真空光速"
+      ],
+      "methods": {
+        "解题方法": [
+          "光程计算"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "真空中光速为3×10⁸ m/s，求光在3 s内通过的路程。",
+      "stemHtml": "<p>真空中光速为3×10⁸ m/s，求光在3 s内通过的路程。</p>",
+      "contentHtml": "<p>真空中光速为3×10⁸ m/s，求光在3 s内通过的路程。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "9×10⁸ m",
+      "answerHtml": "<p>9×10⁸ m</p>",
+      "analysisText": "s=vt=3×10⁸ m/s×3 s。",
+      "analysisHtml": "<p>s=vt=3×10⁸ m/s×3 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-09",
+      "index": 9,
+      "type": "作图题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "像的位置"
+      ],
+      "methods": {
+        "解题方法": [
+          "垂线等距"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中水平线M代表平面镜，S为点光源。作出S的像并标注。",
+      "stemHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-09-0.png\">",
+      "contentHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-09-0.png\">",
+      "images": [
+        "images/EDUAI-T02-4-09-0.png",
+        "images/EDUAI-T02-4-09-1.png"
+      ],
+      "options": [],
+      "answerText": "见图，像点在镜面下方。",
+      "answerHtml": "<p>见图，像点在镜面下方。</p><img src=\"images/EDUAI-T02-4-09-1.png\">",
+      "analysisText": "过S作镜面垂线，在镜后取等距离点，用虚线连接物像。",
+      "analysisHtml": "<p>过S作镜面垂线，在镜后取等距离点，用虚线连接物像。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-10",
+      "index": 10,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "反射定律"
+      ],
+      "methods": {
+        "解题方法": [
+          "余角转换"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "入射线与镜面夹角为40°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。",
+      "stemHtml": "<p>入射线与镜面夹角为40°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "contentHtml": "<p>入射线与镜面夹角为40°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "50°；100°",
+      "answerHtml": "<p>50°；100°</p>",
+      "analysisText": "入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。",
+      "analysisHtml": "<p>入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-11",
+      "index": 11,
+      "type": "多选题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "物像大小"
+      ],
+      "methods": {
+        "解题方法": [
+          "物像比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "身高1.6 m的人正对竖直平面镜，从距镜5 m处向镜面走1 m。选择正确说法。",
+      "stemHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜5 m处向镜面走1 m。选择正确说法。</p>",
+      "contentHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜5 m处向镜面走1 m。选择正确说法。</p><table name=\"optionsTable\"><tr><td>A. 像高1.6 m</td><td>B. 像变大</td><td>C. 最终物像相距8 m</td><td>D. 像能呈在光屏上</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "像高1.6 m"
+        },
+        {
+          "label": "B",
+          "text": "像变大"
+        },
+        {
+          "label": "C",
+          "text": "最终物像相距8 m"
+        },
+        {
+          "label": "D",
+          "text": "像能呈在光屏上"
+        }
+      ],
+      "answerText": "AC",
+      "answerHtml": "<p>AC</p>",
+      "analysisText": "像高不变，像为虚像；物像距离减小2 m。",
+      "analysisHtml": "<p>像高不变，像为虚像；物像距离减小2 m。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-12",
+      "index": 12,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "真空光速"
+      ],
+      "methods": {
+        "解题方法": [
+          "光程计算"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "真空中光速为3×10⁸ m/s，求光在4 s内通过的路程。",
+      "stemHtml": "<p>真空中光速为3×10⁸ m/s，求光在4 s内通过的路程。</p>",
+      "contentHtml": "<p>真空中光速为3×10⁸ m/s，求光在4 s内通过的路程。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "12×10⁸ m",
+      "answerHtml": "<p>12×10⁸ m</p>",
+      "analysisText": "s=vt=3×10⁸ m/s×4 s。",
+      "analysisHtml": "<p>s=vt=3×10⁸ m/s×4 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-13",
+      "index": 13,
+      "type": "作图题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "像的位置"
+      ],
+      "methods": {
+        "解题方法": [
+          "垂线等距"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中水平线M代表平面镜，S为点光源。作出S的像并标注。",
+      "stemHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-13-0.png\">",
+      "contentHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-13-0.png\">",
+      "images": [
+        "images/EDUAI-T02-4-13-0.png",
+        "images/EDUAI-T02-4-13-1.png"
+      ],
+      "options": [],
+      "answerText": "见图，像点在镜面下方。",
+      "answerHtml": "<p>见图，像点在镜面下方。</p><img src=\"images/EDUAI-T02-4-13-1.png\">",
+      "analysisText": "过S作镜面垂线，在镜后取等距离点，用虚线连接物像。",
+      "analysisHtml": "<p>过S作镜面垂线，在镜后取等距离点，用虚线连接物像。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-14",
+      "index": 14,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "反射定律"
+      ],
+      "methods": {
+        "解题方法": [
+          "余角转换"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "入射线与镜面夹角为50°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。",
+      "stemHtml": "<p>入射线与镜面夹角为50°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "contentHtml": "<p>入射线与镜面夹角为50°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "40°；80°",
+      "answerHtml": "<p>40°；80°</p>",
+      "analysisText": "入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。",
+      "analysisHtml": "<p>入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-15",
+      "index": 15,
+      "type": "多选题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "物像大小"
+      ],
+      "methods": {
+        "解题方法": [
+          "物像比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "身高1.6 m的人正对竖直平面镜，从距镜6 m处向镜面走1 m。选择正确说法。",
+      "stemHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜6 m处向镜面走1 m。选择正确说法。</p>",
+      "contentHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜6 m处向镜面走1 m。选择正确说法。</p><table name=\"optionsTable\"><tr><td>A. 像高1.6 m</td><td>B. 像变大</td><td>C. 最终物像相距10 m</td><td>D. 像能呈在光屏上</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "像高1.6 m"
+        },
+        {
+          "label": "B",
+          "text": "像变大"
+        },
+        {
+          "label": "C",
+          "text": "最终物像相距10 m"
+        },
+        {
+          "label": "D",
+          "text": "像能呈在光屏上"
+        }
+      ],
+      "answerText": "AC",
+      "answerHtml": "<p>AC</p>",
+      "analysisText": "像高不变，像为虚像；物像距离减小2 m。",
+      "analysisHtml": "<p>像高不变，像为虚像；物像距离减小2 m。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-16",
+      "index": 16,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "真空光速"
+      ],
+      "methods": {
+        "解题方法": [
+          "光程计算"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "真空中光速为3×10⁸ m/s，求光在5 s内通过的路程。",
+      "stemHtml": "<p>真空中光速为3×10⁸ m/s，求光在5 s内通过的路程。</p>",
+      "contentHtml": "<p>真空中光速为3×10⁸ m/s，求光在5 s内通过的路程。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "15×10⁸ m",
+      "answerHtml": "<p>15×10⁸ m</p>",
+      "analysisText": "s=vt=3×10⁸ m/s×5 s。",
+      "analysisHtml": "<p>s=vt=3×10⁸ m/s×5 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-17",
+      "index": 17,
+      "type": "作图题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "像的位置"
+      ],
+      "methods": {
+        "解题方法": [
+          "垂线等距"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中水平线M代表平面镜，S为点光源。作出S的像并标注。",
+      "stemHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-17-0.png\">",
+      "contentHtml": "<p>图中水平线M代表平面镜，S为点光源。作出S的像并标注。</p><img src=\"images/EDUAI-T02-4-17-0.png\">",
+      "images": [
+        "images/EDUAI-T02-4-17-0.png",
+        "images/EDUAI-T02-4-17-1.png"
+      ],
+      "options": [],
+      "answerText": "见图，像点在镜面下方。",
+      "answerHtml": "<p>见图，像点在镜面下方。</p><img src=\"images/EDUAI-T02-4-17-1.png\">",
+      "analysisText": "过S作镜面垂线，在镜后取等距离点，用虚线连接物像。",
+      "analysisHtml": "<p>过S作镜面垂线，在镜后取等距离点，用虚线连接物像。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-18",
+      "index": 18,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "反射定律"
+      ],
+      "methods": {
+        "解题方法": [
+          "余角转换"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "入射线与镜面夹角为60°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。",
+      "stemHtml": "<p>入射线与镜面夹角为60°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "contentHtml": "<p>入射线与镜面夹角为60°，求反射角和入射线与反射线所夹的角（均取法线所在一侧的夹角）。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "30°；60°",
+      "answerHtml": "<p>30°；60°</p>",
+      "analysisText": "入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。",
+      "analysisHtml": "<p>入射角是已知角的余角，反射角等于入射角，两线夹角是入射角的两倍。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-19",
+      "index": 19,
+      "type": "多选题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "物像大小"
+      ],
+      "methods": {
+        "解题方法": [
+          "物像比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "身高1.6 m的人正对竖直平面镜，从距镜7 m处向镜面走1 m。选择正确说法。",
+      "stemHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜7 m处向镜面走1 m。选择正确说法。</p>",
+      "contentHtml": "<p>身高1.6 m的人正对竖直平面镜，从距镜7 m处向镜面走1 m。选择正确说法。</p><table name=\"optionsTable\"><tr><td>A. 像高1.6 m</td><td>B. 像变大</td><td>C. 最终物像相距12 m</td><td>D. 像能呈在光屏上</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "像高1.6 m"
+        },
+        {
+          "label": "B",
+          "text": "像变大"
+        },
+        {
+          "label": "C",
+          "text": "最终物像相距12 m"
+        },
+        {
+          "label": "D",
+          "text": "像能呈在光屏上"
+        }
+      ],
+      "answerText": "AC",
+      "answerHtml": "<p>AC</p>",
+      "analysisText": "像高不变，像为虚像；物像距离减小2 m。",
+      "analysisHtml": "<p>像高不变，像为虚像；物像距离减小2 m。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-4-20",
+      "index": 20,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "真空光速"
+      ],
+      "methods": {
+        "解题方法": [
+          "光程计算"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "真空中光速为3×10⁸ m/s，求光在6 s内通过的路程。",
+      "stemHtml": "<p>真空中光速为3×10⁸ m/s，求光在6 s内通过的路程。</p>",
+      "contentHtml": "<p>真空中光速为3×10⁸ m/s，求光在6 s内通过的路程。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "18×10⁸ m",
+      "answerHtml": "<p>18×10⁸ m</p>",
+      "analysisText": "s=vt=3×10⁸ m/s×6 s。",
+      "analysisHtml": "<p>s=vt=3×10⁸ m/s×6 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    }
+  ]
+}

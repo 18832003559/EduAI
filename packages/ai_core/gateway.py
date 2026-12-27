@@ -38,6 +38,7 @@ def complete(model, content):
             headers={"Authorization": "Bearer " + token},
             json=dict(
                 model=model["name"],
+                **({"thinking": {"type": "disabled"}} if model.get("assessmentFast") else {}),
                 max_tokens=data.get("maxTokens", 4096),
                 **({"response_format": {"type": "json_object"}} if data.get("structured") else {}),
                 messages=[

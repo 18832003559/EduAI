@@ -337,8 +337,24 @@ export function Stem({ q, student, columns }: any) {
     </>
   );
 }
-export function SkillPick({ feature, value, set, stage }: any) {
+export function boundKnowledge(knowledge: any, stage: string) {
+  return (
+    (typeof knowledge === "object" && knowledge
+      ? knowledge[stage]
+      : knowledge) || ""
+  );
+}
+export function scoringSkill(list) {
+  return (list || [])
+    .filter((x) => x.data?.science && x.enabled)
+    .sort(
+      (a, b) =>
+        Number(a.public) - Number(b.public) || Number(b.id) - Number(a.id),
+    )[0];
+}
+export function SkillPick({ feature, value, set }: any) {
   const list = useData("/resources") || [];
+  const grading = feature === "阅卷" && scoringSkill(list);
   return (
     <Sel
       options={list.filter(
@@ -346,10 +362,17 @@ export function SkillPick({ feature, value, set, stage }: any) {
           s.enabled &&
           s.kind === "技能" &&
           !s.data?.admission &&
-          s.feature === feature &&
-          (!stage || s.stage === stage),
+          s.feature === feature,
       )}
-      placeholder={feature === "诊断" ? "选择诊断技能" : "自动匹配技能"}
+      placeholder={
+        feature === "诊断"
+          ? "选择诊断技能"
+          : feature === "阅卷"
+            ? grading
+              ? "自动评分 · " + grading.name + " v" + grading.version
+              : "自动使用已启用的阅卷评分技能，未配置时按参考答案评分"
+            : "自动匹配技能"
+      }
       value={value}
       onChange={set}
     />
@@ -358,21 +381,12 @@ export function SkillPick({ feature, value, set, stage }: any) {
 export function Downloads({ id }: any) {
   return (
     <div className="row">
-      {["学生卷", "教师卷"].map((name, i) => (
-        <a
-          key={i}
-          href={
-            base + "/paper-versions/" + id + "/exports?teacher=" + Boolean(i)
-          }
-        >
-          {name} Word ↓
-        </a>
-      ))}
+      <a href={base + "/paper-versions/" + id + "/exports"}>学生卷 Word ↓</a>
       <a
         target="_blank"
         href={base + "/paper-versions/" + id + "/exports?pdf=true"}
       >
-        PDF
+        学生卷 PDF
       </a>
     </div>
   );

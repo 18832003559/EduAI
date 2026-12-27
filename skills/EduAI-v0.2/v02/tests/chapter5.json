@@ -1,0 +1,667 @@
+{
+  "meta": {
+    "pageTitle": "第五章 透镜及其应用练习题/试题及答案-初中物理人教版八年级上册",
+    "chapter": "透镜及其应用",
+    "questionCount": 15,
+    "answerCount": 15,
+    "difficultyEstimated": true,
+    "review": "回归夹具，不入库"
+  },
+  "questions": [
+    {
+      "questionId": "EDUAI-T02-5-01",
+      "index": 1,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "等大成像"
+      ],
+      "methods": {
+        "解题方法": [
+          "凸透镜成像"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "凸透镜成像"
+        ]
+      },
+      "stemText": "烛焰与屏上清晰的等大实像相距16 cm。透镜在二者之间，求焦距并说明物屏位置关系。",
+      "stemHtml": "<p>烛焰与屏上清晰的等大实像相距16 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "contentHtml": "<p>烛焰与屏上清晰的等大实像相距16 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "4 cm；透镜居中。",
+      "answerHtml": "<p>4 cm；透镜居中。</p>",
+      "analysisText": "等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。",
+      "analysisHtml": "<p>等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-02",
+      "index": 2,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "虚像区"
+      ],
+      "methods": {
+        "解题方法": [
+          "物距分区"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "凸透镜焦距8 cm，物距2 cm。像的性质是？",
+      "stemHtml": "<p>凸透镜焦距8 cm，物距2 cm。像的性质是？</p>",
+      "contentHtml": "<p>凸透镜焦距8 cm，物距2 cm。像的性质是？</p><table name=\"optionsTable\"><tr><td>A. 倒立缩小实像</td><td>B. 倒立等大实像</td><td>C. 倒立放大实像</td><td>D. 正立放大虚像</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "倒立缩小实像"
+        },
+        {
+          "label": "B",
+          "text": "倒立等大实像"
+        },
+        {
+          "label": "C",
+          "text": "倒立放大实像"
+        },
+        {
+          "label": "D",
+          "text": "正立放大虚像"
+        }
+      ],
+      "answerText": "D",
+      "answerHtml": "<p>D</p>",
+      "analysisText": "物距小于焦距，成正立放大虚像，排除三个实像选项。",
+      "analysisHtml": "<p>物距小于焦距，成正立放大虚像，排除三个实像选项。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-03",
+      "index": 3,
+      "type": "综合题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "近物实像"
+      ],
+      "methods": {
+        "解题方法": [
+          "焦距交集"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "同一凸透镜在物距8 cm时得到缩小实像，在物距6 cm时得到放大实像。求焦距范围，并判断物距2 cm时的像。",
+      "stemHtml": "<p>同一凸透镜在物距8 cm时得到缩小实像，在物距6 cm时得到放大实像。求焦距范围，并判断物距2 cm时的像。</p>",
+      "contentHtml": "<p>同一凸透镜在物距8 cm时得到缩小实像，在物距6 cm时得到放大实像。求焦距范围，并判断物距2 cm时的像。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "3 cm＜f＜4 cm；正立放大虚像。",
+      "answerHtml": "<p>3 cm＜f＜4 cm；正立放大虚像。</p>",
+      "analysisText": "第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；2 cm小于焦距。",
+      "analysisHtml": "<p>第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；2 cm小于焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-04",
+      "index": 4,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "等大成像"
+      ],
+      "methods": {
+        "解题方法": [
+          "凸透镜成像"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "凸透镜成像"
+        ]
+      },
+      "stemText": "烛焰与屏上清晰的等大实像相距24 cm。透镜在二者之间，求焦距并说明物屏位置关系。",
+      "stemHtml": "<p>烛焰与屏上清晰的等大实像相距24 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "contentHtml": "<p>烛焰与屏上清晰的等大实像相距24 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "6 cm；透镜居中。",
+      "answerHtml": "<p>6 cm；透镜居中。</p>",
+      "analysisText": "等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。",
+      "analysisHtml": "<p>等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-05",
+      "index": 5,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "虚像区"
+      ],
+      "methods": {
+        "解题方法": [
+          "物距分区"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "凸透镜焦距9 cm，物距3 cm。像的性质是？",
+      "stemHtml": "<p>凸透镜焦距9 cm，物距3 cm。像的性质是？</p>",
+      "contentHtml": "<p>凸透镜焦距9 cm，物距3 cm。像的性质是？</p><table name=\"optionsTable\"><tr><td>A. 倒立缩小实像</td><td>B. 倒立等大实像</td><td>C. 倒立放大实像</td><td>D. 正立放大虚像</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "倒立缩小实像"
+        },
+        {
+          "label": "B",
+          "text": "倒立等大实像"
+        },
+        {
+          "label": "C",
+          "text": "倒立放大实像"
+        },
+        {
+          "label": "D",
+          "text": "正立放大虚像"
+        }
+      ],
+      "answerText": "D",
+      "answerHtml": "<p>D</p>",
+      "analysisText": "物距小于焦距，成正立放大虚像，排除三个实像选项。",
+      "analysisHtml": "<p>物距小于焦距，成正立放大虚像，排除三个实像选项。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-06",
+      "index": 6,
+      "type": "综合题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "近物实像"
+      ],
+      "methods": {
+        "解题方法": [
+          "焦距交集"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "同一凸透镜在物距12 cm时得到缩小实像，在物距9 cm时得到放大实像。求焦距范围，并判断物距3 cm时的像。",
+      "stemHtml": "<p>同一凸透镜在物距12 cm时得到缩小实像，在物距9 cm时得到放大实像。求焦距范围，并判断物距3 cm时的像。</p>",
+      "contentHtml": "<p>同一凸透镜在物距12 cm时得到缩小实像，在物距9 cm时得到放大实像。求焦距范围，并判断物距3 cm时的像。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "4.5 cm＜f＜6 cm；正立放大虚像。",
+      "answerHtml": "<p>4.5 cm＜f＜6 cm；正立放大虚像。</p>",
+      "analysisText": "第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；3 cm小于焦距。",
+      "analysisHtml": "<p>第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；3 cm小于焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-07",
+      "index": 7,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "等大成像"
+      ],
+      "methods": {
+        "解题方法": [
+          "凸透镜成像"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "凸透镜成像"
+        ]
+      },
+      "stemText": "烛焰与屏上清晰的等大实像相距32 cm。透镜在二者之间，求焦距并说明物屏位置关系。",
+      "stemHtml": "<p>烛焰与屏上清晰的等大实像相距32 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "contentHtml": "<p>烛焰与屏上清晰的等大实像相距32 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "8 cm；透镜居中。",
+      "answerHtml": "<p>8 cm；透镜居中。</p>",
+      "analysisText": "等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。",
+      "analysisHtml": "<p>等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-08",
+      "index": 8,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "虚像区"
+      ],
+      "methods": {
+        "解题方法": [
+          "物距分区"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "凸透镜焦距10 cm，物距4 cm。像的性质是？",
+      "stemHtml": "<p>凸透镜焦距10 cm，物距4 cm。像的性质是？</p>",
+      "contentHtml": "<p>凸透镜焦距10 cm，物距4 cm。像的性质是？</p><table name=\"optionsTable\"><tr><td>A. 倒立缩小实像</td><td>B. 倒立等大实像</td><td>C. 倒立放大实像</td><td>D. 正立放大虚像</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "倒立缩小实像"
+        },
+        {
+          "label": "B",
+          "text": "倒立等大实像"
+        },
+        {
+          "label": "C",
+          "text": "倒立放大实像"
+        },
+        {
+          "label": "D",
+          "text": "正立放大虚像"
+        }
+      ],
+      "answerText": "D",
+      "answerHtml": "<p>D</p>",
+      "analysisText": "物距小于焦距，成正立放大虚像，排除三个实像选项。",
+      "analysisHtml": "<p>物距小于焦距，成正立放大虚像，排除三个实像选项。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-09",
+      "index": 9,
+      "type": "综合题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "近物实像"
+      ],
+      "methods": {
+        "解题方法": [
+          "焦距交集"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "同一凸透镜在物距16 cm时得到缩小实像，在物距12 cm时得到放大实像。求焦距范围，并判断物距4 cm时的像。",
+      "stemHtml": "<p>同一凸透镜在物距16 cm时得到缩小实像，在物距12 cm时得到放大实像。求焦距范围，并判断物距4 cm时的像。</p>",
+      "contentHtml": "<p>同一凸透镜在物距16 cm时得到缩小实像，在物距12 cm时得到放大实像。求焦距范围，并判断物距4 cm时的像。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "6 cm＜f＜8 cm；正立放大虚像。",
+      "answerHtml": "<p>6 cm＜f＜8 cm；正立放大虚像。</p>",
+      "analysisText": "第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；4 cm小于焦距。",
+      "analysisHtml": "<p>第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；4 cm小于焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-10",
+      "index": 10,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "等大成像"
+      ],
+      "methods": {
+        "解题方法": [
+          "凸透镜成像"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "凸透镜成像"
+        ]
+      },
+      "stemText": "烛焰与屏上清晰的等大实像相距40 cm。透镜在二者之间，求焦距并说明物屏位置关系。",
+      "stemHtml": "<p>烛焰与屏上清晰的等大实像相距40 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "contentHtml": "<p>烛焰与屏上清晰的等大实像相距40 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "10 cm；透镜居中。",
+      "answerHtml": "<p>10 cm；透镜居中。</p>",
+      "analysisText": "等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。",
+      "analysisHtml": "<p>等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-11",
+      "index": 11,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "虚像区"
+      ],
+      "methods": {
+        "解题方法": [
+          "物距分区"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "凸透镜焦距11 cm，物距5 cm。像的性质是？",
+      "stemHtml": "<p>凸透镜焦距11 cm，物距5 cm。像的性质是？</p>",
+      "contentHtml": "<p>凸透镜焦距11 cm，物距5 cm。像的性质是？</p><table name=\"optionsTable\"><tr><td>A. 倒立缩小实像</td><td>B. 倒立等大实像</td><td>C. 倒立放大实像</td><td>D. 正立放大虚像</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "倒立缩小实像"
+        },
+        {
+          "label": "B",
+          "text": "倒立等大实像"
+        },
+        {
+          "label": "C",
+          "text": "倒立放大实像"
+        },
+        {
+          "label": "D",
+          "text": "正立放大虚像"
+        }
+      ],
+      "answerText": "D",
+      "answerHtml": "<p>D</p>",
+      "analysisText": "物距小于焦距，成正立放大虚像，排除三个实像选项。",
+      "analysisHtml": "<p>物距小于焦距，成正立放大虚像，排除三个实像选项。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-12",
+      "index": 12,
+      "type": "综合题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "近物实像"
+      ],
+      "methods": {
+        "解题方法": [
+          "焦距交集"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "同一凸透镜在物距20 cm时得到缩小实像，在物距15 cm时得到放大实像。求焦距范围，并判断物距5 cm时的像。",
+      "stemHtml": "<p>同一凸透镜在物距20 cm时得到缩小实像，在物距15 cm时得到放大实像。求焦距范围，并判断物距5 cm时的像。</p>",
+      "contentHtml": "<p>同一凸透镜在物距20 cm时得到缩小实像，在物距15 cm时得到放大实像。求焦距范围，并判断物距5 cm时的像。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "7.5 cm＜f＜10 cm；正立放大虚像。",
+      "answerHtml": "<p>7.5 cm＜f＜10 cm；正立放大虚像。</p>",
+      "analysisText": "第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；5 cm小于焦距。",
+      "analysisHtml": "<p>第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；5 cm小于焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-13",
+      "index": 13,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "等大成像"
+      ],
+      "methods": {
+        "解题方法": [
+          "凸透镜成像"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "凸透镜成像"
+        ]
+      },
+      "stemText": "烛焰与屏上清晰的等大实像相距48 cm。透镜在二者之间，求焦距并说明物屏位置关系。",
+      "stemHtml": "<p>烛焰与屏上清晰的等大实像相距48 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "contentHtml": "<p>烛焰与屏上清晰的等大实像相距48 cm。透镜在二者之间，求焦距并说明物屏位置关系。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "12 cm；透镜居中。",
+      "answerHtml": "<p>12 cm；透镜居中。</p>",
+      "analysisText": "等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。",
+      "analysisHtml": "<p>等大实像时物距和像距均为两倍焦距，故总距离为四倍焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-14",
+      "index": 14,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "虚像区"
+      ],
+      "methods": {
+        "解题方法": [
+          "物距分区"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "凸透镜焦距12 cm，物距6 cm。像的性质是？",
+      "stemHtml": "<p>凸透镜焦距12 cm，物距6 cm。像的性质是？</p>",
+      "contentHtml": "<p>凸透镜焦距12 cm，物距6 cm。像的性质是？</p><table name=\"optionsTable\"><tr><td>A. 倒立缩小实像</td><td>B. 倒立等大实像</td><td>C. 倒立放大实像</td><td>D. 正立放大虚像</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "倒立缩小实像"
+        },
+        {
+          "label": "B",
+          "text": "倒立等大实像"
+        },
+        {
+          "label": "C",
+          "text": "倒立放大实像"
+        },
+        {
+          "label": "D",
+          "text": "正立放大虚像"
+        }
+      ],
+      "answerText": "D",
+      "answerHtml": "<p>D</p>",
+      "analysisText": "物距小于焦距，成正立放大虚像，排除三个实像选项。",
+      "analysisHtml": "<p>物距小于焦距，成正立放大虚像，排除三个实像选项。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-5-15",
+      "index": 15,
+      "type": "综合题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "近物实像"
+      ],
+      "methods": {
+        "解题方法": [
+          "焦距交集"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "同一凸透镜在物距24 cm时得到缩小实像，在物距18 cm时得到放大实像。求焦距范围，并判断物距6 cm时的像。",
+      "stemHtml": "<p>同一凸透镜在物距24 cm时得到缩小实像，在物距18 cm时得到放大实像。求焦距范围，并判断物距6 cm时的像。</p>",
+      "contentHtml": "<p>同一凸透镜在物距24 cm时得到缩小实像，在物距18 cm时得到放大实像。求焦距范围，并判断物距6 cm时的像。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "9 cm＜f＜12 cm；正立放大虚像。",
+      "answerHtml": "<p>9 cm＜f＜12 cm；正立放大虚像。</p>",
+      "analysisText": "第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；6 cm小于焦距。",
+      "analysisHtml": "<p>第一次物距大于2f，第二次物距介于f和2f之间。取交集得范围；6 cm小于焦距。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    }
+  ]
+}

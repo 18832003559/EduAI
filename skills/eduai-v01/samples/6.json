@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "pageTitle": "第六章 质量与密度练习题/试题及答案-初中物理人教版八年级上册",
+    "chapter": "质量与密度",
+    "questionCount": 1,
+    "answerCount": 1,
+    "difficultyEstimated": true,
+    "review": "待教师及独立复核"
+  },
+  "questions": [
+    {
+      "questionId": "EDUAI-V01-SAMPLE-6",
+      "index": 1,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "空腔体积"
+      ],
+      "methods": {
+        "解题方法": [
+          "体积差量法"
+        ],
+        "关键能力": [
+          "知识理解与运用能力",
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "一个密闭金属件仅有一个空腔，质量162 g，外形体积80 cm³。材料密度2.7 g/cm³。向空腔注满密度1.1 g/cm³的液体并排尽空气，再密封。忽略空气质量且外形和金属质量不变，求空腔体积和注满后总质量。",
+      "stemHtml": "<p>一个密闭金属件仅有一个空腔，质量162 g，外形体积80 cm³。材料密度2.7 g/cm³。向空腔注满密度1.1 g/cm³的液体并排尽空气，再密封。忽略空气质量且外形和金属质量不变，求空腔体积和注满后总质量。</p>",
+      "contentHtml": "<p>一个密闭金属件仅有一个空腔，质量162 g，外形体积80 cm³。材料密度2.7 g/cm³。向空腔注满密度1.1 g/cm³的液体并排尽空气，再密封。忽略空气质量且外形和金属质量不变，求空腔体积和注满后总质量。</p>",
+      "options": [],
+      "images": [],
+      "answerText": "20 cm³；184 g",
+      "analysisText": "金属体积162/2.7=60 cm³，空腔体积80−60=20 cm³，液体质量1.1×20=22 g，总质量162+22=184 g。",
+      "answerHtml": "<p>20 cm³；184 g</p>",
+      "analysisHtml": "<p>金属体积162/2.7=60 cm³，空腔体积80−60=20 cm³，液体质量1.1×20=22 g，总质量162+22=184 g。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI原创"
+      },
+      "detailUrl": "",
+      "bankId": "EDUAI",
+      "page": 1,
+      "scrapedAt": ""
+    }
+  ]
+}

@@ -74,16 +74,24 @@ def is_intake(docs):
     )
 
 
-def load_resource(db, user, rid, kind, pin=None):
-    r = one(
-        db,
-        resources,
+def bound_knowledge(data, stage):
+    """Return the knowledge base id bound for a stage; legacy single binding applies as-is."""
+    value = (data or {}).get("knowledge")
+    if isinstance(value, dict):
+        return value.get(stage) or None
+    return value or None
+
+
+def load_resource(db, user, rid, kind, pin=None, *, stage="初中"):
+    clauses = [
         resources.c.id == int(rid),
         resources.c.org == user["org"],
         resources.c.kind == kind,
-        resources.c.stage == "初中",
         resources.c.enabled == True,
-    )
+    ]
+    if kind != "技能":
+        clauses.append(resources.c.stage == stage)
+    r = one(db, resources, *clauses)
     require(
         r and (r["public"] or r["owner"] == user["id"]),
         kind + "已停用、已移除或无权访问，请重新选择",
@@ -108,14 +116,20 @@ def load_resource(db, user, rid, kind, pin=None):
     return info, saved["data"]["data"]
 
 
-def bundle(db, user, skill_id, pinned=None):
+def bundle(db, user, skill_id, pinned=None, *, stage="初中"):
     require(skill_id, "请先上传并选择已启用的入学诊断技能")
     skill, d = load_resource(db, user, skill_id, "技能", pinned and pinned["skill"])
     require(
         d.get("admission") and d.get("knowledge"), "请使用已绑定知识库的入学诊断技能包"
     )
+    kb_id = (
+        pinned["knowledge"]["id"]
+        if pinned and pinned.get("knowledge")
+        else bound_knowledge(d, stage)
+    )
+    require(kb_id, "请为当前学段绑定已启用的诊断知识库")
     kb, k = load_resource(
-        db, user, d["knowledge"], "知识库", pinned and pinned["knowledge"]
+        db, user, kb_id, "知识库", pinned and pinned["knowledge"], stage=stage
     )
     require(k.get("mappingText"), "绑定的知识库缺少知识模块映射 JSON")
     return dict(skill=skill, knowledge=kb), d, k

@@ -17,6 +17,21 @@ import os,socket,uvicorn
 from services.api.init import bootstrap
 from services.api.main import app
 bootstrap("test",os.environ.pop("TEST_PASS"))
+from services.worker.run import run_once
+from packages.ai_core import gateway
+from services.api.db import Session,engine,add,models,orgs,one
+from unittest.mock import patch
+import json
+@app.post("/__test_grade")
+def test_grade():
+    with Session(engine) as db, db.begin():
+        for vision in (True,False):
+            add(db,models,org=one(db,orgs)["id"],enabled=True,name="mock"+str(vision),data=dict(vision=vision,backup=False,features="阅卷" if vision else "诊断",roles={}))
+    def complete(m,content):
+        return dict(choices=[dict(message=dict(content=json.dumps(dict(items=[dict(no="1",answer="B",score=1,reason="test"),dict(no="9",answer="越界",score=5,reason="越界")]))))])
+    with patch.object(gateway,"complete",side_effect=complete):
+        return run_once()
+app.router.routes.insert(0, app.router.routes.pop())
 s=socket.socket()
 s.bind(("127.0.0.1",0))
 print(s.getsockname()[1])
@@ -155,23 +170,33 @@ try {
   await click("待批改");
   await click("批改");
   await page.getByText("开始自动批卷", {exact:true}).waitFor();
-  await page.route("**/api/v1/jobs", route => route.fulfill({json:{id:"grade-test"}}));
-  await page.route("**/api/v1/jobs/grade-test", route => route.fulfill({json:{
-    state:"succeeded",result:{answers:[{position:1,score:1,answer:"B",reason:"需复核"}]}
-  }}));
   await page.locator(".eduMark summary").click();
   await page.locator(".eduMark textarea").fill("1. B");
   await click("开始自动批卷");
-  await page.locator(".eduMark .markGrid").waitFor();
+  await page.getByText("后台批改中",{exact:true}).waitFor();
+  await page.request.post(host+"/__test_grade",{headers:{"X-EduAI":"1"}});
+  await page.getByText("查看批改",{exact:true}).waitFor({timeout:12000});
+  await click("查看批改");
   assert.equal(await page.locator(".eduMark .markBox textarea").inputValue(),"B");
-  await page.unroute("**/api/v1/jobs");
-  await page.unroute("**/api/v1/jobs/grade-test");
-  await page.locator(".ant-modal input[type=number]").fill("1");
-  await page.getByText("已复核", { exact: true }).click();
+  const bulk = page.locator(".eduMark .markSummary").getByText("全部已复核", {exact:true});
+  const checked = page.locator(".eduMark").getByRole("checkbox", { name:"已复核", exact:true });
+  await bulk.click();
+  assert.ok(await checked.isChecked());
+  await click("取消全部复核");
+  assert.ok(!(await checked.isChecked()));
+  await bulk.click();
+  await page.getByText("取消全部复核",{exact:true}).waitFor();
   await click("添加巩固");
   await click("确认成绩并归档错题");
   await click("批改详情");
   await page.locator(".ant-modal-close").click();
+  await page.locator(".ant-modal").waitFor({ state: "hidden" });
+  await click("查看");
+  const paperModal = page.locator(".ant-modal").filter({ hasText: "查看试卷" });
+  await paperModal.locator(".sheet").getByText(/速度/).waitFor();
+  assert.match(await paperModal.locator(".sheet").innerText(), /满分 5 分/);
+  await paperModal.locator(".ant-modal-close").click();
+  await paperModal.waitFor({ state: "hidden" });
   await click("错题本");
   await page
     .getByText("待复测", { exact: true })
@@ -190,6 +215,30 @@ try {
     "工作台",
   ]) {
     await click(name);
+    if (name === "技能") {
+      await click("＋ 添加技能");
+      const form = page.locator(".ant-modal form");
+      await form.getByLabel(/应用功能/).selectOption("阅卷评分");
+      await form.getByLabel(/名称/).fill("理科通用评分测试");
+      await form.locator("input[type=file]").setInputFiles("skills/science-grading-v1.1.zip");
+      await form.getByText(/解析成功，待保存.*science-grading-v1.1.zip/).waitFor();
+      const section = form.getByLabel(/编辑评分规则与案例/);
+      await section.selectOption("学科规则/物理/SKILL.md");
+      assert.match(await form.locator("textarea").inputValue(), /物理专项/);
+      await form.getByLabel("启用", {exact:true}).check();
+      await click("保存");
+      await page.getByText("理科通用评分测试",{exact:true}).waitFor();
+      await click("编辑与版本");
+      await form.getByText(/已保存.*science-grading-v1.1.zip/).waitFor();
+      await section.selectOption("学科规则/物理/SKILL.md");
+      await form.locator("textarea").fill("# 物理专项\\n测试更新");
+      await click("保存");
+      await page.getByText("v2",{exact:true}).waitFor();
+      await click("编辑与版本");
+      await section.selectOption("学科规则/物理/SKILL.md");
+      assert.match(await form.locator("textarea").inputValue(), /测试更新/);
+      await click("取消");
+    }
     if(name==="用户管理"){
       await click("新增教师")
       const form=page.locator(".ant-modal form")
@@ -198,6 +247,15 @@ try {
       for(const [i,value] of ["测试教师","teacher-demo",pass].entries())await form.locator("input").nth(i).fill(value)
       await click("保存")
       await page.getByText("teacher-demo · 教师",{exact:true}).waitFor()
+    }
+    if (name === "模型配置") {
+      await click("功能模型分配");
+      const pick = page.getByLabel("阅卷主模型");
+      await pick.waitFor();
+      const labels = await pick.locator("option").allInnerTexts();
+      assert(labels.some((x) => x.includes("mockFalse")), labels.join("|"));
+      assert(labels.some((x) => x.includes("mockTrue")), labels.join("|"));
+      assert(labels.some((x) => x.includes("（非视觉）")), labels.join("|"));
     }
     if (name === "3D 实验室") {
       const lab = page

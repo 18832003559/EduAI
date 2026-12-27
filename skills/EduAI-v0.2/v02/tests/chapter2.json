@@ -1,0 +1,467 @@
+{
+  "meta": {
+    "pageTitle": "第二章 声现象练习题/试题及答案-初中物理人教版八年级上册",
+    "chapter": "声现象",
+    "questionCount": 10,
+    "answerCount": 10,
+    "difficultyEstimated": true,
+    "review": "回归夹具，不入库"
+  },
+  "questions": [
+    {
+      "questionId": "EDUAI-T02-2-01",
+      "index": 1,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "回声测距"
+      ],
+      "methods": {
+        "解题方法": [
+          "往返折半"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "正对山壁发声，2 s后收到一次反射回声。声速340 m/s，求垂直距离。",
+      "stemHtml": "<p>正对山壁发声，2 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "contentHtml": "<p>正对山壁发声，2 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "340 m",
+      "answerHtml": "<p>340 m</p>",
+      "analysisText": "声程为340×2 m，距离为声程的一半。",
+      "analysisHtml": "<p>声程为340×2 m，距离为声程的一半。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-2-02",
+      "index": 2,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "频率"
+      ],
+      "methods": {
+        "解题方法": [
+          "频率比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "甲每秒振动200次，乙每秒振动220次，两者均可听见。必然成立的是哪项？",
+      "stemHtml": "<p>甲每秒振动200次，乙每秒振动220次，两者均可听见。必然成立的是哪项？</p>",
+      "contentHtml": "<p>甲每秒振动200次，乙每秒振动220次，两者均可听见。必然成立的是哪项？</p><table name=\"optionsTable\"><tr><td>A. 甲音调较高</td><td>B. 乙音调较高</td><td>C. 乙响度较大</td><td>D. 音色相同</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "甲音调较高"
+        },
+        {
+          "label": "B",
+          "text": "乙音调较高"
+        },
+        {
+          "label": "C",
+          "text": "乙响度较大"
+        },
+        {
+          "label": "D",
+          "text": "音色相同"
+        }
+      ],
+      "answerText": "B",
+      "answerHtml": "<p>B</p>",
+      "analysisText": "乙频率较高，音调较高。频率不能决定响度和音色。",
+      "analysisHtml": "<p>乙频率较高，音调较高。频率不能决定响度和音色。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-2-03",
+      "index": 3,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "回声测距"
+      ],
+      "methods": {
+        "解题方法": [
+          "往返折半"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "正对山壁发声，3 s后收到一次反射回声。声速340 m/s，求垂直距离。",
+      "stemHtml": "<p>正对山壁发声，3 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "contentHtml": "<p>正对山壁发声，3 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "510 m",
+      "answerHtml": "<p>510 m</p>",
+      "analysisText": "声程为340×3 m，距离为声程的一半。",
+      "analysisHtml": "<p>声程为340×3 m，距离为声程的一半。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-2-04",
+      "index": 4,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "频率"
+      ],
+      "methods": {
+        "解题方法": [
+          "频率比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "甲每秒振动300次，乙每秒振动330次，两者均可听见。必然成立的是哪项？",
+      "stemHtml": "<p>甲每秒振动300次，乙每秒振动330次，两者均可听见。必然成立的是哪项？</p>",
+      "contentHtml": "<p>甲每秒振动300次，乙每秒振动330次，两者均可听见。必然成立的是哪项？</p><table name=\"optionsTable\"><tr><td>A. 甲音调较高</td><td>B. 乙音调较高</td><td>C. 乙响度较大</td><td>D. 音色相同</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "甲音调较高"
+        },
+        {
+          "label": "B",
+          "text": "乙音调较高"
+        },
+        {
+          "label": "C",
+          "text": "乙响度较大"
+        },
+        {
+          "label": "D",
+          "text": "音色相同"
+        }
+      ],
+      "answerText": "B",
+      "answerHtml": "<p>B</p>",
+      "analysisText": "乙频率较高，音调较高。频率不能决定响度和音色。",
+      "analysisHtml": "<p>乙频率较高，音调较高。频率不能决定响度和音色。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-2-05",
+      "index": 5,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "回声测距"
+      ],
+      "methods": {
+        "解题方法": [
+          "往返折半"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "正对山壁发声，4 s后收到一次反射回声。声速340 m/s，求垂直距离。",
+      "stemHtml": "<p>正对山壁发声，4 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "contentHtml": "<p>正对山壁发声，4 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "680 m",
+      "answerHtml": "<p>680 m</p>",
+      "analysisText": "声程为340×4 m，距离为声程的一半。",
+      "analysisHtml": "<p>声程为340×4 m，距离为声程的一半。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-2-06",
+      "index": 6,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "频率"
+      ],
+      "methods": {
+        "解题方法": [
+          "频率比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "甲每秒振动400次，乙每秒振动440次，两者均可听见。必然成立的是哪项？",
+      "stemHtml": "<p>甲每秒振动400次，乙每秒振动440次，两者均可听见。必然成立的是哪项？</p>",
+      "contentHtml": "<p>甲每秒振动400次，乙每秒振动440次，两者均可听见。必然成立的是哪项？</p><table name=\"optionsTable\"><tr><td>A. 甲音调较高</td><td>B. 乙音调较高</td><td>C. 乙响度较大</td><td>D. 音色相同</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "甲音调较高"
+        },
+        {
+          "label": "B",
+          "text": "乙音调较高"
+        },
+        {
+          "label": "C",
+          "text": "乙响度较大"
+        },
+        {
+          "label": "D",
+          "text": "音色相同"
+        }
+      ],
+      "answerText": "B",
+      "answerHtml": "<p>B</p>",
+      "analysisText": "乙频率较高，音调较高。频率不能决定响度和音色。",
+      "analysisHtml": "<p>乙频率较高，音调较高。频率不能决定响度和音色。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-2-07",
+      "index": 7,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "回声测距"
+      ],
+      "methods": {
+        "解题方法": [
+          "往返折半"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "正对山壁发声，5 s后收到一次反射回声。声速340 m/s，求垂直距离。",
+      "stemHtml": "<p>正对山壁发声，5 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "contentHtml": "<p>正对山壁发声，5 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "850 m",
+      "answerHtml": "<p>850 m</p>",
+      "analysisText": "声程为340×5 m，距离为声程的一半。",
+      "analysisHtml": "<p>声程为340×5 m，距离为声程的一半。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-2-08",
+      "index": 8,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "频率"
+      ],
+      "methods": {
+        "解题方法": [
+          "频率比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "甲每秒振动500次，乙每秒振动550次，两者均可听见。必然成立的是哪项？",
+      "stemHtml": "<p>甲每秒振动500次，乙每秒振动550次，两者均可听见。必然成立的是哪项？</p>",
+      "contentHtml": "<p>甲每秒振动500次，乙每秒振动550次，两者均可听见。必然成立的是哪项？</p><table name=\"optionsTable\"><tr><td>A. 甲音调较高</td><td>B. 乙音调较高</td><td>C. 乙响度较大</td><td>D. 音色相同</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "甲音调较高"
+        },
+        {
+          "label": "B",
+          "text": "乙音调较高"
+        },
+        {
+          "label": "C",
+          "text": "乙响度较大"
+        },
+        {
+          "label": "D",
+          "text": "音色相同"
+        }
+      ],
+      "answerText": "B",
+      "answerHtml": "<p>B</p>",
+      "analysisText": "乙频率较高，音调较高。频率不能决定响度和音色。",
+      "analysisHtml": "<p>乙频率较高，音调较高。频率不能决定响度和音色。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-2-09",
+      "index": 9,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "回声测距"
+      ],
+      "methods": {
+        "解题方法": [
+          "往返折半"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "正对山壁发声，6 s后收到一次反射回声。声速340 m/s，求垂直距离。",
+      "stemHtml": "<p>正对山壁发声，6 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "contentHtml": "<p>正对山壁发声，6 s后收到一次反射回声。声速340 m/s，求垂直距离。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "1020 m",
+      "answerHtml": "<p>1020 m</p>",
+      "analysisText": "声程为340×6 m，距离为声程的一半。",
+      "analysisHtml": "<p>声程为340×6 m，距离为声程的一半。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-2-10",
+      "index": 10,
+      "type": "单选题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "频率"
+      ],
+      "methods": {
+        "解题方法": [
+          "频率比较"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "甲每秒振动600次，乙每秒振动660次，两者均可听见。必然成立的是哪项？",
+      "stemHtml": "<p>甲每秒振动600次，乙每秒振动660次，两者均可听见。必然成立的是哪项？</p>",
+      "contentHtml": "<p>甲每秒振动600次，乙每秒振动660次，两者均可听见。必然成立的是哪项？</p><table name=\"optionsTable\"><tr><td>A. 甲音调较高</td><td>B. 乙音调较高</td><td>C. 乙响度较大</td><td>D. 音色相同</td></tr></table>",
+      "images": [],
+      "options": [
+        {
+          "label": "A",
+          "text": "甲音调较高"
+        },
+        {
+          "label": "B",
+          "text": "乙音调较高"
+        },
+        {
+          "label": "C",
+          "text": "乙响度较大"
+        },
+        {
+          "label": "D",
+          "text": "音色相同"
+        }
+      ],
+      "answerText": "B",
+      "answerHtml": "<p>B</p>",
+      "analysisText": "乙频率较高，音调较高。频率不能决定响度和音色。",
+      "analysisHtml": "<p>乙频率较高，音调较高。频率不能决定响度和音色。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    }
+  ]
+}

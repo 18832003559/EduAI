@@ -1,0 +1,772 @@
+{
+  "meta": {
+    "pageTitle": "第一章 机械运动练习题/试题及答案-初中物理人教版八年级上册",
+    "chapter": "机械运动",
+    "questionCount": 20,
+    "answerCount": 20,
+    "difficultyEstimated": true,
+    "review": "回归夹具，不入库"
+  },
+  "questions": [
+    {
+      "questionId": "EDUAI-T02-1-01",
+      "index": 1,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "非零起点"
+      ],
+      "methods": {
+        "解题方法": [
+          "端点作差"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中绿色长条长____cm（读数估读到0.01 cm）。",
+      "stemHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-01-0.png\">",
+      "contentHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-01-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-01-0.png"
+      ],
+      "options": [],
+      "answerText": "2.00",
+      "answerHtml": "<p>2.00</p>",
+      "analysisText": "右端3.00 cm减去左端1.00 cm。",
+      "analysisHtml": "<p>右端3.00 cm减去左端1.00 cm。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-02",
+      "index": 2,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "路程图像"
+      ],
+      "methods": {
+        "解题方法": [
+          "图线分段"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "根据路程随时间变化图，求前2 s和前4 s的平均速度。",
+      "stemHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-02-0.png\">",
+      "contentHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-02-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-02-0.png"
+      ],
+      "options": [],
+      "answerText": "2 m/s；1 m/s",
+      "answerHtml": "<p>2 m/s；1 m/s</p>",
+      "analysisText": "两次总路程均为4 m，分别除以2 s和4 s。",
+      "analysisHtml": "<p>两次总路程均为4 m，分别除以2 s和4 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-03",
+      "index": 3,
+      "type": "综合题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "全程平均速度"
+      ],
+      "methods": {
+        "解题方法": [
+          "区间合计"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "机器人以2 m/s走8 m，停2 s，再以1 m/s走2 m。求总用时和全程平均速度。",
+      "stemHtml": "<p>机器人以2 m/s走8 m，停2 s，再以1 m/s走2 m。求总用时和全程平均速度。</p>",
+      "contentHtml": "<p>机器人以2 m/s走8 m，停2 s，再以1 m/s走2 m。求总用时和全程平均速度。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "8 s；1.25 m/s",
+      "answerHtml": "<p>8 s；1.25 m/s</p>",
+      "analysisText": "总时间为4+2+2=8 s，总路程10 m，二者相除。",
+      "analysisHtml": "<p>总时间为4+2+2=8 s，总路程10 m，二者相除。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-04",
+      "index": 4,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "匀速直线运动"
+      ],
+      "methods": {
+        "解题方法": [
+          "追及区间"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "甲以3 m/s从起点匀速出发，乙在前方6 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在12至16 m之间（含端点），求乙延迟时间范围。",
+      "stemHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方6 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在12至16 m之间（含端点），求乙延迟时间范围。</p>",
+      "contentHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方6 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在12至16 m之间（含端点），求乙延迟时间范围。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "2/6 s至2/2 s（含端点）",
+      "answerHtml": "<p>2/6 s至2/2 s（含端点）</p>",
+      "analysisText": "追上位置为x米时延迟秒数为x/3−(x−6)/2，随x增大而减小，代入两端即得。",
+      "analysisHtml": "<p>追上位置为x米时延迟秒数为x/3−(x−6)/2，随x增大而减小，代入两端即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-05",
+      "index": 5,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "非零起点"
+      ],
+      "methods": {
+        "解题方法": [
+          "端点作差"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中绿色长条长____cm（读数估读到0.01 cm）。",
+      "stemHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-05-0.png\">",
+      "contentHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-05-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-05-0.png"
+      ],
+      "options": [],
+      "answerText": "3.00",
+      "answerHtml": "<p>3.00</p>",
+      "analysisText": "右端4.00 cm减去左端1.00 cm。",
+      "analysisHtml": "<p>右端4.00 cm减去左端1.00 cm。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-06",
+      "index": 6,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "路程图像"
+      ],
+      "methods": {
+        "解题方法": [
+          "图线分段"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "根据路程随时间变化图，求前2 s和前4 s的平均速度。",
+      "stemHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-06-0.png\">",
+      "contentHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-06-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-06-0.png"
+      ],
+      "options": [],
+      "answerText": "3 m/s；1.5 m/s",
+      "answerHtml": "<p>3 m/s；1.5 m/s</p>",
+      "analysisText": "两次总路程均为6 m，分别除以2 s和4 s。",
+      "analysisHtml": "<p>两次总路程均为6 m，分别除以2 s和4 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-07",
+      "index": 7,
+      "type": "综合题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "全程平均速度"
+      ],
+      "methods": {
+        "解题方法": [
+          "区间合计"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "机器人以2 m/s走12 m，停3 s，再以1 m/s走3 m。求总用时和全程平均速度。",
+      "stemHtml": "<p>机器人以2 m/s走12 m，停3 s，再以1 m/s走3 m。求总用时和全程平均速度。</p>",
+      "contentHtml": "<p>机器人以2 m/s走12 m，停3 s，再以1 m/s走3 m。求总用时和全程平均速度。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "12 s；1.25 m/s",
+      "answerHtml": "<p>12 s；1.25 m/s</p>",
+      "analysisText": "总时间为6+3+3=12 s，总路程15 m，二者相除。",
+      "analysisHtml": "<p>总时间为6+3+3=12 s，总路程15 m，二者相除。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-08",
+      "index": 8,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "匀速直线运动"
+      ],
+      "methods": {
+        "解题方法": [
+          "追及区间"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "甲以3 m/s从起点匀速出发，乙在前方9 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在18至24 m之间（含端点），求乙延迟时间范围。",
+      "stemHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方9 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在18至24 m之间（含端点），求乙延迟时间范围。</p>",
+      "contentHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方9 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在18至24 m之间（含端点），求乙延迟时间范围。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "3/6 s至3/2 s（含端点）",
+      "answerHtml": "<p>3/6 s至3/2 s（含端点）</p>",
+      "analysisText": "追上位置为x米时延迟秒数为x/3−(x−9)/2，随x增大而减小，代入两端即得。",
+      "analysisHtml": "<p>追上位置为x米时延迟秒数为x/3−(x−9)/2，随x增大而减小，代入两端即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-09",
+      "index": 9,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "非零起点"
+      ],
+      "methods": {
+        "解题方法": [
+          "端点作差"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中绿色长条长____cm（读数估读到0.01 cm）。",
+      "stemHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-09-0.png\">",
+      "contentHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-09-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-09-0.png"
+      ],
+      "options": [],
+      "answerText": "4.00",
+      "answerHtml": "<p>4.00</p>",
+      "analysisText": "右端5.00 cm减去左端1.00 cm。",
+      "analysisHtml": "<p>右端5.00 cm减去左端1.00 cm。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-10",
+      "index": 10,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "路程图像"
+      ],
+      "methods": {
+        "解题方法": [
+          "图线分段"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "根据路程随时间变化图，求前2 s和前4 s的平均速度。",
+      "stemHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-10-0.png\">",
+      "contentHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-10-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-10-0.png"
+      ],
+      "options": [],
+      "answerText": "4 m/s；2 m/s",
+      "answerHtml": "<p>4 m/s；2 m/s</p>",
+      "analysisText": "两次总路程均为8 m，分别除以2 s和4 s。",
+      "analysisHtml": "<p>两次总路程均为8 m，分别除以2 s和4 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-11",
+      "index": 11,
+      "type": "综合题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "全程平均速度"
+      ],
+      "methods": {
+        "解题方法": [
+          "区间合计"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "机器人以2 m/s走16 m，停4 s，再以1 m/s走4 m。求总用时和全程平均速度。",
+      "stemHtml": "<p>机器人以2 m/s走16 m，停4 s，再以1 m/s走4 m。求总用时和全程平均速度。</p>",
+      "contentHtml": "<p>机器人以2 m/s走16 m，停4 s，再以1 m/s走4 m。求总用时和全程平均速度。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "16 s；1.25 m/s",
+      "answerHtml": "<p>16 s；1.25 m/s</p>",
+      "analysisText": "总时间为8+4+4=16 s，总路程20 m，二者相除。",
+      "analysisHtml": "<p>总时间为8+4+4=16 s，总路程20 m，二者相除。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-12",
+      "index": 12,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "匀速直线运动"
+      ],
+      "methods": {
+        "解题方法": [
+          "追及区间"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "甲以3 m/s从起点匀速出发，乙在前方12 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在24至32 m之间（含端点），求乙延迟时间范围。",
+      "stemHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方12 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在24至32 m之间（含端点），求乙延迟时间范围。</p>",
+      "contentHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方12 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在24至32 m之间（含端点），求乙延迟时间范围。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "4/6 s至4/2 s（含端点）",
+      "answerHtml": "<p>4/6 s至4/2 s（含端点）</p>",
+      "analysisText": "追上位置为x米时延迟秒数为x/3−(x−12)/2，随x增大而减小，代入两端即得。",
+      "analysisHtml": "<p>追上位置为x米时延迟秒数为x/3−(x−12)/2，随x增大而减小，代入两端即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-13",
+      "index": 13,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "非零起点"
+      ],
+      "methods": {
+        "解题方法": [
+          "端点作差"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中绿色长条长____cm（读数估读到0.01 cm）。",
+      "stemHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-13-0.png\">",
+      "contentHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-13-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-13-0.png"
+      ],
+      "options": [],
+      "answerText": "5.00",
+      "answerHtml": "<p>5.00</p>",
+      "analysisText": "右端6.00 cm减去左端1.00 cm。",
+      "analysisHtml": "<p>右端6.00 cm减去左端1.00 cm。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-14",
+      "index": 14,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "路程图像"
+      ],
+      "methods": {
+        "解题方法": [
+          "图线分段"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "根据路程随时间变化图，求前2 s和前4 s的平均速度。",
+      "stemHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-14-0.png\">",
+      "contentHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-14-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-14-0.png"
+      ],
+      "options": [],
+      "answerText": "5 m/s；2.5 m/s",
+      "answerHtml": "<p>5 m/s；2.5 m/s</p>",
+      "analysisText": "两次总路程均为10 m，分别除以2 s和4 s。",
+      "analysisHtml": "<p>两次总路程均为10 m，分别除以2 s和4 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-15",
+      "index": 15,
+      "type": "综合题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "全程平均速度"
+      ],
+      "methods": {
+        "解题方法": [
+          "区间合计"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "机器人以2 m/s走20 m，停5 s，再以1 m/s走5 m。求总用时和全程平均速度。",
+      "stemHtml": "<p>机器人以2 m/s走20 m，停5 s，再以1 m/s走5 m。求总用时和全程平均速度。</p>",
+      "contentHtml": "<p>机器人以2 m/s走20 m，停5 s，再以1 m/s走5 m。求总用时和全程平均速度。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "20 s；1.25 m/s",
+      "answerHtml": "<p>20 s；1.25 m/s</p>",
+      "analysisText": "总时间为10+5+5=20 s，总路程25 m，二者相除。",
+      "analysisHtml": "<p>总时间为10+5+5=20 s，总路程25 m，二者相除。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-16",
+      "index": 16,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "匀速直线运动"
+      ],
+      "methods": {
+        "解题方法": [
+          "追及区间"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "甲以3 m/s从起点匀速出发，乙在前方15 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在30至40 m之间（含端点），求乙延迟时间范围。",
+      "stemHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方15 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在30至40 m之间（含端点），求乙延迟时间范围。</p>",
+      "contentHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方15 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在30至40 m之间（含端点），求乙延迟时间范围。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "5/6 s至5/2 s（含端点）",
+      "answerHtml": "<p>5/6 s至5/2 s（含端点）</p>",
+      "analysisText": "追上位置为x米时延迟秒数为x/3−(x−15)/2，随x增大而减小，代入两端即得。",
+      "analysisHtml": "<p>追上位置为x米时延迟秒数为x/3−(x−15)/2，随x增大而减小，代入两端即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-17",
+      "index": 17,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "非零起点"
+      ],
+      "methods": {
+        "解题方法": [
+          "端点作差"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "图中绿色长条长____cm（读数估读到0.01 cm）。",
+      "stemHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-17-0.png\">",
+      "contentHtml": "<p>图中绿色长条长____cm（读数估读到0.01 cm）。</p><img src=\"images/EDUAI-T02-1-17-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-17-0.png"
+      ],
+      "options": [],
+      "answerText": "6.00",
+      "answerHtml": "<p>6.00</p>",
+      "analysisText": "右端7.00 cm减去左端1.00 cm。",
+      "analysisHtml": "<p>右端7.00 cm减去左端1.00 cm。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-18",
+      "index": 18,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "路程图像"
+      ],
+      "methods": {
+        "解题方法": [
+          "图线分段"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "根据路程随时间变化图，求前2 s和前4 s的平均速度。",
+      "stemHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-18-0.png\">",
+      "contentHtml": "<p>根据路程随时间变化图，求前2 s和前4 s的平均速度。</p><img src=\"images/EDUAI-T02-1-18-0.png\">",
+      "images": [
+        "images/EDUAI-T02-1-18-0.png"
+      ],
+      "options": [],
+      "answerText": "6 m/s；3 m/s",
+      "answerHtml": "<p>6 m/s；3 m/s</p>",
+      "analysisText": "两次总路程均为12 m，分别除以2 s和4 s。",
+      "analysisHtml": "<p>两次总路程均为12 m，分别除以2 s和4 s。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-19",
+      "index": 19,
+      "type": "综合题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "全程平均速度"
+      ],
+      "methods": {
+        "解题方法": [
+          "区间合计"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "机器人以2 m/s走24 m，停6 s，再以1 m/s走6 m。求总用时和全程平均速度。",
+      "stemHtml": "<p>机器人以2 m/s走24 m，停6 s，再以1 m/s走6 m。求总用时和全程平均速度。</p>",
+      "contentHtml": "<p>机器人以2 m/s走24 m，停6 s，再以1 m/s走6 m。求总用时和全程平均速度。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "24 s；1.25 m/s",
+      "answerHtml": "<p>24 s；1.25 m/s</p>",
+      "analysisText": "总时间为12+6+6=24 s，总路程30 m，二者相除。",
+      "analysisHtml": "<p>总时间为12+6+6=24 s，总路程30 m，二者相除。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-1-20",
+      "index": 20,
+      "type": "计算题",
+      "difficulty": {
+        "name": "较难",
+        "value": 0.4
+      },
+      "knowledgePoints": [
+        "匀速直线运动"
+      ],
+      "methods": {
+        "解题方法": [
+          "追及区间"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "甲以3 m/s从起点匀速出发，乙在前方18 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在36至48 m之间（含端点），求乙延迟时间范围。",
+      "stemHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方18 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在36至48 m之间（含端点），求乙延迟时间范围。</p>",
+      "contentHtml": "<p>甲以3 m/s从起点匀速出发，乙在前方18 m处等待，随后以2 m/s同向匀速出发。若首次追上时距起点在36至48 m之间（含端点），求乙延迟时间范围。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "6/6 s至6/2 s（含端点）",
+      "answerHtml": "<p>6/6 s至6/2 s（含端点）</p>",
+      "analysisText": "追上位置为x米时延迟秒数为x/3−(x−18)/2，随x增大而减小，代入两端即得。",
+      "analysisHtml": "<p>追上位置为x米时延迟秒数为x/3−(x−18)/2，随x增大而减小，代入两端即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    }
+  ]
+}

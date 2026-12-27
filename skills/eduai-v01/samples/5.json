@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "pageTitle": "第五章 透镜及其应用练习题/试题及答案-初中物理人教版八年级上册",
+    "chapter": "透镜及其应用",
+    "questionCount": 1,
+    "answerCount": 1,
+    "difficultyEstimated": true,
+    "review": "待教师及独立复核"
+  },
+  "questions": [
+    {
+      "questionId": "EDUAI-V01-SAMPLE-5",
+      "index": 1,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "等大成像"
+      ],
+      "methods": {
+        "解题方法": [
+          "光具座位置差"
+        ],
+        "关键能力": [
+          "知识理解与运用能力",
+          "数学工具应用能力"
+        ],
+        "实验": [
+          "探究凸透镜成像的规律"
+        ]
+      },
+      "stemText": "光具座上物体、凸透镜、光屏依次在12 cm、42 cm、72 cm处，屏上得到清晰等大的像。求焦距并说明依据。",
+      "stemHtml": "<p>光具座上物体、凸透镜、光屏依次在12 cm、42 cm、72 cm处，屏上得到清晰等大的像。求焦距并说明依据。</p>",
+      "contentHtml": "<p>光具座上物体、凸透镜、光屏依次在12 cm、42 cm、72 cm处，屏上得到清晰等大的像。求焦距并说明依据。</p>",
+      "options": [],
+      "images": [],
+      "answerText": "15 cm",
+      "analysisText": "物距和像距均为30 cm，等大实像时物距为二倍焦距，焦距为15 cm。",
+      "answerHtml": "<p>15 cm</p>",
+      "analysisHtml": "<p>物距和像距均为30 cm，等大实像时物距为二倍焦距，焦距为15 cm。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI原创"
+      },
+      "detailUrl": "",
+      "bankId": "EDUAI",
+      "page": 1,
+      "scrapedAt": ""
+    }
+  ]
+}

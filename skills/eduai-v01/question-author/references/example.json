@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "pageTitle": "第二章 声现象练习题/试题及答案-初中物理人教版八年级上册",
+    "chapter": "声现象",
+    "questionCount": 1,
+    "answerCount": 1,
+    "difficultyEstimated": true,
+    "review": "待教师及独立复核"
+  },
+  "questions": [
+    {
+      "questionId": "EDUAI-V01-SAMPLE-2",
+      "index": 1,
+      "type": "单选题",
+      "difficulty": {
+        "name": "容易",
+        "value": 0.92
+      },
+      "knowledgePoints": [
+        "音色"
+      ],
+      "methods": {
+        "解题方法": [
+          "特征辨析"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "两件乐器发声音调和响度均相同，仍能分辨乐器，主要依据是什么？",
+      "stemHtml": "<p>两件乐器发声音调和响度均相同，仍能分辨乐器，主要依据是什么？</p>",
+      "contentHtml": "<p>两件乐器发声音调和响度均相同，仍能分辨乐器，主要依据是什么？</p>",
+      "options": [
+        {
+          "label": "A",
+          "text": "音调"
+        },
+        {
+          "label": "B",
+          "text": "响度"
+        },
+        {
+          "label": "C",
+          "text": "音色"
+        },
+        {
+          "label": "D",
+          "text": "声速"
+        }
+      ],
+      "images": [],
+      "answerText": "C",
+      "analysisText": "音调与响度相同，不同乐器的音色仍可不同；声速不能代表乐器特征。",
+      "answerHtml": "<p>C</p>",
+      "analysisHtml": "<p>音调与响度相同，不同乐器的音色仍可不同；声速不能代表乐器特征。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI原创"
+      },
+      "detailUrl": "",
+      "bankId": "EDUAI",
+      "page": 1,
+      "scrapedAt": ""
+    }
+  ]
+}

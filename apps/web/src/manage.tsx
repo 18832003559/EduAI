@@ -15,6 +15,40 @@ import {
   task,
 } from "./shared";
 
+function kbIds(knowledge: any) {
+  const values =
+    typeof knowledge === "object" && knowledge
+      ? Object.values(knowledge)
+      : [knowledge];
+  return values.filter(Boolean).map(String);
+}
+function kbMap(knowledge: any, entries: any[]) {
+  if (typeof knowledge === "object" && knowledge)
+    return Object.fromEntries(
+      Object.entries(knowledge).map(([stage, id]) => [
+        stage,
+        id ? String(id) : "",
+      ]),
+    );
+  if (!knowledge) return {};
+  const kb = entries.find((x) => x.id === String(knowledge));
+  return kb ? { [kb.stage]: String(knowledge) } : {};
+}
+const skillIntros: Record<string, string> = {
+  助教: "物理教学问答助手",
+  诊断: "学情诊断分析",
+  组卷: "按条件智能组卷",
+  识题: "识别题目内容",
+  阅卷: "AI 阅卷批改",
+  阅卷评分: "理科通用阅卷评分",
+  变式: "生成错题变式练习",
+  生成答案: "生成参考答案与解析",
+};
+function skillIntro(x: any) {
+  if (x.data?.admission) return "入学学情诊断";
+  return skillIntros[x.feature] || x.feature || "通用技能";
+}
+
 function KnowledgeDetail({ entry, entries, close }: any) {
   const [query, setQuery] = useState(""),
     [hits, setHits] = useState<any[]>(),
@@ -23,7 +57,7 @@ function KnowledgeDetail({ entry, entries, close }: any) {
     .split(/\r?\n/)
     .filter((line) => /^#{1,6}\s/.test(line));
   const skills = entries
-    .filter((x) => x.data.knowledge === entry.id)
+    .filter((x) => kbIds(x.data.knowledge).includes(entry.id))
     .map((x) => x.name);
   return (
     <Modal open title={entry.name} footer={null} onCancel={close}>
@@ -86,11 +120,13 @@ function Resources({ admin, me, page }: any) {
     catalog = useData("/catalog", v) || [];
   const [detail, view] = useState<any>();
   const [stage, chooseStage] = useState("");
+  const skill = page === "技能";
   const list = entries.filter(
     (x) =>
-      x.kind === page && x.name.includes(term) && (!stage || x.stage === stage),
+      x.kind === page &&
+      x.name.includes(term) &&
+      (skill || !stage || x.stage === stage),
   );
-  const skill = page === "技能";
   const close = () => open(null);
   const done = () => bump((x) => x + 1);
   return (
@@ -106,11 +142,11 @@ function Resources({ admin, me, page }: any) {
           <button
             className="primary"
             onClick={() =>
-              open({
-                stage: stage || "初中",
-                kind: page,
-                feature: skill ? "诊断" : "",
-              })
+              open(
+                skill
+                  ? { kind: page, feature: "诊断", knowledge: {} }
+                  : { stage: stage || "初中", kind: page, feature: "" },
+              )
             }
           >
             ＋ {skill ? "添加技能" : "新建知识库"}
@@ -119,7 +155,7 @@ function Resources({ admin, me, page }: any) {
       </div>
       <div className="line">
         {skill ? (
-          <small>物理 · 支持导入 Markdown、完整 ZIP 技能包或在线编辑</small>
+          <small>支持导入 Markdown、完整 ZIP 技能包或在线编辑</small>
         ) : (
           <div className="row">
             {["", ...stages].map((s) => (
@@ -145,103 +181,117 @@ function Resources({ admin, me, page }: any) {
         </Empty>
       )}
       <div className={skill ? "skills" : "knowledgeGrid"}>
-        {list.map((x) => (
-          <section className="panel" key={x.id}>
-            <div className="line">
-              <div className="row">
+        {list.map((x) =>
+          skill ? (
+            <section className="panel skillCard" key={x.id}>
+              <div className="line">
                 <h2>{x.name}</h2>
-                <em className="blueTag">{x.stage}物理</em>
-                {skill && (
-                  <em>
-                    {x.data.admission ? "入学诊断 · 10 个子技能" : x.feature}
-                  </em>
-                )}
-                {x.data.pointCount > 0 && (
-                  <em>入学诊断 · {x.data.pointCount} 个知识点</em>
-                )}
-                <em>{x.public ? "公共" : "个人"}</em>
                 <em>v{x.version}</em>
-                <em className={x.enabled ? "" : "mutedTag"}>
-                  {x.enabled ? "已启用" : "未启用"}
-                </em>
               </div>
-              {me.id === x.owner && (
-                <button
-                  onClick={async () =>
-                    open({
-                      ...x,
-                      ...x.data,
-                      versions: await api("/resources/" + x.id + "/versions"),
-                    })
-                  }
-                >
-                  编辑与版本
-                </button>
-              )}
-            </div>
-            {skill && (
-              <>
-                <p>
-                  关联知识库　
-                  {entries.find((k) => k.id === x.data.knowledge)?.name || "无"}
-                  　模型　{x.data.model ? "#" + x.data.model : "按功能分配"}
-                </p>
-                <div className="excerpt">{x.data.text?.slice(0, 98)}</div>
-              </>
-            )}
-            <div className="line">
-              <small>
-                {skill
-                  ? x.feature +
-                    " · " +
-                    Object.keys(x.data.docs || {}).length +
-                    " 个文件"
-                  : entries.filter((r) => r.data.knowledge === x.id).length +
-                    " 个关联技能"}
-              </small>
-              {skill &&
-                !x.data.admission &&
-                ["诊断", "助教", "识题", "生成答案", "组卷"].includes(
-                  x.feature,
-                ) && (
-                  <button
-                    onClick={async () => {
-                      const promptText = prompt(
-                        "输入脱敏试跑材料。将调用模型并记录用量，不写入学生档案。",
-                      );
-                      if (promptText) {
-                        const result = await task({
-                          feature: x.feature,
-                          trial: true,
-                          prompt: promptText,
-                          stage: x.stage,
-                          skill: x.id,
-                          directory: catalog
-                            .filter(
-                              (c) => c.stage === x.stage && c.kind === "章节",
-                            )
-                            .map((c) => c.name),
-                          book: "测试教材",
-                        });
-                        alert(JSON.stringify(result, null, 2));
+              <p className="skillIntro">{skillIntro(x)}</p>
+              <div className="line">
+                <small>
+                  {x.public ? "公共" : "个人"} ·{" "}
+                  {x.enabled ? "已启用" : "未启用"}
+                </small>
+                <div className="row">
+                  {me.id === x.owner && (
+                    <button
+                      onClick={async () =>
+                        open({
+                          ...x,
+                          ...x.data,
+                          knowledge: kbMap(x.data.knowledge, entries),
+                          versions: await api(
+                            "/resources/" + x.id + "/versions",
+                          ),
+                        })
                       }
-                    }}
+                    >
+                      编辑与版本
+                    </button>
+                  )}
+                  {!x.data.admission &&
+                    ["诊断", "助教", "识题", "生成答案", "组卷"].includes(
+                      x.feature,
+                    ) && (
+                      <button
+                        onClick={async () => {
+                          const promptText = prompt(
+                            "输入脱敏试跑材料。将调用模型并记录用量，不写入学生档案。",
+                          );
+                          if (promptText) {
+                            const sampleStage = x.stage || "初中";
+                            const result = await task({
+                              feature: x.feature,
+                              trial: true,
+                              prompt: promptText,
+                              stage: sampleStage,
+                              skill: x.id,
+                              directory: catalog
+                                .filter(
+                                  (c) =>
+                                    c.stage === sampleStage &&
+                                    c.kind === "章节",
+                                )
+                                .map((c) => c.name),
+                              book: "测试教材",
+                            });
+                            alert(JSON.stringify(result, null, 2));
+                          }
+                        }}
+                      >
+                        技能试跑
+                      </button>
+                    )}
+                </div>
+              </div>
+            </section>
+          ) : (
+            <section className="panel" key={x.id}>
+              <div className="line">
+                <div className="row">
+                  <h2>{x.name}</h2>
+                  <em className="blueTag">
+                    {x.stage}
+                    {x.data.science ? "数理化生" : "物理"}
+                  </em>
+                  {x.data.pointCount > 0 && (
+                    <em>入学诊断 · {x.data.pointCount} 个知识点</em>
+                  )}
+                  <em>{x.public ? "公共" : "个人"}</em>
+                  <em>v{x.version}</em>
+                  <em className={x.enabled ? "" : "mutedTag"}>
+                    {x.enabled ? "已启用" : "未启用"}
+                  </em>
+                </div>
+                {me.id === x.owner && (
+                  <button
+                    onClick={async () =>
+                      open({
+                        ...x,
+                        ...x.data,
+                        versions: await api("/resources/" + x.id + "/versions"),
+                      })
+                    }
                   >
-                    技能试跑
+                    编辑与版本
                   </button>
                 )}
-              {!skill && (
+              </div>
+              <div className="line">
+                <small>
+                  {entries.filter((r) =>
+                    kbIds(r.data.knowledge).includes(x.id),
+                  ).length + " 个关联技能"}
+                </small>
                 <button className="active" onClick={() => view(x)}>
                   查看与检索
                 </button>
-              )}{" "}
-            </div>
-            <details>
-              <summary>查看内容</summary>
-              <pre>{x.data.text}</pre>
-            </details>
-          </section>
-        ))}
+              </div>
+            </section>
+          ),
+        )}
       </div>
       {detail && (
         <KnowledgeDetail
@@ -320,8 +370,9 @@ function Resources({ admin, me, page }: any) {
             initial={edit}
             fields={[
               ["name", "名称", "text", 1],
-              ["stage", "学段", stages, 1],
-              ...(skill ? [["feature", "应用功能", features, 1]] : []),
+              ...(skill
+                ? [["feature", "应用功能", [...features, "阅卷评分"], 1]]
+                : [["stage", "学段", stages, 1]]),
               ["enabled", "启用", "check"],
               ...(admin ? [["public", "全平台公共", "check"]] : []),
             ]}
@@ -331,30 +382,56 @@ function Resources({ admin, me, page }: any) {
               await api("/resources", {
                 ...b,
                 versions: undefined,
+                scoringStatus: undefined,
                 data: undefined,
+                ...(skill
+                  ? {
+                      stage: "",
+                      knowledge: Object.fromEntries(
+                        Object.entries(kbMap(b.knowledge, entries)).filter(
+                          ([, v]) => v,
+                        ),
+                      ),
+                    }
+                  : {}),
               });
               done();
             }}
           >
             {(b, set) => (
               <>
-                {skill && (
-                  <label>
-                    绑定知识库
-                    <Sel
-                      options={entries.filter(
-                        (x) =>
-                          x.kind === "知识库" &&
-                          x.stage === b.stage &&
-                          (!intakePackage(b) ||
-                            (x.data.pointCount && (!b.public || x.public))) &&
-                          (x.enabled ||
-                            (intakePackage(b) && x.id === b.knowledge)),
-                      )}
-                      value={b.knowledge}
-                      onChange={(knowledge) => set({ ...b, knowledge })}
-                    />
-                  </label>
+                {skill && b.feature !== "阅卷评分" && (
+                  <>
+                    {stages.map((st: string) => {
+                      const bound = kbMap(b.knowledge, entries);
+                      return (
+                        <label key={st}>
+                          {st}知识库
+                          <Sel
+                            options={entries.filter(
+                              (x) =>
+                                x.kind === "知识库" &&
+                                x.stage === st &&
+                                (!intakePackage(b) ||
+                                  (x.data.pointCount &&
+                                    (!b.public || x.public))) &&
+                                (x.enabled ||
+                                  (intakePackage(b) && x.id === bound[st])),
+                            )}
+                            value={bound[st] || ""}
+                            onChange={(id) =>
+                              set({ ...b, knowledge: { ...bound, [st]: id } })
+                            }
+                          />
+                        </label>
+                      );
+                    })}
+                    <small>
+                      按学段分别绑定，运行时按学生学段自动使用对应知识库；可只绑一个学段，也可都绑。
+                      {intakePackage(b) &&
+                        " 入学诊断目前仅支持初中学生，映射知识库请绑定初中。"}
+                    </small>
+                  </>
                 )}
                 {b.versions && (
                   <label>
@@ -370,7 +447,20 @@ function Resources({ admin, me, page }: any) {
                       }))}
                       onChange={(id) => {
                         const r = b.versions.find((x) => x.id === id)?.data;
-                        if (r) set({ ...b, mappingText: "", ...r, ...r.data });
+                        if (r)
+                          set({
+                            ...b,
+                            mappingText: "",
+                            scoringFile: undefined,
+                            scoringStatus: "已载入历史版本，待保存",
+                            ...r,
+                            ...r.data,
+                            ...(skill
+                              ? {
+                                  knowledge: kbMap(r.data.knowledge, entries),
+                                }
+                              : {}),
+                          });
                       }}
                     />
                   </label>
@@ -859,11 +949,13 @@ function ModelAssignments({ version, changed }: any) {
   }
   return (
     <section className="panel">
-      <p>未指定时沿用模型渠道的默认分配。图片任务仅列出已启用的视觉模型。</p>
+      <p>
+        未指定时沿用模型渠道的默认分配，图片任务默认仅匹配视觉模型。每个功能均可选择全部已启用模型，手选非视觉模型执行图片任务时可能失败。
+      </p>
       {data.routes.map((row) => {
         const name = row.name;
         const selected = draft[name] || row;
-        const options = data.options.filter((m) => !row.vision || m.vision);
+        const options = data.options;
         return (
           <div
             className="line"
@@ -913,9 +1005,7 @@ function ModelAssignments({ version, changed }: any) {
                     >
                       <option value="" disabled={primary}>
                         {!options.length
-                          ? row.vision
-                            ? "暂无视觉模型"
-                            : "暂无可用模型"
+                          ? "暂无可用模型"
                           : primary
                             ? "请选择主模型"
                             : "未设置"}
@@ -927,6 +1017,7 @@ function ModelAssignments({ version, changed }: any) {
                             {m.name}
                             {m.name !== m.model ? " · " + m.model : ""} · #
                             {m.id}
+                            {row.vision && !m.vision ? "（非视觉）" : ""}
                           </option>
                         ))}
                     </select>
@@ -972,7 +1063,6 @@ function ModelAssignments({ version, changed }: any) {
 
 function intakePackage(b: any) {
   return (
-    b.stage === "初中" &&
     b.feature === "诊断" &&
     b.docs?.["workflow.json"] &&
     b.docs?.["10/SKILL.md"]
@@ -981,9 +1071,11 @@ function intakePackage(b: any) {
 function ResourceFiles({ skill, b, set }: any) {
   const [part, select] = useState("SKILL.md");
   const [loading, wait] = useState(false);
-  const special = skill && intakePackage(b);
+  const scoring = skill && b.feature === "阅卷评分";
+  const special =
+    skill && (intakePackage(b) || (scoring && b.docs?.["workflow.json"]));
   const current = special && b.docs[part] !== undefined ? part : "SKILL.md";
-  const diagnostic = skill && b.stage === "初中" && b.feature === "诊断";
+  const diagnostic = skill && b.feature === "诊断";
   async function upload(e, mapping = false) {
     const f = e.target.files?.[0];
     if (!f) return;
@@ -1001,13 +1093,19 @@ function ResourceFiles({ skill, b, set }: any) {
       form.append("file", f);
       const docs = skill
         ? await api(
-            "/resources/package" + (diagnostic ? "?diagnostic=true" : ""),
+            "/resources/package" +
+              (scoring
+                ? "?scoring=true"
+                : diagnostic
+                  ? "?diagnostic=true"
+                  : ""),
             form,
           )
         : {};
       const text = skill ? docs["SKILL.md"] : await f.text();
       select("SKILL.md");
-      set((x) => ({ ...x, name: x.name || f.name, docs, text }));
+      set((x) => ({ ...x, name: x.name || f.name, docs, text,
+        ...(scoring ? { scoringFile: f.name, scoringStatus: "解析成功，待保存" } : {}) }));
     } catch (e) {
       warn(e);
     } finally {
@@ -1018,18 +1116,41 @@ function ResourceFiles({ skill, b, set }: any) {
   return (
     <>
       <label>
-        {skill ? "上传技能（MD / ZIP）" : "上传知识库正文（MD）"}
+        {scoring
+          ? "上传理科评分包（ZIP）"
+          : skill
+            ? "上传技能（MD / ZIP）"
+            : "上传知识库正文（MD）"}
         <input
           type="file"
-          accept={skill ? ".md,.zip" : ".md"}
+          hidden={scoring}
+          style={scoring ? {display:"none"} : undefined}
+          accept={scoring ? ".zip" : skill ? ".md,.zip" : ".md"}
           disabled={loading}
           onChange={(e) => upload(e)}
         />
+        {scoring && (
+          <span className="row" style={{cursor:"pointer", overflowWrap:"anywhere"}}>
+            <span style={{color:"var(--primary, #08796e)", textDecoration:"underline"}}>
+              {special ? "重新选择 ZIP" : "选择 ZIP"}
+            </span>
+            <span role="status">
+              {loading ? "正在解析…" : special
+                ? [b.scoringStatus || "已保存", b.scoringFile, Object.keys(b.docs).length + " 个文件"].filter(Boolean).join(" · ")
+                : "尚未选择评分包"}
+            </span>
+          </span>
+        )}
       </label>
+      {scoring && (
+        <small>
+          启用后自动用于普通 AI 阅卷和入学诊断。个人优先于公共，手动指定的普通阅卷技能优先。无需绑定知识库。同一老师的相同试卷复用细则，保存新版本后重新生成。
+        </small>
+      )}
       {diagnostic && (
         <small>
           入学诊断请上传包含主 SKILL.md、workflow.json 和 01–10 子技能的
-          ZIP，再绑定已启用的初中映射知识库。普通诊断仍可用单个 MD。
+          ZIP，再绑定已启用的映射知识库。普通诊断仍可用单个 MD。
         </small>
       )}
       {!skill && b.stage === "初中" && (
@@ -1064,12 +1185,16 @@ function ResourceFiles({ skill, b, set }: any) {
       )}
       {special ? (
         <label>
-          编辑诊断模块
+          {scoring ? "编辑评分规则与案例" : "编辑诊断模块"}
           <select value={current} onChange={(e) => select(e.target.value)}>
             {[
               "SKILL.md",
               ...Object.keys(b.docs)
-                .filter((k) => k.endsWith("/SKILL.md"))
+                .filter(
+                  (k) =>
+                    k.endsWith("/SKILL.md") ||
+                    (scoring && k.startsWith("评分案例/")),
+                )
                 .sort(),
               "workflow.json",
             ].map((k) => (

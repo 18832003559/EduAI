@@ -2,12 +2,13 @@
 
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
-from .resources import bundle, normalize_package, is_intake, parse_json
+from .resources import bundle, bound_knowledge, normalize_package, is_intake, parse_json
 import json
 import re
 
 from ..db import fail, jobs, one
 from ..bank import asset
+from ..answer_markers import unanswered
 
 VERSION = "EduAI 1.6"
 
@@ -123,7 +124,9 @@ def prepare_intake(db, user, student, b, exam, pinned=None):
         prompt=text(b.get("prompt", ""), 1500, False),
     )
     if b["intake"] == "read":
-        ctx["binding"], _, _ = bundle(db, user, b.get("skill"), pinned)
+        ctx["binding"], _, _ = bundle(
+            db, user, b.get("skill"), pinned, stage=student["stage"]
+        )
         if (
             not pinned
             and b.get("expected")
@@ -192,7 +195,9 @@ def prepare_intake(db, user, student, b, exam, pinned=None):
     prior = prev["result"]
     binding = prev["data"]["context"].get("binding")
     check(binding, "此识别任务没有绑定上传资源，请重新识别")
-    ctx["binding"], _, _ = bundle(db, user, binding["skill"]["id"], binding)
+    ctx["binding"], _, _ = bundle(
+        db, user, binding["skill"]["id"], binding, stage=student["stage"]
+    )
     items = review(b["items"], prior["items"], bool(prior.get("paper")))
     check(
         any(q["score"] is not None or q["answer"] for q in items), "没有可用的作答证据"
@@ -219,7 +224,7 @@ def review(rows, originals, fixed):
         used.add(no)
         if fixed:
             check(no == originals[i]["no"], "题号与原卷不一致")
-            item = dict(originals[i])
+            item = {k:v for k,v in originals[i].items() if k not in ("status","needsReview")}
         else:
             item = dict(
                 no=no,
@@ -230,14 +235,16 @@ def review(rows, originals, fixed):
             )
         check(item["total"], "请为每题补充满分")
         item.update(
-            answer=text(row.get("answer", ""), 3000, False),
-            reason=text(row.get("reason", ""), required=False),
+            answer=text(row.get("answer", ""), 12000, False),
+            reason=text(row.get("reason", ""), 12000, required=False),
             score=amount(row.get("score"), item["total"]),
         )
-        check(
-            item["score"] is None or item["answer"],
-            "缺失作答请保留待核，确认空白请填写“空白”",
-        )
+        if not item["answer"] and (item["score"] == 0 or row.get("reviewed") is True):
+            item["answer"] = "空白"
+            if item["score"] is None:
+                item["score"] = 0
+        check(item["score"] is None or item["answer"], "空白题不能得分")
+        check(not item["score"] or not unanswered(item["answer"]), "空白题不能得分")
         result.append(item)
     return result
 
@@ -263,10 +270,10 @@ def recognition(ctx, raw):
                 total=amount(row.get("total")),
                 chapter=text(row.get("chapter") or "待归类", 100),
             )
-        answer = text(row.get("answer") or "", 3000, False)
+        answer = text(row.get("answer") or "", 12000, False)
         item.update(
             answer=answer,
-            reason=text(row.get("reason") or "待教师核对"),
+            reason=text(row.get("reason") or "待教师核对",12000),
             score=(
                 amount(row.get("score"), item["total"])
                 if answer and item["total"]
@@ -343,11 +350,12 @@ def analyze(ctx, raw, matches, entries):
     for x in raw["points"]:
         refs = references(x, ctx)
         code = x["id"]
+        check(code not in seen, f"知识编号重复，每个编号只能写一次：{code}")
+        check(code in entries, f"知识编号不在知识库：{code}")
+        outside = [n for n in refs if code not in matches[n]]
         check(
-            code not in seen
-            and code in entries
-            and all(code in matches[n] for n in refs),
-            "知识编号重复或与题目候选不符",
+            not outside,
+            f"知识编号 {code} 不在题号 {'、'.join(outside)} 的候选内",
         )
         seen.add(code)
         check(
@@ -357,7 +365,7 @@ def analyze(ctx, raw, matches, entries):
         )
         stable = (
             sum(
-                ctx["evidence"][n]["answer"] not in ("", "空白", "未作答", "未辨认")
+                not unanswered(ctx["evidence"][n]["answer"]) and ctx["evidence"][n]["answer"] != "未辨认"
                 and ctx["evidence"][n]["score"] is not None
                 for n in refs
             )

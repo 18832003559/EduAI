@@ -1,0 +1,767 @@
+{
+  "meta": {
+    "pageTitle": "第六章 质量与密度练习题/试题及答案-初中物理人教版八年级上册",
+    "chapter": "质量与密度",
+    "questionCount": 20,
+    "answerCount": 20,
+    "difficultyEstimated": true,
+    "review": "回归夹具，不入库"
+  },
+  "questions": [
+    {
+      "questionId": "EDUAI-T02-6-01",
+      "index": 1,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "差量法"
+      ],
+      "methods": {
+        "解题方法": [
+          "差量测密度"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "差量测密度"
+        ]
+      },
+      "stemText": "倒液前杯和液体总质量66 g，倒入干燥量筒后杯和剩液共50 g，量筒读数20 mL。无洒漏。求液体密度，说明为何无需称空杯。",
+      "stemHtml": "<p>倒液前杯和液体总质量66 g，倒入干燥量筒后杯和剩液共50 g，量筒读数20 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "contentHtml": "<p>倒液前杯和液体总质量66 g，倒入干燥量筒后杯和剩液共50 g，量筒读数20 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "0.8 g/cm³；杯质量在相减时抵消。",
+      "answerHtml": "<p>0.8 g/cm³；杯质量在相减时抵消。</p>",
+      "analysisText": "质量差16 g对应量筒内20 cm³液体，相除得密度。",
+      "analysisHtml": "<p>质量差16 g对应量筒内20 cm³液体，相除得密度。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-02",
+      "index": 2,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "空腔体积"
+      ],
+      "methods": {
+        "解题方法": [
+          "空腔体积"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "铝件只有一个密闭空腔，外形体积24 cm³，质量54 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。",
+      "stemHtml": "<p>铝件只有一个密闭空腔，外形体积24 cm³，质量54 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "contentHtml": "<p>铝件只有一个密闭空腔，外形体积24 cm³，质量54 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "4 cm³",
+      "answerHtml": "<p>4 cm³</p>",
+      "analysisText": "实铝体积为质量除以密度，即20 cm³，外形体积减去它即得。",
+      "analysisHtml": "<p>实铝体积为质量除以密度，即20 cm³，外形体积减去它即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-03",
+      "index": 3,
+      "type": "简答题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "气泡偏差"
+      ],
+      "methods": {
+        "解题方法": [
+          "误差方向"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "将干燥时质量为60 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。",
+      "stemHtml": "<p>将干燥时质量为60 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "contentHtml": "<p>将干燥时质量为60 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "偏小。",
+      "answerHtml": "<p>偏小。</p>",
+      "analysisText": "气泡使测得体积偏大，质量不变，密度偏小。",
+      "analysisHtml": "<p>气泡使测得体积偏大，质量不变，密度偏小。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-04",
+      "index": 4,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "由密度求质量"
+      ],
+      "methods": {
+        "解题方法": [
+          "由体积求质量"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "密度为7.8 g/cm³的实心铁片体积为2 cm³，质量为____g。",
+      "stemHtml": "<p>密度为7.8 g/cm³的实心铁片体积为2 cm³，质量为____g。</p>",
+      "contentHtml": "<p>密度为7.8 g/cm³的实心铁片体积为2 cm³，质量为____g。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "15.6",
+      "answerHtml": "<p>15.6</p>",
+      "analysisText": "m=ρV=7.8×2 g。",
+      "analysisHtml": "<p>m=ρV=7.8×2 g。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-05",
+      "index": 5,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "差量法"
+      ],
+      "methods": {
+        "解题方法": [
+          "差量测密度"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "差量测密度"
+        ]
+      },
+      "stemText": "倒液前杯和液体总质量74 g，倒入干燥量筒后杯和剩液共50 g，量筒读数30 mL。无洒漏。求液体密度，说明为何无需称空杯。",
+      "stemHtml": "<p>倒液前杯和液体总质量74 g，倒入干燥量筒后杯和剩液共50 g，量筒读数30 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "contentHtml": "<p>倒液前杯和液体总质量74 g，倒入干燥量筒后杯和剩液共50 g，量筒读数30 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "0.8 g/cm³；杯质量在相减时抵消。",
+      "answerHtml": "<p>0.8 g/cm³；杯质量在相减时抵消。</p>",
+      "analysisText": "质量差24 g对应量筒内30 cm³液体，相除得密度。",
+      "analysisHtml": "<p>质量差24 g对应量筒内30 cm³液体，相除得密度。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-06",
+      "index": 6,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "空腔体积"
+      ],
+      "methods": {
+        "解题方法": [
+          "空腔体积"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "铝件只有一个密闭空腔，外形体积36 cm³，质量81 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。",
+      "stemHtml": "<p>铝件只有一个密闭空腔，外形体积36 cm³，质量81 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "contentHtml": "<p>铝件只有一个密闭空腔，外形体积36 cm³，质量81 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "6 cm³",
+      "answerHtml": "<p>6 cm³</p>",
+      "analysisText": "实铝体积为质量除以密度，即30 cm³，外形体积减去它即得。",
+      "analysisHtml": "<p>实铝体积为质量除以密度，即30 cm³，外形体积减去它即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-07",
+      "index": 7,
+      "type": "简答题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "气泡偏差"
+      ],
+      "methods": {
+        "解题方法": [
+          "误差方向"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "将干燥时质量为90 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。",
+      "stemHtml": "<p>将干燥时质量为90 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "contentHtml": "<p>将干燥时质量为90 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "偏小。",
+      "answerHtml": "<p>偏小。</p>",
+      "analysisText": "气泡使测得体积偏大，质量不变，密度偏小。",
+      "analysisHtml": "<p>气泡使测得体积偏大，质量不变，密度偏小。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-08",
+      "index": 8,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "由密度求质量"
+      ],
+      "methods": {
+        "解题方法": [
+          "由体积求质量"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "密度为7.8 g/cm³的实心铁片体积为3 cm³，质量为____g。",
+      "stemHtml": "<p>密度为7.8 g/cm³的实心铁片体积为3 cm³，质量为____g。</p>",
+      "contentHtml": "<p>密度为7.8 g/cm³的实心铁片体积为3 cm³，质量为____g。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "23.4",
+      "answerHtml": "<p>23.4</p>",
+      "analysisText": "m=ρV=7.8×3 g。",
+      "analysisHtml": "<p>m=ρV=7.8×3 g。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-09",
+      "index": 9,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "差量法"
+      ],
+      "methods": {
+        "解题方法": [
+          "差量测密度"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "差量测密度"
+        ]
+      },
+      "stemText": "倒液前杯和液体总质量82 g，倒入干燥量筒后杯和剩液共50 g，量筒读数40 mL。无洒漏。求液体密度，说明为何无需称空杯。",
+      "stemHtml": "<p>倒液前杯和液体总质量82 g，倒入干燥量筒后杯和剩液共50 g，量筒读数40 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "contentHtml": "<p>倒液前杯和液体总质量82 g，倒入干燥量筒后杯和剩液共50 g，量筒读数40 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "0.8 g/cm³；杯质量在相减时抵消。",
+      "answerHtml": "<p>0.8 g/cm³；杯质量在相减时抵消。</p>",
+      "analysisText": "质量差32 g对应量筒内40 cm³液体，相除得密度。",
+      "analysisHtml": "<p>质量差32 g对应量筒内40 cm³液体，相除得密度。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-10",
+      "index": 10,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "空腔体积"
+      ],
+      "methods": {
+        "解题方法": [
+          "空腔体积"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "铝件只有一个密闭空腔，外形体积48 cm³，质量108 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。",
+      "stemHtml": "<p>铝件只有一个密闭空腔，外形体积48 cm³，质量108 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "contentHtml": "<p>铝件只有一个密闭空腔，外形体积48 cm³，质量108 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "8 cm³",
+      "answerHtml": "<p>8 cm³</p>",
+      "analysisText": "实铝体积为质量除以密度，即40 cm³，外形体积减去它即得。",
+      "analysisHtml": "<p>实铝体积为质量除以密度，即40 cm³，外形体积减去它即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-11",
+      "index": 11,
+      "type": "简答题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "气泡偏差"
+      ],
+      "methods": {
+        "解题方法": [
+          "误差方向"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "将干燥时质量为120 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。",
+      "stemHtml": "<p>将干燥时质量为120 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "contentHtml": "<p>将干燥时质量为120 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "偏小。",
+      "answerHtml": "<p>偏小。</p>",
+      "analysisText": "气泡使测得体积偏大，质量不变，密度偏小。",
+      "analysisHtml": "<p>气泡使测得体积偏大，质量不变，密度偏小。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-12",
+      "index": 12,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "由密度求质量"
+      ],
+      "methods": {
+        "解题方法": [
+          "由体积求质量"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "密度为7.8 g/cm³的实心铁片体积为4 cm³，质量为____g。",
+      "stemHtml": "<p>密度为7.8 g/cm³的实心铁片体积为4 cm³，质量为____g。</p>",
+      "contentHtml": "<p>密度为7.8 g/cm³的实心铁片体积为4 cm³，质量为____g。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "31.2",
+      "answerHtml": "<p>31.2</p>",
+      "analysisText": "m=ρV=7.8×4 g。",
+      "analysisHtml": "<p>m=ρV=7.8×4 g。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-13",
+      "index": 13,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "差量法"
+      ],
+      "methods": {
+        "解题方法": [
+          "差量测密度"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "差量测密度"
+        ]
+      },
+      "stemText": "倒液前杯和液体总质量90 g，倒入干燥量筒后杯和剩液共50 g，量筒读数50 mL。无洒漏。求液体密度，说明为何无需称空杯。",
+      "stemHtml": "<p>倒液前杯和液体总质量90 g，倒入干燥量筒后杯和剩液共50 g，量筒读数50 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "contentHtml": "<p>倒液前杯和液体总质量90 g，倒入干燥量筒后杯和剩液共50 g，量筒读数50 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "0.8 g/cm³；杯质量在相减时抵消。",
+      "answerHtml": "<p>0.8 g/cm³；杯质量在相减时抵消。</p>",
+      "analysisText": "质量差40 g对应量筒内50 cm³液体，相除得密度。",
+      "analysisHtml": "<p>质量差40 g对应量筒内50 cm³液体，相除得密度。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-14",
+      "index": 14,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "空腔体积"
+      ],
+      "methods": {
+        "解题方法": [
+          "空腔体积"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "铝件只有一个密闭空腔，外形体积60 cm³，质量135 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。",
+      "stemHtml": "<p>铝件只有一个密闭空腔，外形体积60 cm³，质量135 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "contentHtml": "<p>铝件只有一个密闭空腔，外形体积60 cm³，质量135 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "10 cm³",
+      "answerHtml": "<p>10 cm³</p>",
+      "analysisText": "实铝体积为质量除以密度，即50 cm³，外形体积减去它即得。",
+      "analysisHtml": "<p>实铝体积为质量除以密度，即50 cm³，外形体积减去它即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-15",
+      "index": 15,
+      "type": "简答题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "气泡偏差"
+      ],
+      "methods": {
+        "解题方法": [
+          "误差方向"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "将干燥时质量为150 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。",
+      "stemHtml": "<p>将干燥时质量为150 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "contentHtml": "<p>将干燥时质量为150 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "偏小。",
+      "answerHtml": "<p>偏小。</p>",
+      "analysisText": "气泡使测得体积偏大，质量不变，密度偏小。",
+      "analysisHtml": "<p>气泡使测得体积偏大，质量不变，密度偏小。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-16",
+      "index": 16,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "由密度求质量"
+      ],
+      "methods": {
+        "解题方法": [
+          "由体积求质量"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "密度为7.8 g/cm³的实心铁片体积为5 cm³，质量为____g。",
+      "stemHtml": "<p>密度为7.8 g/cm³的实心铁片体积为5 cm³，质量为____g。</p>",
+      "contentHtml": "<p>密度为7.8 g/cm³的实心铁片体积为5 cm³，质量为____g。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "39",
+      "answerHtml": "<p>39</p>",
+      "analysisText": "m=ρV=7.8×5 g。",
+      "analysisHtml": "<p>m=ρV=7.8×5 g。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-17",
+      "index": 17,
+      "type": "实验题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "差量法"
+      ],
+      "methods": {
+        "解题方法": [
+          "差量测密度"
+        ],
+        "关键能力": [
+          "科学探究能力"
+        ],
+        "实验": [
+          "差量测密度"
+        ]
+      },
+      "stemText": "倒液前杯和液体总质量98 g，倒入干燥量筒后杯和剩液共50 g，量筒读数60 mL。无洒漏。求液体密度，说明为何无需称空杯。",
+      "stemHtml": "<p>倒液前杯和液体总质量98 g，倒入干燥量筒后杯和剩液共50 g，量筒读数60 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "contentHtml": "<p>倒液前杯和液体总质量98 g，倒入干燥量筒后杯和剩液共50 g，量筒读数60 mL。无洒漏。求液体密度，说明为何无需称空杯。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "0.8 g/cm³；杯质量在相减时抵消。",
+      "answerHtml": "<p>0.8 g/cm³；杯质量在相减时抵消。</p>",
+      "analysisText": "质量差48 g对应量筒内60 cm³液体，相除得密度。",
+      "analysisHtml": "<p>质量差48 g对应量筒内60 cm³液体，相除得密度。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-18",
+      "index": 18,
+      "type": "计算题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "空腔体积"
+      ],
+      "methods": {
+        "解题方法": [
+          "空腔体积"
+        ],
+        "关键能力": [
+          "数学工具应用能力"
+        ]
+      },
+      "stemText": "铝件只有一个密闭空腔，外形体积72 cm³，质量162 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。",
+      "stemHtml": "<p>铝件只有一个密闭空腔，外形体积72 cm³，质量162 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "contentHtml": "<p>铝件只有一个密闭空腔，外形体积72 cm³，质量162 g，铝密度2.7 g/cm³，忽略空气质量。求空腔体积。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "12 cm³",
+      "answerHtml": "<p>12 cm³</p>",
+      "analysisText": "实铝体积为质量除以密度，即60 cm³，外形体积减去它即得。",
+      "analysisHtml": "<p>实铝体积为质量除以密度，即60 cm³，外形体积减去它即得。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-19",
+      "index": 19,
+      "type": "简答题",
+      "difficulty": {
+        "name": "适中",
+        "value": 0.7
+      },
+      "knowledgePoints": [
+        "气泡偏差"
+      ],
+      "methods": {
+        "解题方法": [
+          "误差方向"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "将干燥时质量为180 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。",
+      "stemHtml": "<p>将干燥时质量为180 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "contentHtml": "<p>将干燥时质量为180 g的不吸水、不溶固体完全浸入水中，表面附着气泡。用排水法算出的密度如何偏离真实值？说明原因。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "偏小。",
+      "answerHtml": "<p>偏小。</p>",
+      "analysisText": "气泡使测得体积偏大，质量不变，密度偏小。",
+      "analysisHtml": "<p>气泡使测得体积偏大，质量不变，密度偏小。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    },
+    {
+      "questionId": "EDUAI-T02-6-20",
+      "index": 20,
+      "type": "填空题",
+      "difficulty": {
+        "name": "较易",
+        "value": 0.85
+      },
+      "knowledgePoints": [
+        "由密度求质量"
+      ],
+      "methods": {
+        "解题方法": [
+          "由体积求质量"
+        ],
+        "关键能力": [
+          "知识理解与运用能力"
+        ]
+      },
+      "stemText": "密度为7.8 g/cm³的实心铁片体积为6 cm³，质量为____g。",
+      "stemHtml": "<p>密度为7.8 g/cm³的实心铁片体积为6 cm³，质量为____g。</p>",
+      "contentHtml": "<p>密度为7.8 g/cm³的实心铁片体积为6 cm³，质量为____g。</p>",
+      "images": [],
+      "options": [],
+      "answerText": "46.8",
+      "answerHtml": "<p>46.8</p>",
+      "analysisText": "m=ρV=7.8×6 g。",
+      "analysisHtml": "<p>m=ρV=7.8×6 g。</p>",
+      "answerAvailable": true,
+      "source": {
+        "name": "EduAI参数回归样本"
+      },
+      "bankId": "EDUAI",
+      "detailUrl": "",
+      "page": 1,
+      "scrapedAt": ""
+    }
+  ]
+}

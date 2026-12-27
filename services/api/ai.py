@@ -1,5 +1,5 @@
 from .exams import *
-from . import admission
+from . import admission, science
 from packages.ai_core import gateway
 import httpx
 from sqlalchemy.exc import IntegrityError
@@ -28,15 +28,18 @@ def assigned_channels(channels, route, images=False):
     result = []
     for m in channels:
         data = m["data"]
-        if not m["enabled"] or ((images or ROUTES[route]) and not data["vision"]):
+        if not m["enabled"]:
             continue
         if explicit:
             role = data.get("roles", {}).get(route)
             if role not in ("primary", "backup"):
                 continue
             result.append(dict(m, data=dict(data, backup=role == "backup")))
-        elif data["features"] == "*" or route.split("（")[0] in data["features"]:
-            result.append(m)
+        else:
+            if (images or ROUTES[route]) and not data["vision"]:
+                continue
+            if data["features"] == "*" or route.split("（")[0] in data["features"]:
+                result.append(m)
     return result
 
 
@@ -77,10 +80,9 @@ def save_assignments(b: dict, ctx=Ctx):
         if pair.get("auto") is True:
             continue
         primary, backup = pair.get("primary"), pair.get("backup")
-        valid = {str(m["id"]) for m in channels if m["enabled"]
-                 and (not ROUTES[name] or m["data"]["vision"])}
+        valid = {str(m["id"]) for m in channels if m["enabled"]}
         if primary not in valid or (backup and (backup not in valid or backup == primary)):
-            fail("请选择可用的主模型和不同的备用模型，图片任务需要视觉能力", 422)
+            fail("请选择已启用的主模型和不同的备用模型", 422)
     for m in channels:
         roles = dict(m["data"].get("roles", {}))
         for name, pair in changes.items():
@@ -189,29 +191,60 @@ def resources_list(ctx=Ctx):
 
 
 @router.post("/resources/package")
-def unpack(file: UploadFile, diagnostic: bool = False, ctx=Ctx):
+def unpack(file: UploadFile, diagnostic: bool = False, scoring: bool = False, ctx=Ctx):
     try:
-        docs = gateway.parse_package(raw(file), allow_wrapper=diagnostic)
+        docs = gateway.parse_package(raw(file), allow_wrapper=diagnostic or scoring)
+        if scoring:
+            return science.validate(docs)
         return admission.normalize_package(docs) if diagnostic else docs
     except ValueError as error:
         fail(str(error), 422)
 
 
+def skill_knowledge(db, u, raw, public):
+    """Normalize a skill's knowledge binding to {学段: 知识库 id}."""
+    if not raw:
+        return {}
+    pairs = raw.items() if isinstance(raw, dict) else [(None, raw)]
+    out = {}
+    for stage, kid in pairs:
+        if not kid:
+            continue
+        kb = one(
+            db,
+            resources,
+            resources.c.id == int(kid),
+            resources.c.org == u["org"],
+            resources.c.kind == "知识库",
+        )
+        if not kb or (not kb["public"] and (kb["owner"] != u["id"] or public)):
+            fail("知识库范围或学段不匹配", 422)
+        bound = kb["stage"] if stage is None else str(stage)
+        if kb["stage"] != bound:
+            fail("知识库学段与绑定学段不匹配", 422)
+        out[bound] = str(kb["id"])
+    return out
+
+
 @router.post("/resources")
 def save_resource(b: dict, ctx=Ctx):
     db, u = ctx
-    v = fields(b, "name", "kind", "stage")
+    v = fields(b, "name", "kind")
+    v["stage"] = "" if v["kind"] == "技能" else fields(b, "stage")["stage"]
     if b.get("public"):
         admin(u)
+    knowledge = (
+        skill_knowledge(db, u, b.get("knowledge"), bool(b.get("public")))
+        if v["kind"] == "技能"
+        else None
+    )
     d = dict(
         text=b.get("text", ""),
         docs=b.get("docs", {}),
-        knowledge=b.get("knowledge"),
+        knowledge=knowledge or None,
         model=b.get("model"),
     )
-    diagnostic = (
-        v["kind"] == "技能" and v["stage"] == "初中" and b.get("feature") == "诊断"
-    )
+    diagnostic = v["kind"] == "技能" and b.get("feature") == "诊断"
     if not isinstance(d["text"], str) or not isinstance(d["docs"], dict):
         fail("资源正文或文件内容不正确", 422)
     if v["kind"] == "知识库" and b.get("mappingText"):
@@ -219,38 +252,36 @@ def save_resource(b: dict, ctx=Ctx):
             fail("入学诊断知识库请选择初中", 422)
         d["mappingText"] = b["mappingText"]
         d["pointCount"] = len(admission.library(d))
+    if v["kind"] == "技能" and b.get("feature") == science.FEATURE:
+        d["docs"] = science.validate({**d["docs"], "SKILL.md": d["text"]})
+        d.update(science=True, knowledge=None, model=None)
+        if isinstance(b.get("scoringFile"), str):
+            d["scoringFile"] = b["scoringFile"].replace(chr(92), "/").split("/")[-1][:255]
     if diagnostic and d["docs"]:
         d["docs"] = {**d["docs"], "SKILL.md": d["text"]}
         d["docs"] = admission.normalize_package(d["docs"])
         if admission.is_intake(d["docs"]):
             d["admission"] = True
             if not d.get("knowledge"):
-                fail("请绑定带有知识模块映射的初中知识库", 422)
+                fail("请绑定带有知识模块映射的知识库", 422)
     if not d["text"].strip() or len(json.dumps(d, ensure_ascii=False)) > 3000000:
         fail("正文为空或过长", 422)
-    if v["kind"] == "技能" and not d.get("admission"):
+    if v["kind"] == "技能" and not (d.get("admission") or d.get("science")):
         try:
             gateway.modules(d["text"], d["docs"])
             gateway.workflow(d["docs"])
         except ValueError as exc:
             fail(str(exc), 422)
-    if d["knowledge"]:
-        kb = one(
-            db,
-            resources,
-            resources.c.id == int(d["knowledge"]),
-            resources.c.org == u["org"],
-            resources.c.stage == v["stage"],
-            resources.c.kind == "知识库",
-        )
-        if not kb or (not kb["public"] and (kb["owner"] != u["id"] or b.get("public"))):
-            fail("知识库范围或学段不匹配", 422)
-        if (
-            d.get("admission")
-            and b.get("enabled")
-            and (not kb["data"].get("mappingText") or not kb["enabled"])
-        ):
-            fail("请选择有映射 JSON 且已启用的初中知识库", 422)
+    if d.get("admission") and b.get("enabled"):
+        for kid in d["knowledge"].values():
+            kb = one(
+                db,
+                resources,
+                resources.c.id == int(kid),
+                resources.c.org == u["org"],
+            )
+            if not kb or not kb["data"].get("mappingText") or not kb["enabled"]:
+                fail("请选择有映射 JSON 且已启用的知识库", 422)
     v.update(
         feature=b.get("feature", ""),
         public=bool(b.get("public")),
@@ -268,7 +299,6 @@ def save_resource(b: dict, ctx=Ctx):
                     else True
                 ),
                 resources.c.kind == "技能",
-                resources.c.stage == v["stage"],
                 resources.c.feature == v["feature"],
                 resources.c.enabled == True,
                 resources.c.id != int(b.get("id") or 0),
@@ -319,7 +349,7 @@ def prepare(db, u, b, pinned=None):
         fail("试跑只接受独立的文本样例", 422)
     if not trial and feature in ["诊断", "阅卷", "变式"] and not s:
         fail("请选择学生", 422)
-    stage = s["stage"] if s else b.get("stage", "初中")
+    stage = s["stage"] if s else b.get("stage") or "初中"
     context = dict(
         task=feature,
         instructions=b.get("prompt", ""),
@@ -357,7 +387,7 @@ def prepare(db, u, b, pinned=None):
         context["items"] = [
             dict(
                 position=i,
-                stem=q["stem"],
+                stem=q["stem"] + ("\n" + q["data"]["options"] if q["data"].get("options") else ""),
                 points=q["points"],
                 answer=q["data"]["answer"],
                 rubric=q["data"].get("rubric"),
@@ -413,7 +443,7 @@ def prepare(db, u, b, pinned=None):
                 if x["id"] == str(id)
                 and (x["enabled"] or (trial and x["owner"] == str(u["id"])))
                 and x["kind"] == kind
-                and x["stage"] == stage
+                and (kind == "技能" or x["stage"] == stage)
             ),
             None,
         )
@@ -421,7 +451,7 @@ def prepare(db, u, b, pinned=None):
             fail("技能或知识库已停用、学段不符或不可见", 422)
         return r
 
-    if not b.get("skill"):
+    if not b.get("skill") and feature != "阅卷":
         preferred = next(
             (
                 r
@@ -430,7 +460,6 @@ def prepare(db, u, b, pinned=None):
                 and r["kind"] == "技能"
                 and not r["data"].get("admission")
                 and r["feature"] == feature
-                and r["stage"] == stage
                 and r["owner"] == str(u["id"])
             ),
             None,
@@ -450,8 +479,9 @@ def prepare(db, u, b, pinned=None):
             steps=gateway.workflow(skill["data"]["docs"]),
             modules=gateway.modules(skill["data"]["text"], skill["data"]["docs"]),
         )
-        if skill["data"]["knowledge"]:
-            kb = lookup(skill["data"]["knowledge"], "知识库")
+        kb_id = admission.bound_knowledge(skill["data"], stage)
+        if kb_id:
+            kb = lookup(kb_id, "知识库")
             context["knowledge"] = dict(
                 id=kb["id"],
                 version=kb["version"],
@@ -472,10 +502,67 @@ def prepare(db, u, b, pinned=None):
     return context
 
 
+def grading_state(db, j, answers=None, error=None, retry=False):
+    from datetime import date
+
+    b = j["data"]["request"]
+    p = one(
+        db,
+        papers,
+        papers.c.id == int(b["paper"]),
+        papers.c.org == j["org"],
+        papers.c.owner == j["owner"],
+        papers.c.student == j["student"],
+        lock=True,
+    )
+    if not p:
+        fail()
+    review = dict(p["review"] or {})
+    same = review.get("gradingJob") == str(j["id"])
+    if error or answers is not None:
+        if not same or p["status"] != "批改中":
+            if error:
+                return
+            fail("试卷已更新，未覆盖教师批改", 409)
+        state = "批改失败" if error else "已批改·待复核"
+        if answers is not None:
+            for a, old in zip(answers, review.get("answers", [])):
+                a["focusSelected"] = bool(old.get("focusSelected"))
+            review.update(
+                answers=answers,
+                date=review.get("date") or date.today().isoformat(),
+                files=b.get("files", []),
+                prompt=b.get("prompt"),
+                skill=b.get("skill"),
+            )
+    else:
+        if p["status"] in ("批改中", "已归档"):
+            fail("试卷正在批改或已归档", 409)
+        if retry and (not same or p["status"] != "批改失败"):
+            fail("请从考试记录重新批改", 409)
+        if not retry and str(b.get("paperVersion", p["version"])) != str(p["version"]):
+            fail("试卷已更新，请刷新后重试", 409)
+        state = "批改中"
+        if not review.get("answers"):
+            review.update(
+                files=b.get("files", []), prompt=b.get("prompt"), skill=b.get("skill")
+            )
+    review.update(gradingJob=str(j["id"]), gradingError=error)
+    change(db, papers, p["id"], p["version"], review=review, status=state)
+
+
 @router.post("/jobs")
 def enqueue(b: dict, request: Request, ctx=Ctx):
     db, u = ctx
     payload = prepare(db, u, b)
+    data = {"request": b, "context": payload}
+    if (b["feature"] == "阅卷" and not b.get("skill")) or (
+        b["feature"] == "诊断" and b.get("intake") == "read"
+    ):
+        student = scope(db, u, b["student"])
+        grading = science.active(db, u, student["stage"])
+        if grading:
+            data["grading"] = grading
 
     def write():
         jid = add(
@@ -486,8 +573,10 @@ def enqueue(b: dict, request: Request, ctx=Ctx):
             student=int(b["student"]) if b.get("student") else None,
             feature=b["feature"],
             state="queued",
-            data={"request": b, "context": payload},
+            data=data,
         )
+        if b["feature"] == "阅卷":
+            grading_state(db, one(db, jobs, jobs.c.id == jid))
         return {"id": str(jid)}
 
     return once(db, u, request, b, write)
@@ -521,28 +610,58 @@ def intake_history(sid: int, ctx=Ctx):
             jobs.c.owner == u["id"],
             jobs.c.feature == "诊断",
             jobs.c.state != "cancelled",
+            jobs.c.state != "purged",
         )
         .order_by(jobs.c.id.desc())
-        .limit(30)
     )
     for j in db.execute(stmt).mappings():
-        req = j["data"]["request"]
+        if len(history) >= 30:
+            break
+        data = j["data"] or {}
+        if data.get("dismissed"):
+            continue
+        req = data.get("request") or {}
         if (
             not req.get("intake")
-            or not j["data"]["context"].get("binding")
+            or not (data.get("context") or {}).get("binding")
             or one(db, reports, reports.c.job == j["id"])
         ):
             continue
         history.append(
             dict(
                 id=str(j["id"]),
-                title=j["data"]["context"]["title"],
+                title=data["context"]["title"],
                 date=str(j["created"])[:16],
                 prompt=req.get("prompt", ""),
                 mode=req["intake"],
+                state=j["state"],
             )
         )
     return history
+
+
+@router.post("/jobs/{jid}/dismiss")
+def dismiss(jid: int, ctx=Ctx):
+    db, u = ctx
+    j = one(
+        db,
+        jobs,
+        jobs.c.owner == u["id"],
+        jobs.c.id == jid,
+        jobs.c.state != "purged",
+    )
+    if not j:
+        fail()
+    if j["student"]:
+        scope(db, u, j["student"])
+    data = j["data"] or {}
+    if j["feature"] != "诊断" or not (data.get("request") or {}).get("intake"):
+        fail()
+    if j["state"] in ("queued", "running"):
+        change(db, jobs, jid, j["version"], state="cancelled", error="任务已取消")
+    elif not data.get("dismissed"):
+        change(db, jobs, jid, j["version"], data=dict(data, dismissed=True))
+    return {"id": str(jid)}
 
 
 @router.post("/jobs/{jid}/cancel")
@@ -552,6 +671,8 @@ def cancel(jid: int, ctx=Ctx):
     if j["state"] not in ("queued", "running"):
         fail("任务已结束", 409)
     change(db, jobs, jid, j["version"], state="cancelled", error="任务已取消")
+    if j["feature"]=="阅卷":
+        grading_state(db,one(db,jobs,jobs.c.id==jid),error="任务已取消")
     return {"id": str(jid)}
 
 
@@ -562,6 +683,8 @@ def retry(jid: int, ctx=Ctx):
     if j["state"] != "failed":
         fail("只能重试失败任务", 409)
     change(db, jobs, jid, j["version"], state="queued", error=None)
+    if j["feature"]=="阅卷":
+        grading_state(db,one(db,jobs,jobs.c.id==jid),retry=True)
     return {"id": str(jid)}
 
 

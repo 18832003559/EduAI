@@ -1,0 +1,55 @@
+[
+  {
+    "questionId": "EDUAI-V01-SAMPLE-1",
+    "type": "计算题",
+    "stemText": "巡检车先行驶72 m用时24 s，停留6 s，再行驶48 m用时10 s。含停留的全程平均速度是多少？",
+    "options": []
+  },
+  {
+    "questionId": "EDUAI-V01-SAMPLE-2",
+    "type": "单选题",
+    "stemText": "两件乐器发声音调和响度均相同，仍能分辨乐器，主要依据是什么？",
+    "options": [
+      {
+        "label": "A",
+        "text": "音调"
+      },
+      {
+        "label": "B",
+        "text": "响度"
+      },
+      {
+        "label": "C",
+        "text": "音色"
+      },
+      {
+        "label": "D",
+        "text": "声速"
+      }
+    ]
+  },
+  {
+    "questionId": "EDUAI-V01-SAMPLE-3",
+    "type": "填空题",
+    "stemText": "干燥密封的冰水瓶放在温暖潮湿的室内，瓶外出现小水珠。空气中的水蒸气发生了____。",
+    "options": []
+  },
+  {
+    "questionId": "EDUAI-V01-SAMPLE-4",
+    "type": "计算题",
+    "stemText": "入射光线与平面镜镜面成32°，求反射角。",
+    "options": []
+  },
+  {
+    "questionId": "EDUAI-V01-SAMPLE-5",
+    "type": "实验题",
+    "stemText": "光具座上物体、凸透镜、光屏依次在12 cm、42 cm、72 cm处，屏上得到清晰等大的像。求焦距并说明依据。",
+    "options": []
+  },
+  {
+    "questionId": "EDUAI-V01-SAMPLE-6",
+    "type": "计算题",
+    "stemText": "一个密闭金属件仅有一个空腔，质量162 g，外形体积80 cm³。材料密度2.7 g/cm³。向空腔注满密度1.1 g/cm³的液体并排尽空气，再密封。忽略空气质量且外形和金属质量不变，求空腔体积和注满后总质量。",
+    "options": []
+  }
+]

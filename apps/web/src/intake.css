@@ -21,6 +21,13 @@
 .di-form [role="alert"] {
   color: #a44416;
 }
+.eduMark .di-hint {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #fff4e8;
+  line-height: 1.6;
+}
 .di-form .row,
 .di-tools {
   flex-wrap: wrap;

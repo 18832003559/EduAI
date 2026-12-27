@@ -6,6 +6,7 @@ from docx.shared import Mm, Pt
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from .bank import *
+from .answer_markers import unanswered
 
 from .documents import write_formula, download as doc_download
 
@@ -350,6 +351,8 @@ def grade(pid: int, action: str, b: dict, request: Request, ctx=Ctx):
     sid = x["student"]
 
     def write():
+        if x["status"] == "批改中":
+            fail("自动批改中，请等待完成或取消任务", 409)
         if action not in ["confirm", "correct", "save"]:
             fail()
         if (x["status"] == "已归档") != (action == "correct"):
@@ -365,6 +368,8 @@ def grade(pid: int, action: str, b: dict, request: Request, ctx=Ctx):
         for fid in b.get("files", []):
             asset(db, u, fid, sid)
         review = dict(b)
+        review.pop("gradingError",None)
+        review.pop("gradingJob",None)
         if action == "save":
             change(db, papers, pid, b["version"], review=review, status="待复核")
             return {"saved": True}
@@ -374,6 +379,9 @@ def grade(pid: int, action: str, b: dict, request: Request, ctx=Ctx):
             if a.get("score") in [None, ""] or not a.get("confirmed"):
                 fail(f"请复核第 {i+1} 题", 422)
             value = points(a["score"])
+            if value and ((str(a.get("answer") or "").strip() and unanswered(a["answer"])) or
+                          (a.get("status") and not str(a.get("answer") or "").strip())):
+                fail(f"第 {i+1} 题未作答不能得分，请核对", 422)
             if value > q["points"]:
                 fail("超过满分", 422)
             a["score"] = value

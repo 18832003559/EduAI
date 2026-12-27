@@ -1,0 +1,1304 @@
+{
+  "items": [
+    {
+      "questionId": "EDUAI-T02-1-01",
+      "pointIds": [
+        "P011-04"
+      ],
+      "structure": [
+        "非零起点",
+        "端点作差",
+        "填空题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-02",
+      "pointIds": [
+        "P013-05"
+      ],
+      "structure": [
+        "路程图像",
+        "图线分段",
+        "计算题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-03",
+      "pointIds": [
+        "P013-07"
+      ],
+      "structure": [
+        "全程平均速度",
+        "区间合计",
+        "综合题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-04",
+      "pointIds": [
+        "P013-04"
+      ],
+      "structure": [
+        "匀速直线运动",
+        "追及区间",
+        "计算题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-05",
+      "pointIds": [
+        "P011-04"
+      ],
+      "structure": [
+        "非零起点",
+        "端点作差",
+        "填空题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-06",
+      "pointIds": [
+        "P013-05"
+      ],
+      "structure": [
+        "路程图像",
+        "图线分段",
+        "计算题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-07",
+      "pointIds": [
+        "P013-07"
+      ],
+      "structure": [
+        "全程平均速度",
+        "区间合计",
+        "综合题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-08",
+      "pointIds": [
+        "P013-04"
+      ],
+      "structure": [
+        "匀速直线运动",
+        "追及区间",
+        "计算题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-09",
+      "pointIds": [
+        "P011-04"
+      ],
+      "structure": [
+        "非零起点",
+        "端点作差",
+        "填空题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-10",
+      "pointIds": [
+        "P013-05"
+      ],
+      "structure": [
+        "路程图像",
+        "图线分段",
+        "计算题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-11",
+      "pointIds": [
+        "P013-07"
+      ],
+      "structure": [
+        "全程平均速度",
+        "区间合计",
+        "综合题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-12",
+      "pointIds": [
+        "P013-04"
+      ],
+      "structure": [
+        "匀速直线运动",
+        "追及区间",
+        "计算题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-13",
+      "pointIds": [
+        "P011-04"
+      ],
+      "structure": [
+        "非零起点",
+        "端点作差",
+        "填空题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-14",
+      "pointIds": [
+        "P013-05"
+      ],
+      "structure": [
+        "路程图像",
+        "图线分段",
+        "计算题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-15",
+      "pointIds": [
+        "P013-07"
+      ],
+      "structure": [
+        "全程平均速度",
+        "区间合计",
+        "综合题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-16",
+      "pointIds": [
+        "P013-04"
+      ],
+      "structure": [
+        "匀速直线运动",
+        "追及区间",
+        "计算题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-17",
+      "pointIds": [
+        "P011-04"
+      ],
+      "structure": [
+        "非零起点",
+        "端点作差",
+        "填空题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-18",
+      "pointIds": [
+        "P013-05"
+      ],
+      "structure": [
+        "路程图像",
+        "图线分段",
+        "计算题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-19",
+      "pointIds": [
+        "P013-07"
+      ],
+      "structure": [
+        "全程平均速度",
+        "区间合计",
+        "综合题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-1-20",
+      "pointIds": [
+        "P013-04"
+      ],
+      "structure": [
+        "匀速直线运动",
+        "追及区间",
+        "计算题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-01",
+      "pointIds": [
+        "P021-05"
+      ],
+      "structure": [
+        "回声测距",
+        "往返折半",
+        "计算题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-02",
+      "pointIds": [
+        "P022-02"
+      ],
+      "structure": [
+        "频率",
+        "频率比较",
+        "单选题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-03",
+      "pointIds": [
+        "P021-05"
+      ],
+      "structure": [
+        "回声测距",
+        "往返折半",
+        "计算题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-04",
+      "pointIds": [
+        "P022-02"
+      ],
+      "structure": [
+        "频率",
+        "频率比较",
+        "单选题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-05",
+      "pointIds": [
+        "P021-05"
+      ],
+      "structure": [
+        "回声测距",
+        "往返折半",
+        "计算题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-06",
+      "pointIds": [
+        "P022-02"
+      ],
+      "structure": [
+        "频率",
+        "频率比较",
+        "单选题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-07",
+      "pointIds": [
+        "P021-05"
+      ],
+      "structure": [
+        "回声测距",
+        "往返折半",
+        "计算题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-08",
+      "pointIds": [
+        "P022-02"
+      ],
+      "structure": [
+        "频率",
+        "频率比较",
+        "单选题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-09",
+      "pointIds": [
+        "P021-05"
+      ],
+      "structure": [
+        "回声测距",
+        "往返折半",
+        "计算题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-2-10",
+      "pointIds": [
+        "P022-02"
+      ],
+      "structure": [
+        "频率",
+        "频率比较",
+        "单选题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-01",
+      "pointIds": [
+        "P031-06"
+      ],
+      "structure": [
+        "负温读数",
+        "跨零温差",
+        "填空题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-02",
+      "pointIds": [
+        "P033-08"
+      ],
+      "structure": [
+        "液化",
+        "水滴来源",
+        "简答题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-03",
+      "pointIds": [
+        "P032-04"
+      ],
+      "structure": [
+        "熔化条件",
+        "必要条件",
+        "判断题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-04",
+      "pointIds": [
+        "P031-06"
+      ],
+      "structure": [
+        "负温读数",
+        "跨零温差",
+        "填空题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-05",
+      "pointIds": [
+        "P033-08"
+      ],
+      "structure": [
+        "液化",
+        "水滴来源",
+        "简答题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-06",
+      "pointIds": [
+        "P032-04"
+      ],
+      "structure": [
+        "熔化条件",
+        "必要条件",
+        "判断题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-07",
+      "pointIds": [
+        "P031-06"
+      ],
+      "structure": [
+        "负温读数",
+        "跨零温差",
+        "填空题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-08",
+      "pointIds": [
+        "P033-08"
+      ],
+      "structure": [
+        "液化",
+        "水滴来源",
+        "简答题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-09",
+      "pointIds": [
+        "P032-04"
+      ],
+      "structure": [
+        "熔化条件",
+        "必要条件",
+        "判断题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-10",
+      "pointIds": [
+        "P031-06"
+      ],
+      "structure": [
+        "负温读数",
+        "跨零温差",
+        "填空题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-11",
+      "pointIds": [
+        "P033-08"
+      ],
+      "structure": [
+        "液化",
+        "水滴来源",
+        "简答题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-12",
+      "pointIds": [
+        "P032-04"
+      ],
+      "structure": [
+        "熔化条件",
+        "必要条件",
+        "判断题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-13",
+      "pointIds": [
+        "P031-06"
+      ],
+      "structure": [
+        "负温读数",
+        "跨零温差",
+        "填空题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-14",
+      "pointIds": [
+        "P033-08"
+      ],
+      "structure": [
+        "液化",
+        "水滴来源",
+        "简答题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-3-15",
+      "pointIds": [
+        "P032-04"
+      ],
+      "structure": [
+        "熔化条件",
+        "必要条件",
+        "判断题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-01",
+      "pointIds": [
+        "P043-01"
+      ],
+      "structure": [
+        "像的位置",
+        "垂线等距",
+        "作图题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-02",
+      "pointIds": [
+        "P042-03"
+      ],
+      "structure": [
+        "反射定律",
+        "余角转换",
+        "计算题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-03",
+      "pointIds": [
+        "P043-02"
+      ],
+      "structure": [
+        "物像大小",
+        "物像比较",
+        "多选题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-04",
+      "pointIds": [
+        "P041-06"
+      ],
+      "structure": [
+        "真空光速",
+        "光程计算",
+        "计算题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-05",
+      "pointIds": [
+        "P043-01"
+      ],
+      "structure": [
+        "像的位置",
+        "垂线等距",
+        "作图题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-06",
+      "pointIds": [
+        "P042-03"
+      ],
+      "structure": [
+        "反射定律",
+        "余角转换",
+        "计算题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-07",
+      "pointIds": [
+        "P043-02"
+      ],
+      "structure": [
+        "物像大小",
+        "物像比较",
+        "多选题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-08",
+      "pointIds": [
+        "P041-06"
+      ],
+      "structure": [
+        "真空光速",
+        "光程计算",
+        "计算题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-09",
+      "pointIds": [
+        "P043-01"
+      ],
+      "structure": [
+        "像的位置",
+        "垂线等距",
+        "作图题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-10",
+      "pointIds": [
+        "P042-03"
+      ],
+      "structure": [
+        "反射定律",
+        "余角转换",
+        "计算题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-11",
+      "pointIds": [
+        "P043-02"
+      ],
+      "structure": [
+        "物像大小",
+        "物像比较",
+        "多选题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-12",
+      "pointIds": [
+        "P041-06"
+      ],
+      "structure": [
+        "真空光速",
+        "光程计算",
+        "计算题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-13",
+      "pointIds": [
+        "P043-01"
+      ],
+      "structure": [
+        "像的位置",
+        "垂线等距",
+        "作图题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-14",
+      "pointIds": [
+        "P042-03"
+      ],
+      "structure": [
+        "反射定律",
+        "余角转换",
+        "计算题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-15",
+      "pointIds": [
+        "P043-02"
+      ],
+      "structure": [
+        "物像大小",
+        "物像比较",
+        "多选题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-16",
+      "pointIds": [
+        "P041-06"
+      ],
+      "structure": [
+        "真空光速",
+        "光程计算",
+        "计算题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-17",
+      "pointIds": [
+        "P043-01"
+      ],
+      "structure": [
+        "像的位置",
+        "垂线等距",
+        "作图题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-18",
+      "pointIds": [
+        "P042-03"
+      ],
+      "structure": [
+        "反射定律",
+        "余角转换",
+        "计算题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-19",
+      "pointIds": [
+        "P043-02"
+      ],
+      "structure": [
+        "物像大小",
+        "物像比较",
+        "多选题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-4-20",
+      "pointIds": [
+        "P041-06"
+      ],
+      "structure": [
+        "真空光速",
+        "光程计算",
+        "计算题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-01",
+      "pointIds": [
+        "P053-04"
+      ],
+      "structure": [
+        "等大成像",
+        "凸透镜成像",
+        "实验题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-02",
+      "pointIds": [
+        "P053-07"
+      ],
+      "structure": [
+        "虚像区",
+        "物距分区",
+        "单选题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-03",
+      "pointIds": [
+        "P053-05"
+      ],
+      "structure": [
+        "近物实像",
+        "焦距交集",
+        "综合题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-04",
+      "pointIds": [
+        "P053-04"
+      ],
+      "structure": [
+        "等大成像",
+        "凸透镜成像",
+        "实验题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-05",
+      "pointIds": [
+        "P053-07"
+      ],
+      "structure": [
+        "虚像区",
+        "物距分区",
+        "单选题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-06",
+      "pointIds": [
+        "P053-05"
+      ],
+      "structure": [
+        "近物实像",
+        "焦距交集",
+        "综合题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-07",
+      "pointIds": [
+        "P053-04"
+      ],
+      "structure": [
+        "等大成像",
+        "凸透镜成像",
+        "实验题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-08",
+      "pointIds": [
+        "P053-07"
+      ],
+      "structure": [
+        "虚像区",
+        "物距分区",
+        "单选题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-09",
+      "pointIds": [
+        "P053-05"
+      ],
+      "structure": [
+        "近物实像",
+        "焦距交集",
+        "综合题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-10",
+      "pointIds": [
+        "P053-04"
+      ],
+      "structure": [
+        "等大成像",
+        "凸透镜成像",
+        "实验题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-11",
+      "pointIds": [
+        "P053-07"
+      ],
+      "structure": [
+        "虚像区",
+        "物距分区",
+        "单选题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-12",
+      "pointIds": [
+        "P053-05"
+      ],
+      "structure": [
+        "近物实像",
+        "焦距交集",
+        "综合题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-13",
+      "pointIds": [
+        "P053-04"
+      ],
+      "structure": [
+        "等大成像",
+        "凸透镜成像",
+        "实验题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-14",
+      "pointIds": [
+        "P053-07"
+      ],
+      "structure": [
+        "虚像区",
+        "物距分区",
+        "单选题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-5-15",
+      "pointIds": [
+        "P053-05"
+      ],
+      "structure": [
+        "近物实像",
+        "焦距交集",
+        "综合题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-01",
+      "pointIds": [
+        "P063-02"
+      ],
+      "structure": [
+        "差量法",
+        "差量测密度",
+        "实验题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-02",
+      "pointIds": [
+        "P064-03"
+      ],
+      "structure": [
+        "空腔体积",
+        "空腔体积",
+        "计算题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-03",
+      "pointIds": [
+        "P063-05"
+      ],
+      "structure": [
+        "气泡偏差",
+        "误差方向",
+        "简答题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-04",
+      "pointIds": [
+        "P062-06"
+      ],
+      "structure": [
+        "由密度求质量",
+        "由体积求质量",
+        "填空题"
+      ],
+      "parameter": 2,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-05",
+      "pointIds": [
+        "P063-02"
+      ],
+      "structure": [
+        "差量法",
+        "差量测密度",
+        "实验题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-06",
+      "pointIds": [
+        "P064-03"
+      ],
+      "structure": [
+        "空腔体积",
+        "空腔体积",
+        "计算题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-07",
+      "pointIds": [
+        "P063-05"
+      ],
+      "structure": [
+        "气泡偏差",
+        "误差方向",
+        "简答题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-08",
+      "pointIds": [
+        "P062-06"
+      ],
+      "structure": [
+        "由密度求质量",
+        "由体积求质量",
+        "填空题"
+      ],
+      "parameter": 3,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-09",
+      "pointIds": [
+        "P063-02"
+      ],
+      "structure": [
+        "差量法",
+        "差量测密度",
+        "实验题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-10",
+      "pointIds": [
+        "P064-03"
+      ],
+      "structure": [
+        "空腔体积",
+        "空腔体积",
+        "计算题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-11",
+      "pointIds": [
+        "P063-05"
+      ],
+      "structure": [
+        "气泡偏差",
+        "误差方向",
+        "简答题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-12",
+      "pointIds": [
+        "P062-06"
+      ],
+      "structure": [
+        "由密度求质量",
+        "由体积求质量",
+        "填空题"
+      ],
+      "parameter": 4,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-13",
+      "pointIds": [
+        "P063-02"
+      ],
+      "structure": [
+        "差量法",
+        "差量测密度",
+        "实验题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-14",
+      "pointIds": [
+        "P064-03"
+      ],
+      "structure": [
+        "空腔体积",
+        "空腔体积",
+        "计算题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-15",
+      "pointIds": [
+        "P063-05"
+      ],
+      "structure": [
+        "气泡偏差",
+        "误差方向",
+        "简答题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-16",
+      "pointIds": [
+        "P062-06"
+      ],
+      "structure": [
+        "由密度求质量",
+        "由体积求质量",
+        "填空题"
+      ],
+      "parameter": 5,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-17",
+      "pointIds": [
+        "P063-02"
+      ],
+      "structure": [
+        "差量法",
+        "差量测密度",
+        "实验题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-18",
+      "pointIds": [
+        "P064-03"
+      ],
+      "structure": [
+        "空腔体积",
+        "空腔体积",
+        "计算题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-19",
+      "pointIds": [
+        "P063-05"
+      ],
+      "structure": [
+        "气泡偏差",
+        "误差方向",
+        "简答题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    },
+    {
+      "questionId": "EDUAI-T02-6-20",
+      "pointIds": [
+        "P062-06"
+      ],
+      "structure": [
+        "由密度求质量",
+        "由体积求质量",
+        "填空题"
+      ],
+      "parameter": 6,
+      "status": "测试夹具，待审，未盲解"
+    }
+  ]
+}

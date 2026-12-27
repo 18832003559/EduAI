@@ -224,22 +224,56 @@ function Edit({ q, close, done }: any) {
 }
 function Importer({ close, done }: any) {
   const [list, set] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+  const selected = list.filter((x) => !x.result && x.indices.length);
+  async function submitSelected() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const batches = selected.map(
+        ({ id, indices, grade, book, chapter, overwrite }) => ({
+          id,
+          indices,
+          grade,
+          book,
+          chapter,
+          overwrite,
+        }),
+      );
+      const results = await api("/admin/imports/commit", { batches });
+      set((xs) =>
+        xs.map((x) => (results[x.id] ? { ...x, result: results[x.id] } : x)),
+      );
+      done();
+    } catch (error) {
+      warn(error);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function add(files: FileList) {
-    for (const f of Array.from(files)) {
-      const form = new FormData();
-      form.append("file", f);
-      const r = await api("/admin/imports", form);
-      set((x) => [
-        ...x,
-        {
-          ...r,
-          name: f.name,
-          ...importedCatalog(r.meta?.pageTitle),
-          indices: r.items
-            .filter((i) => i.state === "新增")
-            .map((i) => i.index),
-        },
-      ]);
+    setBusy(true);
+    try {
+      for (const f of Array.from(files)) {
+        const form = new FormData();
+        form.append("file", f);
+        const r = await api("/admin/imports", form);
+        set((x) => [
+          ...x,
+          {
+            ...r,
+            name: f.name,
+            ...importedCatalog(r.meta?.pageTitle),
+            indices: r.items
+              .filter((i) => i.state === "新增")
+              .map((i) => i.index),
+          },
+        ]);
+      }
+    } catch (error) {
+      warn(error);
+    } finally {
+      setBusy(false);
     }
   }
   return (
@@ -250,110 +284,118 @@ function Importer({ close, done }: any) {
       footer={null}
       width={920}
     >
-      <input
-        type="file"
-        multiple
-        accept=".json"
-        onChange={(e) => add(e.target.files)}
-      />
-      {list.map((x, i) => {
-        let update = (v: any) =>
-          set((xs) => xs.map((item, j) => (i === j ? v : item)));
-        return (
-          <section className="panel" key={x.id}>
-            <b>{x.name}</b> · 声明 {x.meta?.questionCount ?? "未知"} 道 / 实际{" "}
-            {x.items.length} 道<p>{x.meta?.pageTitle}</p>
-            {x.result ? (
-              <div className="row">
-                已录入 {x.result.count} 道公共题，异常行{" "}
-                {x.result.errors.join(",") || "无"}
-                {x.result.pending > 0 && (
-                  <span>
-                    其中 {x.result.pending}{" "}
-                    道含图题已加入后台下载。当前页会自动更新，下载失败可在题目卡片补图。
-                  </span>
-                )}
-                <button
-                  disabled={x.undone}
-                  onClick={async () => {
-                    await api("/admin/imports/" + x.id + "/undo", {});
-                    update({ ...x, undone: true });
-                    done();
-                  }}
-                >
-                  {x.undone ? "已撤销" : "撤销本批"}
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="row bookFields">
-                  <BookFields
-                    importing
-                    value={x}
-                    change={(patch) => update({ ...x, ...patch })}
-                  />
+      <fieldset
+        disabled={busy}
+        style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+      >
+        <input
+          type="file"
+          multiple
+          accept=".json"
+          onChange={(e) => add(e.target.files)}
+        />
+        {list.map((x, i) => {
+          let update = (v: any) =>
+            set((xs) => xs.map((item, j) => (i === j ? v : item)));
+          return (
+            <section className="panel" key={x.id}>
+              <b>{x.name}</b> · 声明 {x.meta?.questionCount ?? "未知"} 道 / 实际{" "}
+              {x.items.length} 道<p>{x.meta?.pageTitle}</p>
+              {x.result ? (
+                <div className="row">
+                  已录入 {x.result.count} 道公共题，异常行{" "}
+                  {x.result.errors.join(",") || "无"}
+                  {x.result.pending > 0 && (
+                    <span>
+                      其中 {x.result.pending}{" "}
+                      道含图题已加入后台下载。当前页会自动更新，下载失败可在题目卡片补图。
+                    </span>
+                  )}
+                  <button
+                    disabled={x.undone}
+                    onClick={async () => {
+                      await api("/admin/imports/" + x.id + "/undo", {});
+                      update({ ...x, undone: true });
+                      done();
+                    }}
+                  >
+                    {x.undone ? "已撤销" : "撤销本批"}
+                  </button>
                 </div>
-                <p>提交时将按学段匹配知识点，自动创建未收录的名称。</p>
-                <div className="scroll">
-                  {x.items.map((r) => (
-                    <details key={r.index}>
-                      <summary>
-                        <input
-                          type="checkbox"
-                          disabled={["异常", "重复"].includes(r.state)}
-                          checked={x.indices.includes(r.index)}
-                          onChange={(e) =>
-                            update({
-                              ...x,
-                              indices: e.target.checked
-                                ? [...x.indices, r.index]
-                                : x.indices.filter((n) => n !== r.index),
-                            })
-                          }
-                        />{" "}
-                        {r.index + 1} · {r.state} · {r.kind || "待补齐"}{" "}
-                        {r.level} · 系数 {r.difficulty_value ?? "未知"} ·{" "}
-                        {r.knowledgePoints?.join("、") || "知识点待补齐"}　
-                        {r.stem?.slice(0, 32)}
-                      </summary>
-                      <Stem q={{ stem: r.stem, data: r }} />
-                      <p>
-                        原答案 {r.previous?.data.answer}　导入答案{" "}
-                        {r.answer || "缺失"}
-                      </p>
-                      <p>{r.analysis}</p>
-                    </details>
-                  ))}
-                </div>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={!!x.overwrite}
-                    onChange={(e) =>
-                      update({ ...x, overwrite: e.target.checked })
-                    }
-                  />
-                  允许所选变更题生成新版本
-                </label>
-                <button
-                  className="primary"
-                  disabled={!x.book || !x.chapter || !x.indices.length}
-                  onClick={async () => {
-                    const result = await api(
-                      "/admin/imports/" + x.id + "/commit",
-                      { ...x, items: undefined, meta: undefined },
-                    );
-                    update({ ...x, result });
-                    done();
-                  }}
-                >
-                  提交 {x.indices.length} 道
-                </button>
-              </>
-            )}
-          </section>
-        );
-      })}
+              ) : (
+                <>
+                  <div className="row bookFields">
+                    <BookFields
+                      importing
+                      value={x}
+                      change={(patch) => update({ ...x, ...patch })}
+                    />
+                  </div>
+                  <p>提交时将按学段匹配知识点，自动创建未收录的名称。</p>
+                  <div className="scroll">
+                    {x.items.map((r) => (
+                      <details key={r.index}>
+                        <summary>
+                          <input
+                            type="checkbox"
+                            disabled={["异常", "重复"].includes(r.state)}
+                            checked={x.indices.includes(r.index)}
+                            onChange={(e) =>
+                              update({
+                                ...x,
+                                indices: e.target.checked
+                                  ? [...x.indices, r.index]
+                                  : x.indices.filter((n) => n !== r.index),
+                              })
+                            }
+                          />{" "}
+                          {r.index + 1} · {r.state} · {r.kind || "待补齐"}{" "}
+                          {r.level} · 系数 {r.difficulty_value ?? "未知"} ·{" "}
+                          {r.knowledgePoints?.join("、") || "知识点待补齐"}　
+                          {r.stem?.slice(0, 32)}
+                        </summary>
+                        <Stem q={{ stem: r.stem, data: r }} />
+                        <p>
+                          原答案 {r.previous?.data.answer}　导入答案{" "}
+                          {r.answer || "缺失"}
+                        </p>
+                        <p>{r.analysis}</p>
+                      </details>
+                    ))}
+                  </div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!x.overwrite}
+                      onChange={(e) =>
+                        update({ ...x, overwrite: e.target.checked })
+                      }
+                    />
+                    允许所选变更题生成新版本
+                  </label>
+                </>
+              )}
+            </section>
+          );
+        })}
+      </fieldset>
+      {selected.length > 0 && (
+        <div className="actions">
+          <button
+            className="primary"
+            disabled={
+              busy || selected.some((x) => !x.book || !x.grade || !x.chapter)
+            }
+            onClick={submitSelected}
+          >
+            {busy
+              ? "处理中…"
+              : (selected.length > 1 ? "合并打乱提交 " : "提交 ") +
+                selected.reduce((n, x) => n + x.indices.length, 0) +
+                " 道"}
+          </button>
+        </div>
+      )}
     </Modal>
   );
 }

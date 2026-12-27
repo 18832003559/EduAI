@@ -72,8 +72,6 @@
   flex: 1;
   flex-wrap: wrap;
   gap: 8px;
-  max-height: 110px;
-  overflow: auto;
 }
 .eduMark .markNav button {
   padding: 5px 9px;
@@ -92,6 +90,11 @@
 .eduMark button.loss {
   background: #ffebed;
   color: #ce3847;
+}
+.eduMark button.doubt {
+  background: #fff4d6;
+  color: #966600;
+  border-color: #e9c46a;
 }
 .eduMark button[aria-current="step"] {
   background: #087c73;
