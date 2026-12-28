@@ -112,6 +112,12 @@ def finalize(did: int, b: dict, request: Request, ctx=Ctx):
         data = dict(
             data, name=s["name"], number=s["number"], date=date.today().isoformat()
         )
+        paper_name = b.get("paperName", "")
+        if not isinstance(paper_name, str) or any(ord(c) < 32 for c in paper_name):
+            fail("请检查试卷名称", 422)
+        paper_name = paper_name.strip()
+        if paper_name:
+            data.update(paperName=paper_name, title=f'{s["name"]} · {paper_name}')
         pid = add(
             db,
             papers,

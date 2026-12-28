@@ -401,6 +401,7 @@ function Importer({ close, done }: any) {
 }
 function StudentPicker({ students, choose, close }: any) {
   const [key, set] = useState("");
+  const [paperName, setPaperName] = useState("");
   const matches = students.filter((s) =>
     (s.name + s.number).toLowerCase().includes(key.trim().toLowerCase()),
   );
@@ -412,6 +413,16 @@ function StudentPicker({ students, choose, close }: any) {
       onCancel={close}
       width={430}
     >
+      <label>
+        试卷名称（选填）
+        <input
+          className="wide"
+          placeholder="例如：八上测验"
+          value={paperName}
+          onChange={(e) => setPaperName(e.target.value)}
+          style={{ marginBottom: 12 }}
+        />
+      </label>
       <input
         className="wide"
         autoFocus
@@ -422,7 +433,7 @@ function StudentPicker({ students, choose, close }: any) {
       <div className="names">
         {!matches.length && <Empty>没有匹配的学生</Empty>}
         {matches.map((s) => (
-          <button key={s.id} onClick={() => choose(s)}>
+          <button key={s.id} onClick={() => choose(s, paperName.trim())}>
             {s.name}
             <small>
               {s.number} · {s.grade}
@@ -798,7 +809,7 @@ export function Bank({ nav, go, admin, students }: any) {
           {papers.map((x) => (
             <div className="line" key={x.id}>
               <b>
-                {x.data.title} · {x.data.name}
+                {x.data.title}{!x.data.paperName && " · " + x.data.name}
                 <small>
                   　{x.data.date} · {x.data.items?.length ?? 0} 道
                 </small>
@@ -812,7 +823,7 @@ export function Bank({ nav, go, admin, students }: any) {
                   onClick={async () => {
                     const draft = await api("/drafts", {
                       items: x.data.items,
-                      title: x.data.title + " 副本",
+                      title: (x.data.paperName || x.data.title) + " 副本",
                       student: x.data.student,
                       minutes: x.data.minutes,
                     });
@@ -1269,8 +1280,8 @@ export function Bank({ nav, go, admin, students }: any) {
       {dialog === "select" && (
         <StudentPicker
           students={students}
-          choose={(s) => {
-            choose(s);
+          choose={(s, paperName) => {
+            choose({ ...s, paperName });
             open("preview");
           }}
           close={close}
@@ -1291,6 +1302,7 @@ export function Bank({ nav, go, admin, students }: any) {
                 try {
                   await api("/drafts/" + current.id + "/finalize", {
                     studentSubjectId: who.id,
+                    paperName: who.paperName || undefined,
                     expectedVersion: current.version,
                   });
                   close();
@@ -1307,7 +1319,7 @@ export function Bank({ nav, go, admin, students }: any) {
           }
         >
           <div className="sheet">
-            <h2>{d.title}</h2>
+            <h2>{who.paperName ? who.name + " · " + who.paperName : d.title}</h2>
             <center>
               姓名 {who.name}　{d.minutes} 分钟　满分 {total} 分
             </center>

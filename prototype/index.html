@@ -300,7 +300,7 @@ function createKB(){if(!val('kn'))return note('请填写名称');S.bases.push({i
 function currentFiles(b){let v=b.versions[b.current];return v?.docs||(v?[{name:v.name,text:v.text}]:[])}
 function headings(b){return currentFiles(b).flatMap(f=>f.text.split('\n').filter(l=>/^#{1,6}\s+/.test(l)).map(l=>l.replace(/^#+\s+/,'')))}
 function uploadKB(i){let b=S.bases[i];if(!mine(b))return
- modal('上传 Markdown · '+E(b.name),stack(mut('不同文件名追加文档，同名更新。每次发布保留知识库快照。')+field('选择 MD 文件','<input type=file id=kf accept=".md" onchange="readKB(this)">')+field('文档名称',input('kfn','在线编辑.md'))+field('校对正文',fieldText('kt','',9))+B('发布版本','publishKB('+i+')','main')))}
+ modal('上传 Markdown · '+E(b.name),stack(mut('不同文件名追加文档，同名更新。每次发布保留知识库快照。初高中物理分别配套同学段映射。')+field('知识模块映射 JSON（演示选择）','<input type=file accept=".json">')+field('选择 MD 文件','<input type=file id=kf accept=".md" onchange="readKB(this)">')+field('文档名称',input('kfn','在线编辑.md'))+field('校对正文',fieldText('kt','',9))+B('发布版本','publishKB('+i+')','main')))}
 async function readKB(el){let f=el.files[0];if(!f)return;if(f.size>1000000)return note('演示文档限 1 MB');$('kfn').value=f.name;$('kt').value=await f.text()}
 function publishKB(i){let b=S.bases[i],name=val('kfn');if(!mine(b)||!val('kt')||!name)return note('请补充文件名及内容')
  let docs=currentFiles(b).filter(f=>f.name!==name).concat({name,text:val('kt')})

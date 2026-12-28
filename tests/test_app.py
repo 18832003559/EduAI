@@ -535,7 +535,7 @@ class Flow(unittest.TestCase):
         import json
         from PIL import Image
 
-        path = Path(__file__).resolve().parents[1] / "skills/science-grading-v1.1.zip"
+        path = Path(__file__).resolve().parents[1] / "skills/science-grading-v1.2.zip"
         upload = self.a.post("/api/v1/resources/package?scoring=true",
                              files={"file": ("science.zip", path.read_bytes())})
         self.assertEqual(upload.status_code, 200, upload.text[:120])
@@ -619,7 +619,7 @@ class Flow(unittest.TestCase):
     def test_science_subjects(self):
         from services.api.science import validate, SUBJECTS
         from services.worker.science_grading import rules
-        data = Path(__file__).resolve().parents[1] / "skills/science-grading-v1.1.zip"
+        data = Path(__file__).resolve().parents[1] / "skills/science-grading-v1.2.zip"
         docs = validate(gateway.parse_package(data.read_bytes()))
         for name in SUBJECTS:
             selected = rules(docs, [dict(subject=name,kind="填空题")])["rules"]
@@ -631,7 +631,7 @@ class Flow(unittest.TestCase):
 
     def test_science_partial_cache(self):
         from services.worker.science_grading import compile_guides
-        data = Path(__file__).resolve().parents[1] / "skills/science-grading-v1.1.zip"
+        data = Path(__file__).resolve().parents[1] / "skills/science-grading-v1.2.zip"
         docs = gateway.parse_package(data.read_bytes())
         calls = []
         def generate(stage, start, payload, media):
@@ -653,18 +653,43 @@ class Flow(unittest.TestCase):
         q = dict(no="17", kind="多选题", stem="选出正确项", reference="BD", total=3,
                  scienceRule=True, blanksByPart=[], slots=1)
         q.update(local.fixed_guide(q))
-        for answer, value in (("D.B",3),("Ｂ、Ｄ",3),("B",1.5),("B.C",0),("不会",0),("不会的。",0)):
+        for answer, value in (("D.B",3),("Ｂ、Ｄ",3),("B",1.5),("B.C",0),("××",0),("××。",0),("XX",0)):
             self.assertEqual(marking.score(q,dict(answer=answer),None)["score"],value)
         self.assertEqual(marking.score(q,{"status":"blank","answer":""},None)["score"],0)
         self.assertIsNone(marking.score(q,{},None)["score"])
         self.assertIsNone(local.fixed_guide(dict(q,rubric="漏选只得1分")))
-        for text in ("不会改变","不会发生变化","不会的原因","s/t","m/s","/"):
+        for text in ("不会","不会的。","×","xx","XXa","2×3","a××b","不会改变","不会发生变化","不会的原因","s/t","m/s","/"):
             self.assertFalse(local.empty(text))
         numeric=dict(q,kind="填空题",stem="____和____",reference="0.9 0.9",slots=2)
         numeric.pop("localObjective")
         numeric.update(local.fixed_guide(numeric))
-        for text, expected in (("90. 90.",0),("0.90、不会",1.5),("0.9 0.90",3)):
+        for text, expected in (("90. 90.",0),("0.90、××",1.5),("0.9 0.90",3)):
             self.assertEqual(marking.score(numeric,dict(answer=text),None)["score"],expected)
+
+    def test_mixed_blanks(self):
+        from services.worker import marking, science_local as local
+        q = dict(no="1", kind="填空题", stem="(1)____（选填“A．增大”或“B．减小”）和____(2)____和____",
+                 reference="(1) B．减小 A．加快\n(2) A．增加 写明原因",
+                 total=3, slots=2, scienceRule=True, blanksByPart=[2, 2])
+        q.update(local.fixed_guide(q))
+        for marker in ("XX", "××"):
+            raw = dict(answer=f"增大 A.加快 B.减小 {marker}")
+            self.assertEqual(marking.score(q, raw, None)["score"], 0.75)
+            raw = dict(answer=f"减小 A.加快 B.减小 {marker}")
+            self.assertEqual(marking.score(q, raw, None)["score"], 1.5)
+            raw = dict(answer=f"(1)减小、A.加快(2)B.减小、{marker}")
+            self.assertEqual(marking.score(q, raw, None)["score"], 1.5)
+        raw = dict(answer="(1)减小、XX(2)A.增加、待判解释")
+        grade = dict(parts=[dict(evidence="减小", marks=[0]), dict(evidence="待判解释", marks=[0])])
+        result = marking.score(q, raw, grade)
+        self.assertIsNone(result["score"])
+        self.assertEqual(result["partialScore"], 1.5)
+        self.assertIn("第2问第2空待核", result["reason"])
+        raw = dict(answer="(1)减小、XX(2)多了、待判解释")
+        grade["parts"][1].update(evidence="多了、待判解释", marks=[0.75, None])
+        result = marking.score(q, raw, grade)
+        self.assertIsNone(result["score"])
+        self.assertEqual(result["partialScore"], 1.5)
 
     def test_science_natural_parts(self):
         from services.worker import marking, science_local as local
@@ -673,10 +698,14 @@ class Flow(unittest.TestCase):
         q["blanksByPart"]=local.layout(q)
         self.assertEqual(q["blanksByPart"],[1,2,1,1,1])
         q.update(local.fixed_guide(q))
-        raw=dict(answer="(1)位置(2)不会、相等(3)虚像(4)不会的(5)仍然")
+        raw=dict(answer="(1)位置(2)××、相等(3)虚像(4)××(5)仍然")
         grade=dict(parts=[dict(evidence=x,marks=[.5]*len(g)) for x,g in zip(
-            ["位置","相等","虚像","不会的","仍然"],q["criteria"])])
+            ["位置","相等","虚像","××","仍然"],q["criteria"])])
         self.assertEqual(marking.score(q,raw,grade)["score"],2)
+        written = dict(answer=raw["answer"].replace("××", "不会"))
+        grade["parts"][3]["evidence"]="不会"
+        self.assertEqual(marking.score(q,written,grade)["score"],3)
+        grade["parts"][3]["evidence"]="××"
         grade["parts"][2]["marks"]=[]
         part=marking.score(q,raw,grade)
         self.assertIsNone(part["score"])
@@ -689,7 +718,7 @@ class Flow(unittest.TestCase):
     def test_science_fix_only_failed(self):
         from services.worker import marking
         from services.api.science import validate
-        docs=validate(gateway.parse_package((Path(__file__).resolve().parents[1]/"skills/science-grading-v1.1.zip").read_bytes()))
+        docs=validate(gateway.parse_package((Path(__file__).resolve().parents[1]/"skills/science-grading-v1.2.zip").read_bytes()))
         qs=[dict(no=str(i),kind="计算题",stem="计算",reference="A",subject="物理",
                  slots=1,criteria=[[dict(label="公式",max=2)]],total=2,scienceRule=True)
             for i in (1,2,3)]
@@ -862,6 +891,10 @@ class Flow(unittest.TestCase):
         self.assertEqual(rows[0]["score"], 1)
         self.assertEqual(rows[1]["score"], 0)
         row = dict(no="1", answer=" ", reviewed=True, score="")
+        for marker in ("XX", "××"):
+            self.assertEqual(review([dict(row, answer=marker, score=0)], qs[:1], True)[0]["score"], 0)
+            with self.assertRaises(HTTPException):
+                review([dict(row, answer=marker, score=1)], qs[:1], True)
         blank = review([row], qs[:1], True)[0]
         self.assertEqual((blank["answer"], blank["score"]), ("空白", 0))
         with self.assertRaises(HTTPException):
@@ -1112,6 +1145,22 @@ class Flow(unittest.TestCase):
                 )
             self.assertEqual(len(seen), 2)
 
+    def test_point_evidence(self):
+        from services.api.admission import analyze
+
+        point = dict(id="P", refs=["1"], level="L2", status="尚不明确",
+                     performance="单位错误", limit="单题", probe="换题")
+        issue = dict(refs=["1"], observation="错误", cause="单位", action="换题")
+        raw = dict(overview="概览", issues=[issue], points=[point])
+        for answer, score, expected in [
+            ("2", 0, "暴露困难"), ("××", 0, "尚不明确"),
+            ("未辨认", 0, "尚不明确"), ("2", None, "尚不明确"),
+        ]:
+            ctx = dict(evidence={"1": dict(answer=answer, score=score, total=3)})
+            result = analyze(ctx, raw, {"1": {"P": {}}}, {"P": {"name": "速度"}})
+            self.assertEqual(result["points"][0]["level"], "L0")
+            self.assertEqual(result["points"][0]["status"], expected)
+
     def test_group_report_resume(self):
         from services.worker import run
         from fastapi import HTTPException
@@ -1169,13 +1218,12 @@ class Flow(unittest.TestCase):
                         )
                     ],
                 )
-            if key.startswith("summary"):
-                return dict(overview="全卷", family="家长概览")
+            self.assertEqual(key, "report-all-0")
+            count = len(payload["issues"])
             return dict(
-                family="家庭",
-                concerns=["关注"],
+                overview="全卷", reviews=["章节评价"] * len(payload["chapters"]),
                 plan=[
-                    dict(title=t, teach="教", goal="目标", home="家", issues=[1])
+                    dict(title=t, teach="教", goal="目标", issues=list(range(1, count+1)))
                     for t in ["首课", "复查"]
                 ],
             )
@@ -1195,9 +1243,49 @@ class Flow(unittest.TestCase):
         self.assertEqual(calls["analysis-0-0"], 1)
         self.assertEqual(result["totals"]["total"], 99)
         self.assertEqual(calls["analysis-1a-0"], 1)
-        self.assertEqual(len(result["concerns"]), 7)
-        self.assertEqual(result["plan"][-1]["issues"], [7])
-        self.assertEqual(result["family"], "家长概览")
+        self.assertEqual(len(result["issues"]), 7)
+        self.assertEqual(result["plan"][-1]["issues"], list(range(1, 8)))
+        self.assertEqual(calls["report-all-0"], 1)
+        self.assertEqual(result["chapters"][0]["review"], "章节评价")
+        self.assertNotIn("family", result)
+
+    def test_report_truncated_resume(self):
+        from services.worker import run
+        from fastapi import HTTPException
+        from unittest.mock import patch
+        import json
+
+        job = dict(id=1, data=dict(completed={"analysis": {"points": []}}))
+        payload = dict(chapters=[{}] * 4, issues=[{}] * 24)
+        calls = []
+
+        def model(j, channels, content, key):
+            calls.append(key)
+            if key == "report-all-0":
+                raise ValueError("truncated")
+            if key == "report-overview-0":
+                return dict(reviews=["评价"] * 4, overview="总结")
+            if key == "report-plan-0" and calls.count(key) == 1:
+                raise HTTPException(503, "暂不可用")
+            self.assertEqual(key, "report-plan-0")
+            self.assertEqual(len(json.loads(content)["issues"]), 24)
+            return dict(plan=[{"title": "全卷安排"}])
+
+        def save(j, key, value):
+            j["data"]["completed"][key] = value
+
+        with patch.object(run, "invoke", side_effect=model), patch.object(
+            run, "checkpoint", side_effect=save
+        ):
+            with self.assertRaises(HTTPException):
+                run.report_output(job, [], payload, "规则")
+            result = run.report_output(job, [], payload, "规则")
+        self.assertNotIn("concerns", result)
+        self.assertEqual(len(result["reviews"]), 4)
+        self.assertEqual(calls.count("report-all-0"), 1)
+        self.assertNotIn("report-all-1", calls)
+        self.assertEqual(calls.count("report-overview-0"), 1)
+        self.assertFalse(any("concerns" in key for key in calls))
 
     def test_report_validation_recovery(self):
         from services.worker import run
@@ -1276,13 +1364,12 @@ class Flow(unittest.TestCase):
                         )
                     ],
                 )
-            if key.startswith("summary"):
-                return dict(overview="全卷", family="家长概览")
+            self.assertEqual(key, "report-all-0")
+            count = len(payload["issues"])
             return dict(
-                family="家庭",
-                concerns=["关注"],
+                overview="全卷", reviews=["章节评价"] * len(payload["chapters"]),
                 plan=[
-                    dict(title=t, teach="教", goal="目标", home="家", issues=[1])
+                    dict(title=t, teach="教", goal="目标", issues=list(range(1, count+1)))
                     for t in ["首课", "复查"]
                 ],
             )
@@ -1313,7 +1400,7 @@ class Flow(unittest.TestCase):
         from PIL import Image
 
         os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()
-        for name, vision in [("glm-4.6v", True), ("text", False)]:
+        for name, vision in [("glm-4.6v", True), ("deepseek-flash", False)]:
             call(
                 self.admin,
                 "/admin/models",
@@ -1419,8 +1506,8 @@ class Flow(unittest.TestCase):
                     {"score": "模块1", "analysis": "模块4", "report": "模块8"}[stage],
                 )
             self.assertNotIn("无关课堂记录", str(ctx))
-            self.assertEqual(model["name"], "glm-4.6v" if stage == "read" else "text")
-            self.assertEqual(bool(model.get("assessmentFast")), stage == "read")
+            self.assertEqual(model["name"], "glm-4.6v" if stage == "read" else "deepseek-flash")
+            self.assertTrue(model.get("assessmentFast"))
             if stage == "read":
                 result = dict(
                     items=[dict(no="1", answer="原始作答", reason="待核步骤", score=3)]
@@ -1454,14 +1541,12 @@ class Flow(unittest.TestCase):
                 )
             else:
                 result = dict(
-                    family="家庭建议摘要",
-                    concerns=["还需复核"],
+                    overview="总结", reviews=["章节评价"] * len(ctx["chapters"]),
                     plan=[
                         dict(
                             title=n,
                             teach="教学",
                             goal="验收",
-                            home="家庭任务",
                             issues=[1],
                         )
                         for n in ("首课", "复测")
@@ -1525,13 +1610,21 @@ class Flow(unittest.TestCase):
         self.assertEqual(len(call(self.a, "/students/" + self.sid + "/intake-jobs")), 1)
         export = "/api/v1/reports/" + rid + "/exports"
         self.assertEqual(self.b.get(export).status_code, 404)
-        for family in [True, False]:
-            doc = Document(
-                BytesIO(self.a.get(export, params={"family": family}).content)
-            )
-            body = "".join(p.text for p in doc.paragraphs)
-            self.assertEqual("家庭建议摘要" in body, family)
-            self.assertEqual("原始作答" in body, not family)
+        self.assertEqual(self.a.get(export, params={"family": True}).status_code, 422)
+        doc = Document(BytesIO(self.a.get(export).content))
+        body = "".join(p.text for p in doc.paragraphs)
+        self.assertIn("章节评价", body)
+        self.assertIn("原始作答", body)
+        self.assertNotIn("典型错题", body)
+        self.assertNotIn("家长", body)
+        self.assertNotIn("family", j["result"])
+        self.assertNotIn("home", j["result"]["plan"][0])
+        from services.api.admission import document
+        old = dict(j["result"], family="历史摘要", concerns=["历史建议"],
+                   plan=[dict(x, home="历史任务") for x in j["result"]["plan"]])
+        legacy = Document()
+        document(legacy, old, True)
+        self.assertIn("历史摘要", "".join(p.text for p in legacy.paragraphs))
         self.assertEqual(j["result"]["points"][0]["id"], "X01")
         self.assertEqual(j["result"]["binding"]["knowledge"]["version"], 1)
         latest = call(self.a, "/jobs", req)["id"]
@@ -1832,6 +1925,42 @@ class ImportsAndAI(unittest.TestCase):
             [x["baseline"] for x in call(self.a, "/students/" + self.sid)["reports"]],
             [False, True],
         )
+
+    def test_shared_physics_library(self):
+        import json
+        from services.api import admission
+
+        root = Path(__file__).resolve().parents[1]
+        kb = root / "knowledge/physics-v2"
+        bindings = {}
+        for stage, other, name, count in [
+            ("初中", "高中", "平均速度的计算", 832),
+            ("高中", "初中", "牛顿第二定律的初步应用", 873),
+        ]:
+            data = dict(kind="知识库", stage=stage, name=stage+"物理", enabled=True,
+                        text=(kb / (stage+"物理.md")).read_text(encoding="utf8"),
+                        mappingText=(kb / (stage+"映射.json")).read_text(encoding="utf8"))
+            index = json.loads((kb / (stage+"编号.json")).read_text(encoding="utf8"))
+            entries = admission.library(data)
+            self.assertEqual(len(index), count)
+            catalog = json.loads((kb / (stage+"目录.json")).read_text(encoding="utf8"))
+            points = [point for book in catalog["books"] for chapter in book["chapters"]
+                      for section in chapter["sections"] for point in section["knowledgePoints"]]
+            self.assertEqual(len(points), 832 if stage == "初中" else 898)
+            self.assertEqual(index, {p["title"]: p["code"] for p in points})
+            self.assertEqual(index, {v["name"]: k for k, v in entries.items()})
+            self.assertEqual(len(entries), count)
+            call(self.a, "/resources", dict(data, stage=other), 422)
+            call(self.a, "/resources", dict(data, mappingText="{}"), 422)
+            rid = call(self.a, "/resources", data)["id"]
+            bindings[stage] = rid
+            hits = call(self.a, f"/resources/{rid}/search", dict(query=name))["hits"]
+            self.assertIn(index[name], hits[0]["text"])
+            self.assertIn(index[name], admission.candidates(dict(stem=name, chapter=""), entries))
+            self.assertNotIn(rid, [x["id"] for x in call(self.b, "/resources")])
+        skill = (root / "skills/physics-author-v2/SKILL.md").read_text(encoding="utf8")
+        call(self.a, "/resources", dict(kind="技能", name="原创命题", feature="助教",
+             enabled=True, text=skill, knowledge=bindings))
 
     def test_generic_skill_bindings(self):
         import json

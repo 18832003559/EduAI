@@ -148,7 +148,7 @@ def simple_fills(q, text):
         or len(keys) < 2
     ):
         return None
-    if re.search(r"[、,，;；]\s*[、,，;；]|不会|空白|未作答", text):
+    if re.search(r"[、,，;；]\s*[、,，;；]|××|XX|空白|未作答", text):
         return None
     tokens = re.split(r"[、,，;；。\s]+", text.strip(".。 "))
     tokens = [v.rstrip(".") for v in tokens]
@@ -162,6 +162,73 @@ def simple_fills(q, text):
             return None
         last = types.index(t)
         result[last] = token
+    return result
+
+
+def blank_scores(q, text):
+    """Resolve only unambiguous, equally weighted blanks in the original transcript."""
+    if not q.get("equalBlanks") or q.get("kind") not in ("填空题", "实验题"):
+        return {}
+    groups = q["criteria"]
+    widths = [len(g) for g in groups]
+
+    def tokens(value, count):
+        if not value:
+            return []
+        if count == 1:
+            return [value.strip()]
+        fields = re.split(r"[、,，;；]", value)
+        if len(fields) != count:
+            fields = value.split()
+        return [v.strip() for v in fields] if len(fields) == count else []
+
+    def align(value):
+        if q.get("blanksByPart") and LABEL.search(value):
+            parts = split_answer(dict(q, slots=len(groups)), {"answer": value})
+            return [tokens(v, n) for v, n in zip(parts, widths)]
+        flat = tokens(value, sum(widths))
+        rows = []
+        for n in widths:
+            rows.append(flat[:n])
+            flat = flat[n:]
+        return rows
+
+    refs, answers = align(q["reference"]), align(text)
+    # Only use the alternatives printed immediately after this particular blank.
+    stems = re.split(r"_{2,}", q["stem"])[1:]
+    if len(stems) != sum(widths):
+        stems = []
+    offset = 0
+    result = {}
+    for i, (group, keys, values) in enumerate(zip(groups, refs, answers)):
+        prompts = stems[offset : offset + len(group)]
+        offset += len(group)
+        if len(values) != len(group):
+            continue
+        for j, (point, value) in enumerate(zip(group, values)):
+            if empty(value):
+                result[i, j] = 0
+                continue
+            if len(keys) != len(group) or empty(keys[j]):
+                continue
+            key = normalize(keys[j])
+            value = normalize(value)
+            option = re.fullmatch(r"([A-H])[.、](.+)", key)
+            if value == key or (option and value in option.groups()):
+                result[i, j] = point["max"]
+            elif option:
+                suffix = prompts[j] if prompts else ""
+                prompt = re.match(r"\s*[（(]\s*选填([^）)]+)[）)]", suffix)
+                if prompt:
+                    choices = re.findall(r'["“]([A-H])[.．、]([^"”]+)["”]', prompt[1])
+                    options = {letter: normalize(label) for letter, label in choices}
+                    if options.get(option[1]) == option[2] and any(
+                        letter != option[1] and value in (letter, label, letter + "." + label)
+                        for letter, label in options.items()
+                    ):
+                        result[i, j] = 0
+                elif re.fullmatch(r"[A-H](?:[.、].+)?", value) and value[0] != option[1]:
+                    result[i, j] = 0
     return result
 
 
@@ -204,6 +271,14 @@ def direct(q, raw):
         return result(
             0, "判断错误" if kind == "判断题" else "含错误选项或选项不符，得 0 分"
         )
+    if q.get("blanksByPart"):
+        resolved = blank_scores(q, text)
+        if len(resolved) == sum(map(len, q["criteria"])):
+            return result(float(sum(Decimal(str(v)) for v in resolved.values())), "\n".join(
+                f"第{i+1}问第{j+1}空：{v:g}/{q['criteria'][i][j]['max']:g} 分"
+                for (i, j), v in resolved.items()
+            ))
+
     if (
         kind != "填空题"
         or q.get("blanksByPart")

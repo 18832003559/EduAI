@@ -4,4 +4,4 @@ import re
 
 def unanswered(value):
     text = str(value if value is not None else "").strip()
-    return not text or bool(re.fullmatch(r"(?:不会的?|空白|未作答)[。.!！]?", text))
+    return not text or bool(re.fullmatch(r"(?:××|XX|空白|未作答)[。.!！]?", text))

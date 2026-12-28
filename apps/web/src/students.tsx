@@ -1,5 +1,6 @@
 import { Reference, ReviewAll, reviewChange, noAnswer } from "./markReview";
 import { Intake, IntakeReport } from "./intake";
+import { sheetFile } from "./sheetUpload";
 import React, { useState } from "react";
 import "./grading.css";
 import { Sparkles } from "lucide-react";
@@ -169,15 +170,18 @@ function Grade({
   const [gradeError, setGradeError] = useState("");
   const [checking, show] = useState(archived || !!p.review?.answers);
   const [index, jump] = useState(0);
+  const scoreInput = React.useRef<HTMLInputElement>(null);
+  const [attempted, setAttempted] = useState(false);
   const [previews, preview] = useState<string[]>([]);
   const link = (fid) =>
     base + "/files/" + fid + "/download?student=" + p.student;
   async function uploadAnswers(files: File[]) {
+    setGradeError("");
     wait(true);
     try {
       for (const file of files) {
         const body = new FormData();
-        body.append("file", file);
+        body.append("file", await sheetFile(file));
         const f = await api("/files?student=" + p.student, body);
         set((r) => ({ ...r, files: [...(r.files || []), f.id] }));
         if (f.mime === "image/jpeg") preview((prev) => [...prev, f.id]);
@@ -240,15 +244,18 @@ function Grade({
     scored(ans) && Number(ans.score) < Number(items[i].points);
   const doubt = (ans) => !!ans?.needsReview && !ans?.confirmed;
   const total = review.answers.reduce((n, v) => n + Number(v.score || 0), 0);
-  const invalid = review.answers.findIndex(
-    (v, i) =>
-      (+v.score > 0 &&
-        (noAnswer(v.answer) || (v.status && !String(v.answer || "").trim()))) ||
-      !scored(v) ||
-      !v.confirmed ||
-      +v.score < 0 ||
-      +v.score > +items[i].points,
-  );
+  function problem(v, i) {
+    if (!scored(v)) return "尚未评分，请填写得分";
+    if (+v.score > 0 && (noAnswer(v.answer) || (v.status && !String(v.answer || "").trim())))
+      return "未作答不能得分，请核对作答";
+    if (+v.score < 0 || +v.score > +items[i].points)
+      return "得分超出范围";
+    if (!v.confirmed) return "请确认已复核";
+    return "";
+  }
+  const issues = review.answers.map(problem);
+  const invalid = issues.findIndex(Boolean);
+  const missingScores = review.answers.flatMap((v, i) => scored(v) ? [] : [i + 1]);
   const attachments = (
     <div className="markFiles">
       {p.data.external &&
@@ -337,7 +344,7 @@ function Grade({
         </label>
         {attachments}
         <small>
-          支持多张照片或 PDF。保留题号和小问编号，不会的题或空可单独写“不会”。
+          支持多张照片或 PDF。保留题号和小问编号，不会的题或空可单独写“××”或“XX”。
         </small>
         <details>
           <summary>作答说明、文字答案与阅卷技能</summary>
@@ -389,7 +396,6 @@ function Grade({
       closable={!pending}
       keyboard={!pending}
     >
-      {gradeError && <p role="alert">{gradeError}</p>}
       <div className="markNav">
         <div>
           {items.map((item, i) => (
@@ -498,6 +504,7 @@ function Grade({
               type="number"
               min="0"
               max={q.points}
+              ref={scoreInput}
               step="0.01"
               value={a.score ?? ""}
               onChange={(e) =>
@@ -617,6 +624,12 @@ function Grade({
         )}
       </div>
       <div className="markSummary">
+        {(gradeError || (attempted && invalid >= 0)) && (
+          <div role="alert" style={{ width: "100%", color: "#b42318" }}>
+            {gradeError || ("第 " + (invalid + 1) + " 题" + issues[invalid] +
+              (missingScores.length ? "。未评分题号：" + missingScores.join("、") : ""))}
+          </div>
+        )}
         <strong>
           得分 {+total.toFixed(2)} / {maximum(p)} ·{" "}
           {review.answers.filter(lost).length} 道失分
@@ -637,10 +650,13 @@ function Grade({
           disabled={pending}
           onClick={() => {
             if (invalid >= 0) {
+              setGradeError("");
+              setAttempted(true);
               jump(invalid);
-              message.warning(
-                "请核对第 " + (invalid + 1) + " 题得分并确认已复核",
-              );
+              requestAnimationFrame(() => {
+                scoreInput.current?.focus({ preventScroll: true });
+                scoreInput.current?.scrollIntoView({ block: "center" });
+              });
               return;
             }
             save(archived ? "correct" : "confirm");
@@ -1046,11 +1062,6 @@ export function Students({ nav, go, students, refresh }: any) {
                             onClick={() => open({ type: "student", s: x })}
                           >
                             编辑
-                          </button>
-                          <button
-                            onClick={() => open({ type: "grade", student: x })}
-                          >
-                            批改
                           </button>
                           <button
                             className="linkBtn"

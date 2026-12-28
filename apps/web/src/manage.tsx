@@ -1153,10 +1153,10 @@ function ResourceFiles({ skill, b, set }: any) {
           ZIP，再绑定已启用的映射知识库。普通诊断仍可用单个 MD。
         </small>
       )}
-      {!skill && b.stage === "初中" && (
+      {!skill && ["初中", "高中"].includes(b.stage) && (
         <>
           <label>
-            知识模块映射（JSON，入学诊断必需）
+            知识模块映射（JSON，{b.stage}物理）
             <input
               type="file"
               accept=".json,application/json"

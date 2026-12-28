@@ -100,7 +100,7 @@ def invoke(j, channels, content, step):
     for m in primary[:1] + backup[:1]:
         try:
             if tag and (m["name"].lower() in ("deepseek-v4-pro", "deepseek-v4-flash") or
-                        (m["name"].lower()=="deepseek-flash" and step.startswith(("score-","rubric-")))):
+                        (m["name"].lower()=="deepseek-flash" and step.startswith(("score-", "rubric-", "analysis-", "report-")))):
                 m = dict(m, assessmentFast=True)
             if tag and step.startswith("read-") and m["name"].lower() == "glm-4.6v":
                 m = dict(m, assessmentFast=True)
@@ -138,7 +138,7 @@ def invoke(j, channels, content, step):
             or ""
         )
         logging.info(
-            "%s job=%s 模型返回 step=%s 模型=%s 用时=%.1fs tokens=%s/%s finish=%s 内容=%d字",
+            "%s job=%s 模型返回 step=%s 模型=%s 用时=%.1fs tokens=%s/%s finish=%s 内容=%d字 快速模式=%s 推理tokens=%s",
             tag,
             jid,
             step,
@@ -148,6 +148,8 @@ def invoke(j, channels, content, step):
             c,
             finish,
             len(content_text),
+            bool(m.get("assessmentFast")),
+            (counts.get("completion_tokens_details") or {}).get("reasoning_tokens"),
         )
     prices = m["data"]
     cost = None
@@ -406,6 +408,50 @@ def run_marking(j, visual, language, sheets, originals, skill=None):
     return dict(result, files=req["files"])
 
 
+def report_output(j, channels, payload, plan_rules):
+    """Try one report, then checkpoint smaller outputs without fragmenting the teaching plan."""
+    saved = dict(j["data"].get("completed", {}))
+    count = len(payload["issues"])
+    payload = dict(payload, issues=[
+        dict(issue, issueNumber=i) for i, issue in enumerate(payload["issues"], 1)
+    ])
+    coverage = f"共{count}个问题，plan 的 issues 使用 issueNumber，必须覆盖1至{count}全部编号，禁止用题号。"
+    if not saved.get("report-split"):
+        try:
+            request = dict(payload, output=payload.get("output", "") + coverage)
+            full = checked_call(j, channels, request, "report-all", retry=False)
+        except HTTPException as exc:
+            if "输出截断或 JSON 不完整" not in str(exc.detail):
+                raise
+        else:
+            if isinstance(full.get("reviews"), list) and len(full["reviews"]) == len(payload["chapters"]):
+                return full
+        logging.warning("全卷报告截断或条数不匹配，分段生成 job=%s", j["id"])
+        checkpoint(j, "report-split", True)
+
+    if "report-overview" not in saved:
+        request = dict(payload, output=(
+            '只返回 {"reviews":["逐章评价"],"overview":"教师总结"}。'
+            'reviews 按 chapters 顺序每章一句，结合已核分数和证据，不列考点和题号，每章50字内。'
+            '只写教师版，总结80字内。'
+        ))
+        request.pop("issues")
+        raw = checked_call(j, channels, request, "report-overview")
+        reviews = raw.get("reviews")
+        admission.check(isinstance(reviews, list) and len(reviews) == len(payload["chapters"]),
+                        "章节评价数量与试卷不一致")
+        saved["report-overview"] = dict(
+            reviews=[admission.text(x, 500) for x in reviews],
+            overview=admission.text(raw.get("overview"), 3500),
+        )
+        checkpoint(j, "report-overview", saved["report-overview"])
+
+    request = dict(payload, output=admission.REPORT + plan_rules + coverage)
+    plan = checked_call(j, channels, request, "report-plan")
+    overview = saved["report-overview"]
+    return dict(overview=overview["overview"], reviews=overview["reviews"], plan=plan.get("plan", []))
+
+
 def run_intake(j, channels, visual, sheets, originals):
     ctx = j["data"]["context"]
     with Session(engine) as db:
@@ -435,7 +481,7 @@ def run_intake(j, channels, visual, sheets, originals):
     for item in ctx["items"]:
         groups.setdefault(item.get("chapter") or "其他", []).append(item)
     chunks = [g[i : i + 6] for g in groups.values() for i in range(0, len(g), 6)]
-    from .marking import parallel_batches
+    from concurrent.futures import ThreadPoolExecutor
 
     def analyze(key):
         items = pending[key]
@@ -453,7 +499,7 @@ def run_intake(j, channels, visual, sheets, originals):
                     observations=ctx["prompt"],
                     candidates=matches,
                     output=admission.ANALYSIS
-                    + "只分析本批题目，逐项精简，最多提炼三项问题。"
+                    + "只列实际考查的主考点。overview限60字，每个字段限30字，只提炼一项最重要的问题。单题明确答错主考点用L0暴露困难，缺答、待核或无法定位才用尚不明确。本次较好、L4、L5不写逐题分析，performance、limit、probe均填短横线。"
                     + hint,
                 ),
             )
@@ -504,10 +550,18 @@ def run_intake(j, channels, visual, sheets, originals):
     while True:
         pending = {key: items for key, items in queue
                    if key not in done and not done.get(key + "-split")}
-        for key, part in parallel_batches(list(pending), analyze):
+        # Checkpoints change the job version, so finish concurrent calls before saving.
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            futures = {key: pool.submit(analyze, key) for key in pending}
+        for key, future in futures.items():
+            if future.exception() is not None:
+                continue
+            part = future.result()
             field = key if part is not None else key + "-split"
             done[field] = part if part is not None else True
             checkpoint(j, field, done[field])
+        for future in futures.values():
+            future.result()
         expanded = []
         for key, items in queue:
             if done.get(key + "-split") and len(items) > 1:
@@ -536,67 +590,48 @@ def run_intake(j, channels, visual, sheets, originals):
                     prior["level"] != point["level"]
                     or prior["status"] != point["status"]
                 ):
-                    prior.update(level="L0", status="尚不明确")
+                    prior.update(level="L0", status=(
+                        "暴露困难" if "暴露困难" in (prior["status"], point["status"])
+                        else "尚不明确"
+                    ))
                 for k in ("performance", "limit", "probe"):
-                    if point[k] != prior[k]:
+                    if prior[k] == "-":
+                        prior[k] = point[k]
+                    elif point[k] != "-" and point[k] != prior[k]:
                         prior[k] += "；" + point[k]
     merged["points"] = list(by_code.values())
     if "analysis" not in saved:
         checkpoint(j, "analysis", merged)
-    def generate_report(i):
-        key = f"report-{i}"
-        part = analyses[i]
-        payload = admission.prompt(
-            skill,
-            "report",
-            dict(
-                analysis=part,
-                totals=admission.totals(chunks[i]),
-                output=admission.REPORT
-                + "仅概述本组知识点，不将局部得分当成全卷成绩。",
-            ),
-        )
-        raw = checked_call(j, channels, payload, key)
-        admission.assemble(ctx, part, raw)
-        return raw
-
-    reports = [saved.get(f"report-{i}") for i in range(len(analyses))]
-    missing = [i for i, report in enumerate(reports) if not report]
-    for i, report in parallel_batches(missing, generate_report):
-        checkpoint(j, f"report-{i}", report)
-        reports[i] = report
-    combined = dict(
-        family="\n".join(r["family"] for r in reports), concerns=[], plan=[]
-    )
-    for report in reports:
-        offset = len(combined["concerns"])
-        combined["concerns"].extend(report["concerns"])
-        for step in report["plan"]:
-            combined["plan"].append(
-                dict(step, issues=[n + offset for n in step["issues"]])
-            )
-    if len(reports) > 1:
-        # Summarize across chapters without resending answers or revealing teacher notes to families.
-        summary = admission.prompt(
-            skill,
-            "report",
-            dict(
-                modules=[
-                    dict(
-                        chapter=group[0]["chapter"],
-                        overview=part["overview"],
-                        family=r["family"],
-                    )
-                    for group, part, r in zip(chunks, analyses, reports)
-                ],
-                totals=admission.totals(ctx["items"]),
-                output='返回 {"overview":"教师全卷概述","family":"给家长的整体反馈"}。分别归纳全卷优势、优先问题和下一步，各限500字。家长版不引用内部编号与教师批注。',
-            ),
-        )
-        overview = checked_call(j, channels, summary, "summary")
-        merged["overview"] = admission.text(overview["overview"], 3500)
-        combined["family"] = admission.text(overview["family"], 3500)
-    return admission.assemble(ctx, merged, combined)
+    chapters = []
+    for name, rows in groups.items():
+        numbers = {q["no"] for q in rows}
+        chapters.append(dict(
+            name=name, totals=admission.totals(rows),
+            points=[dict(name=p["name"], level=p["level"], status=p["status"],
+                         evidence=p["performance"][:100])
+                    for p in merged["points"] if numbers.intersection(p["refs"])],
+        ))
+    stage = ctx.get("schoolStage", "初中")
+    exam = "高考" if stage == "高中" else "中考"
+    plan_rules = """只写一个全卷优先学习顺序，合并同类问题，禁止逐组重复首课和复测。plan 共2至4步，title 写优先次序和具体章节、知识点。teach 结合本次薄弱证据说明当前必须补什么、为什么先补、具体支撑后续哪一章的什么学习、对应怎样的考试任务，给出练习。区分未核实与明确失分，全对时安排迁移。每步限180字。
+""" + f"依据{stage}物理整个学段的先修关系和{exam}常见考查方式，不臆测地区、考频、分值或必考承诺。"
+    payload = admission.prompt(skill, "report", dict(
+        schoolStage=stage, grade=ctx.get("grade"), book=ctx["book"],
+        chapters=chapters, totals=admission.totals(ctx["items"]),
+        issues=merged["issues"],
+        output=admission.REPORT + """
+本次只返回一个全卷 JSON，另加 reviews（按 chapters 顺序每章一个字符串，只评价本章整体学习情况，参考已核得分和考点证据，不列知识点或题号，不重复章名，每章50字内），overview（最后的全卷总结，80字内）。仅输出 reviews、overview、plan 三个字段。
+""" + plan_rules,
+    ))
+    raw = report_output(j, channels, payload, plan_rules)
+    reviews = raw.get("reviews")
+    admission.check(isinstance(reviews, list) and len(reviews) == len(chapters),
+                    "章节评价数量与试卷不一致")
+    merged["overview"] = admission.text(raw.get("overview"), 3500)
+    result = admission.assemble(ctx, merged, raw)
+    for chapter, review in zip(result["chapters"], reviews):
+        chapter["review"] = admission.text(review, 500)
+    return result
 
 
 def run_once():

@@ -248,8 +248,11 @@ def save_resource(b: dict, ctx=Ctx):
     if not isinstance(d["text"], str) or not isinstance(d["docs"], dict):
         fail("资源正文或文件内容不正确", 422)
     if v["kind"] == "知识库" and b.get("mappingText"):
-        if v["stage"] != "初中":
-            fail("入学诊断知识库请选择初中", 422)
+        if v["stage"] not in ("初中", "高中"):
+            fail("知识库学段不正确", 422)
+        for stage in ("初中", "高中"):
+            if d["text"].startswith(f"# EduAI {stage}物理 V2.0") and v["stage"] != stage:
+                fail("物理知识库正文与学段不匹配", 422)
         d["mappingText"] = b["mappingText"]
         d["pointCount"] = len(admission.library(d))
     if v["kind"] == "技能" and b.get("feature") == science.FEATURE:

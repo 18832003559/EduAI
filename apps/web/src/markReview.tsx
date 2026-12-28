@@ -22,7 +22,7 @@ export function Reference({ text }: any) {
 }
 
 export function noAnswer(value) {
-  return /^(?:不会的?|空白|未作答)[。.!！]?$/.test(String(value ?? "").trim());
+  return /^(?:××|XX|空白|未作答)[。.!！]?$/.test(String(value ?? "").trim());
 }
 export function reviewChange(x, flag, checked) {
   const empty = !String(x.answer ?? "").trim() || noAnswer(x.answer);

@@ -54,7 +54,7 @@ SCORE += "失分原因可选：" + "、".join(LOSS)
 PLAN += """
 分组先看 blanksByPart。若为 [1,2,1,1,1]，外层只有5问，内层分别为1、2、1、1、1个得分点，每空一个点。0表示无填空的整问，按步骤设点。没有小问编号时按每空一组。所有点的 max 相加必须等于本题 total，禁止把多个空合为一个点。"""
 SCORE += """
-每个 part 增加从1开始的整数 part 序号，严格按 markCounts 数组输出，例 [2,3] 仅返回2问，第一问2个数，第二问3个数。每问仅摘录足以核对的原文，不要复述全文，不转换单位、数学符号或小数。studentParts 中 null 表示位置未知，据原文定位。独立的不会、不会的、空串含义为未答，缺答的问或空对应的 marks 填0，其他项照常评分。不能将“不会发生变化”判为未答。若提供 correction，优先修正指出的格式问题。"""
+每个 part 增加从1开始的整数 part 序号，严格按 markCounts 数组输出，例 [2,3] 仅返回2问，第一问2个数，第二问3个数。每问仅摘录足以核对的原文，不要复述全文，不转换单位、数学符号或小数。studentParts 中 null 表示位置未知，据原文定位。整题、小问或单空独立的××、大写XX及空串表示未答，缺答的问或空对应的 marks 填0，其他项照常评分。“不会”“不会的”、单叉和算式按实际答案评分，不得作为未答。若提供 correction，优先修正指出的格式问题。"""
 
 
 def rules(docs, items):
@@ -272,12 +272,22 @@ def score(q, row, parts, grade):
     aligned = local.split_answer(
         dict(q, slots=len(groups)), dict(answer=row["answer"], parts=parts)
     )
+    resolved = local.blank_scores(q, row["answer"])
     remaining = row["answer"]
     lines, errors, verified = [], [], {}
     earned = Decimal(0)
     for i, (group, detail, source) in enumerate(zip(groups, details, aligned), 1):
         prefix = f"第{i}问" if q.get("blanksByPart") else f"第{i}项"
         maximum = sum(Decimal(str(pt["max"])) for pt in group)
+        known = [resolved.get((i - 1, j)) for j in range(len(group))]
+        if all(v is not None for v in known):
+            subtotal = sum(Decimal(str(v)) for v in known)
+            earned += subtotal
+            verified[str(i)] = float(subtotal)
+            lines.append(prefix + "：" + "，".join(
+                f"第{j}空 {v:g}/{pt['max']:g}" for j, (v, pt) in enumerate(zip(known, group), 1)
+            ))
+            continue
         if source is not None and local.empty(source):
             lines.append(f"{prefix}：未作答，0/{float(maximum):g} 分")
             verified[str(i)] = 0
@@ -319,21 +329,31 @@ def score(q, row, parts, grade):
                 f"{prefix}需{len(group)}个得分点，收到{len(marks) if isinstance(marks,list) else 0}个"
             )
             continue
-        try:
-            marks = [admission.amount(v, pt["max"]) for v, pt in zip(marks, group)]
-            if None in marks:
-                raise ValueError
-        except (HTTPException, TypeError, ValueError):
-            errors.append(prefix + "分值缺失或超出评分点满分")
-            continue
+        values = []
+        for j, (mark, pt) in enumerate(zip(marks, group)):
+            try:
+                value = admission.amount(mark, pt["max"]) if known[j] is None else known[j]
+            except (HTTPException, TypeError, ValueError):
+                value = None
+            values.append(value)
+        marks = values
         if q.get("equalBlanks") and source and len(group) > 1:
             split = re.split(r"[、,，;；]", source)
+            if len(split) != len(group):
+                split = source.split()
             if len(split) == len(group):
                 marks = [0 if local.empty(v) else mark for v, mark in zip(split, marks)]
-            elif re.search(r"(?:^|\s)不会的?(?:\s|$)", source):
+            elif re.search(r"(?:^|\s)(?:××|XX)(?:\s|$)", source):
                 errors.append(prefix + "未答空位置不清")
                 continue
         remaining = after
+        if None in marks:
+            errors.append(prefix + "分值缺失或超出评分点满分")
+            if q.get("equalBlanks"):
+                for j, v in enumerate(marks):
+                    if v is not None:
+                        resolved[i - 1, j] = v
+            continue
         subtotal = sum(Decimal(str(v)) for v in marks)
         earned += subtotal
         verified[str(i)] = float(subtotal)
@@ -344,6 +364,16 @@ def score(q, row, parts, grade):
         lines.append(
             f"{prefix}（{float(subtotal):g}/{float(maximum):g}）：{labels}。{why}"
         )
+    for i, group in enumerate(groups, 1):
+        if str(i) in verified or not any((i - 1, j) in resolved for j in range(len(group))):
+            continue
+        for j in range(len(group)):
+            v = resolved.get((i - 1, j))
+            if v is not None:
+                earned += Decimal(str(v))
+                lines.append(f"第{i}问第{j+1}空已核实 {v:g} 分")
+            else:
+                lines.append(f"第{i}问第{j+1}空待核")
     if not verified and not errors:
         errors.append("未定位到实际作答，请检查题号及引用")
     if "speedCheck" in grade:

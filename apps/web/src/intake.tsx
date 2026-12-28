@@ -1,5 +1,6 @@
 import { Reference, ReviewAll, reviewChange, noAnswer } from "./markReview";
 import React, { useState, useEffect } from "react";
+import { sheetFile } from "./sheetUpload";
 import { Modal, message } from "antd";
 import {
   api,
@@ -63,10 +64,10 @@ function Scores({ r }: any) {
   );
 }
 export function IntakeReport({ r, name, date, id, student }: any) {
-  const [family, choose] = useState(false);
+  const [showFamily, choose] = useState(false);
+  const family = Boolean(r.family && showFamily);
   const { score, total, checked } = r.totals;
   const rows: any[] = Object.values(r.evidence);
-  const missed = rows.filter((q) => q.score !== q.total);
   const unmatched = rows.filter(
     (q) => !r.points.some((p) => p.refs.includes(q.no)),
   );
@@ -109,7 +110,7 @@ export function IntakeReport({ r, name, date, id, student }: any) {
   return (
     <div className="di-wrap">
       <div className="di-tools row">
-        {["教师专业版", "家长阅读版"].map((x, i) => (
+        {r.family && ["教师专业版", "家长阅读版"].map((x, i) => (
           <button
             key={x}
             className={family === !!i ? "primary" : ""}
@@ -163,7 +164,6 @@ export function IntakeReport({ r, name, date, id, student }: any) {
               "成绩表现",
               "知识掌握",
               "问题原因",
-              "典型错题",
               "教学建议",
             ]
         ).map((t, i) => (
@@ -215,18 +215,10 @@ export function IntakeReport({ r, name, date, id, student }: any) {
           1,
           family ? "孩子目前的学习情况" : "学情诊断概览",
           <>
+            {r.chapters.map((c) => c.review && (
+              <p key={c.name}><strong>{c.name}　</strong>{c.review}</p>
+            ))}
             <p>{family ? r.family : r.overview}</p>
-            <div className="di-cols">
-              <div>
-                <strong>本次表现</strong>
-                {r.points.find((p) => p.status === "本次较好")?.performance ||
-                  "结合下方逐题证据复核，不根据总分推断长期表现。"}
-              </div>
-              <div>
-                <strong>优先核实</strong>
-                {family ? r.concerns[0] : r.issues[0].observation}
-              </div>
-            </div>
             {family && <Scores r={r} />}
           </>,
         )}
@@ -260,7 +252,16 @@ export function IntakeReport({ r, name, date, id, student }: any) {
                 .join("，")}
               。
             </div>
-            {r.points.map((p) => (
+            {r.chapters.map((c) => {
+              const points = r.points.map((p) => ({
+                ...p, refs: p.refs.filter((n) => r.evidence[n].chapter === c.name),
+              })).filter((p) => p.refs.length);
+              return <div key={c.name}>
+                <h3>{c.name}</h3>
+                {!points.length && <p>暂无可靠的知识点对应。</p>}
+                {points.map((p) => ["L4", "L5"].includes(p.level) ||
+                  (p.level === "L0" && p.status === "本次较好") ?
+                  <p key={p.id}>{p.name} · {p.level === "L0" ? p.status : levels[p.level]}</p> :
               <details key={p.id}>
                 <summary>
                   <em>{p.level === "L0" ? p.status : levels[p.level]}</em>{" "}
@@ -281,7 +282,9 @@ export function IntakeReport({ r, name, date, id, student }: any) {
                     </p>
                   ))}
               </details>
-            ))}
+                )}
+              </div>
+            })}
             {!!unmatched.length && (
               <p>
                 {label(unmatched.map((x) => x.no))}{" "}
@@ -311,35 +314,8 @@ export function IntakeReport({ r, name, date, id, student }: any) {
             </div>
           )),
         )}
-        {!family &&
-          section(
-            5,
-            "典型错题与待核作答",
-            missed.length
-              ? missed.map((q) => (
-                  <div className="di-item" key={q.no}>
-                    <b>
-                      第 {q.no} 题 · {q.chapter}　{q.score ?? "待核"} /{" "}
-                      {q.total} 分
-                    </b>
-                    <p>{q.stem}</p>
-                    <div className="di-cols">
-                      <div>
-                        <strong>学生作答</strong>
-                        {q.answer || "未辨认"}
-                      </div>
-                      <div>
-                        <strong>参考解法</strong>
-                        {q.reference || "待核实"}
-                      </div>
-                    </div>
-                    {q.reason}
-                  </div>
-                ))
-              : "本次无失分题，建议换题复核。",
-          )}
         {section(
-          family ? 4 : 6,
+          family ? 4 : 5,
           family ? "后续教学与家庭配合" : "个性化教学建议",
           r.plan.map((x, i) => (
             <div className="di-item" key={i}>
@@ -388,7 +364,7 @@ function Upload({ title, files, set, disabled, student, lock }: any) {
             try {
               for (const file of list) {
                 const form = new FormData();
-                form.append("file", file);
+                form.append("file", await sheetFile(file));
                 const f = await api("/files?student=" + student, form);
                 next.push({ id: f.id, name: file.name });
                 set([...next]);
@@ -700,7 +676,7 @@ export function Intake({ s, exams, close, done, legacy }: any) {
       <div className="di-form" ref={box}>
         {!review && (
           <div className="row">
-            <b>{result ? "03　双版报告复核" : "01　选择本次测评"}</b>
+            <b>{result ? "03　报告复核" : "01　选择本次测评"}</b>
             <small>
               {source?.binding
                 ? bindingLabel(source.binding)
@@ -747,7 +723,7 @@ export function Intake({ s, exams, close, done, legacy }: any) {
               </p>
             )}
             <small>
-              保留题号和小问编号，独立写“不会”或明确留空计 0
+              保留题号和小问编号，独立写“××”或“XX”或明确留空计 0
               分。缺失题号请复核。
             </small>
             <label>
@@ -1034,7 +1010,7 @@ export function Intake({ s, exams, close, done, legacy }: any) {
                     />
                   </label>
                   <small>
-                    作答留空或独立写“不会”复核后按 0
+                    作答留空或独立写“××”或“XX”复核后按 0
                     分计，请先检查缺页和漏识别。请核对建议分和依据，尤其是图片推导的参考答案。
                   </small>
                   <div className="row">
@@ -1133,7 +1109,7 @@ export function Intake({ s, exams, close, done, legacy }: any) {
                 disabled={disabled || !items.length}
                 onClick={submitReport}
               >
-                {pending ? "处理中…" : "确认并生成双版学情报告"}
+                {pending ? "处理中…" : "确认并生成学情报告"}
               </button>
             </div>
           </fieldset>
@@ -1142,7 +1118,7 @@ export function Intake({ s, exams, close, done, legacy }: any) {
           <div role="status">
             正在
             {job.completed?.includes("analysis")
-              ? "生成双版报告"
+              ? "生成学情报告"
               : review
                 ? "分析知识点与作答证据"
                 : "处理测评材料"}
@@ -1174,7 +1150,7 @@ export function Intake({ s, exams, close, done, legacy }: any) {
           <>
             <IntakeReport r={result} name={s.name} student={s.id} />
             <p>
-              请核对两版结论与原答。归档只写入学情报告，不更新考试成绩、错题或复查计划。
+              请核对报告结论与原答。归档只写入学情报告，不更新考试成绩、错题或复查计划。
             </p>
             <div className="row">
               {source && (
@@ -1203,7 +1179,7 @@ export function Intake({ s, exams, close, done, legacy }: any) {
                   }
                 }}
               >
-                确认两版并归档
+                确认报告并归档
               </button>
             </div>
           </>

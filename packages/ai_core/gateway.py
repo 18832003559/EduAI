@@ -85,11 +85,26 @@ def parse_package(data, *, allow_wrapper=False):
 def snippets(query, docs):
     grams = set(re.findall(r"(?=([\u4e00-\u9fff]{2}|[a-zA-Z]+))", query))
     parts = [(i, p) for i, p in enumerate(re.split(r"\n(?=#)", docs)) if p.strip()]
-    ranked = sorted(parts, key=lambda x: sum(g in x[1] for g in grams), reverse=True)
+    physics = docs.startswith(("# EduAI 初中物理 V2.0", "# EduAI 高中物理 V2.0"))
+
+    def score(part):
+        text = part[1]
+        overlap = sum(g in text for g in grams)
+        if not physics:
+            return overlap
+        match = re.search(r"(?m)^\*\*(\S+) (.+?)\*\*", text)
+        if not match:
+            return 0
+        code, name = match.groups()
+        alias = re.search(r"(?m)^目录别名　(.+)$", text)
+        exact = name in query or bool(alias and alias[1].strip() in query)
+        return 1000 * (code in query) + 100 * exact + overlap
+
+    ranked = sorted(parts, key=score, reverse=True)
     return [
         {"section": i, "text": p[:2400]}
         for i, p in ranked[:6]
-        if any(g in p for g in grams)
+        if score((i, p))
     ]
 
 

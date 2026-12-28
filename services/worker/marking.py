@@ -17,7 +17,7 @@ status: written 有作答；blank 仅限清晰可见的空白答题区；missing
 同一题有多个空或多个小题（如 (1)(2)）时增加 parts 字符串数组（按原顺序，缺答用空串占位），单空题不要输出 parts。
 先按页定位题号，沿行从左至右、从上至下检查，注意题号旁单独的字母、行末数字和下一行续答。逐一核对小数点、0/6、1/7、单位、角标与圈号。
 slots 大于1必须同时返回完整 answer 和等长 parts。例如第1和3空有字时 parts 为 ["原文一","","原文三"]。保留小题编号；只有部分作答仍为 written，不得根据空数补答案。归属无法确定用 unclear。
-独立“不会”“不会的”原样抄录，绝不推断答案。注意“不会发生变化”是正常作答。明确题号旁全空才是 blank，没看见题号用 missing。核对页尾、页边、小数点、单位和数字0。blanksByPart 按小问列出空数，parts 每小问一项，同问多个空按顺序用顿号分隔并保留空位。"""
+整题、小问或单空独立手写双叉或大写XX时原样记为“××”或“XX”，单叉、字母和算式不得转换。“不会”“不会的”均为正常作答，逐字抄录。明确题号旁全空才是 blank，没看见题号用 missing。核对页尾、页边、小数点、单位和数字0。blanksByPart 按小问列出空数，parts 每小问一项，同问多个空按顺序用顿号分隔并保留空位。"""
 SCORE = """只基于给出的学生原答与评分依据逐题评分，禁止补写答案。按题号返回紧凑 JSON
 {"items":[{"no":"1","score":0,"reason":"简短依据","parts":[{"evidence":"原答片段","score":0,"total":1,"reason":"简短依据"}]}]}。
 不要返回 answer、题干或完整解题过程。reason 每题不超过 40 字，只写关键给分依据或疑点；满分且无异常写“正确”。
@@ -130,6 +130,7 @@ def score(q, raw, grade):
         if len(detail) != count:
             return dict(row, reason="分项评分不完整，请核对")
         parts = [(d.get("evidence") or "").strip() for d in detail]
+        parts = ["" if local.empty(v) else v for v in parts]
     if len(parts) > 1:
         remaining = re.sub(r"\s+", "", answer)
         if not any(parts):

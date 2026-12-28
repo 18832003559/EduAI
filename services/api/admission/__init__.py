@@ -80,6 +80,10 @@ def library(data):
             chapter=group.split(" · ")[-1],
             definition=block.splitlines()[0].split("**")[-1].strip(" ·"),
         )
+        if kb.startswith(("# EduAI 初中物理 V2.0", "# EduAI 高中物理 V2.0")):
+            for line in block_lines:
+                if line.startswith("目录别名　"):
+                    entries[code]["alias"] = line.split(maxsplit=1)[1]
     missing = mapping.keys() - entries.keys()
     if missing:
         fail("正文中未找到映射编号：" + ", ".join(sorted(missing)[:5]), 422)
@@ -96,7 +100,7 @@ def candidates(item, entries):
         x = entries[code]
         return (
             40 * (code in query)
-            + 30 * (x["name"] in query)
+            + 30 * (x["name"] in query or bool(x.get("alias") and x["alias"] in query))
             + 10 * (x["chapter"] == item["chapter"])
             + sum(
                 3 * (g in x["name"]) + (g in x["definition"]) + (g in x["task"])
@@ -118,6 +122,7 @@ def prepare_intake(db, user, student, b, exam, pinned=None):
     )
     ctx = dict(
         version=VERSION,
+        schoolStage=student["stage"],
         book=student["book"],
         grade=student["grade"],
         mode=b["intake"],
@@ -321,7 +326,7 @@ READ = """返回 {"items":[{"no":"1","answer":"学生原答","reason":"关键步
 系统试卷按给定题号逐题返回；外部卷每题另填 stem（含选项）、reference、chapter、total（数字）。数值不带单位分，未识别的作答用空串，分数为 null。"""
 ANALYSIS = """返回 {"overview":"整体基础、优势和首课方向","points":[{"id":"候选编号","refs":["题号"],"level":"L0","status":"本次较好或暴露困难或尚不明确","performance":"结合原答","limit":"证据限制","probe":"复核方法"}],"issues":[{"refs":["题号"],"observation":"现象和正确部分","cause":"可能原因与其他解释","action":"如何核实"}]}。
 每个知识编号只写一次，id 必须是 refs 的每一个题号所对应的 candidates 内共有的键，禁止使用 relations 中的其他编号。refs 只用本卷真实题号。status 枚举仅限本次较好、暴露困难、尚不明确。证据不足必须 L0。覆盖所有有可靠对应的题目，未匹配不造编号；至少一项问题或迁移核实建议。"""
-REPORT = """返回 {"family":"家长版概览，具体优势和下一步","concerns":["按 issues 的原顺序逐项写给家长，每项一句，数量一致"],"plan":[{"title":"阶段名","teach":"教师做法及可跳过内容","goal":"复测标准与回退方案","home":"家庭行动","issues":[1]}]}。每个问题的序号从1开始，所有问题都必须被计划覆盖。至少包括首次课和独立复测两个阶段。"""
+REPORT = """仅生成教师专业版，忽略旧技能中其他版本和家庭任务要求。返回 {"plan":[{"title":"阶段名","teach":"教学做法","goal":"复测标准及回退","issues":[1]}]}。问题从1编号，计划覆盖所有问题，至少包括首课和独立复测。"""
 
 
 def references(row, ctx):
@@ -371,13 +376,19 @@ def analyze(ctx, raw, matches, entries):
             )
             >= 2
         )
+        status = x["status"]
+        if status == "尚不明确" and len(refs) == 1:
+            q = ctx["evidence"][refs[0]]
+            if (q["score"] == 0 and q["total"] > 0 and not unanswered(q["answer"])
+                    and q["answer"] != "未辨认" and len(matches[refs[0]]) == 1):
+                status = "暴露困难"
         points.append(
             dict(
                 id=code,
                 name=entries[code]["name"],
                 refs=refs,
                 level=x["level"] if stable else "L0",
-                status=x["status"],
+                status=status,
                 **{k: text(x[k]) for k in ("performance", "limit", "probe")},
             )
         )
@@ -403,10 +414,6 @@ def loss_summary(chapters):
 
 def assemble(ctx, analysis, raw):
     issues = analysis["issues"]
-    check(
-        isinstance(raw.get("concerns"), list) and len(raw["concerns"]) == len(issues),
-        "家长版问题与教师版未对齐",
-    )
     plan, covered = [], set()
     for step in raw.get("plan", []):
         refs = step["issues"]
@@ -420,7 +427,7 @@ def assemble(ctx, analysis, raw):
         plan.append(
             dict(
                 issues=refs,
-                **{k: text(step[k]) for k in ("title", "teach", "goal", "home")},
+                **{k: text(step[k]) for k in ("title", "teach", "goal")},
             )
         )
     check(
@@ -442,8 +449,6 @@ def assemble(ctx, analysis, raw):
         totals=totals(ctx["items"]),
         chapters=breakdown,
         lossSummary=loss_summary(breakdown),
-        family=text(raw["family"], 3500),
-        concerns=[text(x) for x in raw["concerns"]],
         plan=plan,
         **analysis,
         evidence=ctx["evidence"],
@@ -460,6 +465,7 @@ LEVELS = {
 
 
 def document(doc, r, family):
+    check(not family or r.get("family"), "此报告仅提供教师版")
     from docx.shared import Pt, RGBColor
     from docx.oxml.ns import qn
 
@@ -480,6 +486,9 @@ def document(doc, r, family):
         + " · 仅依据本次测评"
     )
     h("一、孩子目前的学习情况" if family else "一、学情诊断概览", 1)
+    for chapter in r["chapters"]:
+        if chapter.get("review"):
+            p(chapter["name"] + "　" + chapter["review"])
     p(r["family"] if family else r["overview"])
     if not family:
         h("二、考试成绩与表现", 1)
@@ -519,10 +528,25 @@ def document(doc, r, family):
         )
     )
     p("证据不足只说明还需复核。未考到的知识点不作评价。")
-    for q in r["points"]:
-        h(q["name"] + " · " + LEVELS[q["level"]] + " · " + q["status"], 2)
-        p("第" + "、".join(q["refs"]) + "题　" + q["performance"])
-        p(q["limit"] + "　复查：" + q["probe"])
+    for chapter in r["chapters"]:
+        h(chapter["name"], 2)
+        found = False
+        for q in r["points"]:
+            refs = [n for n in q["refs"] if r["evidence"][n]["chapter"] == chapter["name"]]
+            if not refs:
+                continue
+            found = True
+            label = q["status"] if q["level"] == "L0" else LEVELS[q["level"]]
+            p(q["name"] + " · " + label)
+            if label in ("熟练掌握", "基本掌握", "本次较好"):
+                continue
+            p("第" + "、".join(refs) + "题　" + q["performance"])
+            p(q["limit"] + "　复查：" + q["probe"])
+            if not family:
+                for n in refs:
+                    p(f'第{n}题原答　{r["evidence"][n]["answer"] or "未辨认"}')
+        if not found:
+            p("暂无可靠的知识点对应。")
     unmatched = [
         n for n in r["evidence"] if not any(n in x["refs"] for x in r["points"])
     ]
@@ -540,23 +564,7 @@ def document(doc, r, family):
                 else " ".join([x["observation"], x["cause"], x["action"]])
             )
         )
-    if not family:
-        h("五、典型错题与待核作答", 1)
-        for q in r["evidence"].values():
-            if q["score"] == q["total"]:
-                continue
-            h("第" + q["no"] + "题 · " + q["chapter"], 2)
-            p(q["stem"])
-            p(
-                "原答："
-                + (q["answer"] or "未辨认")
-                + "　参考："
-                + (q["reference"] or "待核实")
-            )
-            p(q["reason"])
-        if all(q["score"] == q["total"] for q in r["evidence"].values()):
-            p("本次无失分题，建议换题复核。")
-    h("四、后续教学与家庭配合" if family else "六、个性化教学建议", 1)
+    h("四、后续教学与家庭配合" if family else "五、个性化教学建议", 1)
     for x in r["plan"]:
         h(x["title"], 2)
         p(x["teach"])

@@ -186,6 +186,14 @@ try {
   assert.ok(!(await checked.isChecked()));
   await bulk.click();
   await page.getByText("取消全部复核",{exact:true}).waitFor();
+  const scoreInput = page.locator(".eduMark input[type=number]");
+  const originalScore = await scoreInput.inputValue();
+  await scoreInput.fill("");
+  await checked.check();
+  await click("确认成绩并归档错题");
+  assert.match(await page.locator(".markSummary [role=alert]").innerText(), /尚未评分/);
+  await scoreInput.fill(originalScore);
+  await checked.check();
   await click("添加巩固");
   await click("确认成绩并归档错题");
   await click("批改详情");
@@ -220,8 +228,8 @@ try {
       const form = page.locator(".ant-modal form");
       await form.getByLabel(/应用功能/).selectOption("阅卷评分");
       await form.getByLabel(/名称/).fill("理科通用评分测试");
-      await form.locator("input[type=file]").setInputFiles("skills/science-grading-v1.1.zip");
-      await form.getByText(/解析成功，待保存.*science-grading-v1.1.zip/).waitFor();
+      await form.locator("input[type=file]").setInputFiles("skills/science-grading-v1.2.zip");
+      await form.getByText(/解析成功，待保存.*science-grading-v1.2.zip/).waitFor();
       const section = form.getByLabel(/编辑评分规则与案例/);
       await section.selectOption("学科规则/物理/SKILL.md");
       assert.match(await form.locator("textarea").inputValue(), /物理专项/);
@@ -229,7 +237,7 @@ try {
       await click("保存");
       await page.getByText("理科通用评分测试",{exact:true}).waitFor();
       await click("编辑与版本");
-      await form.getByText(/已保存.*science-grading-v1.1.zip/).waitFor();
+      await form.getByText(/已保存.*science-grading-v1.2.zip/).waitFor();
       await section.selectOption("学科规则/物理/SKILL.md");
       await form.locator("textarea").fill("# 物理专项\\n测试更新");
       await click("保存");
