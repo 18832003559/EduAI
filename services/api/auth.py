@@ -1,6 +1,7 @@
 import hashlib, secrets, time, hmac, json, re
 from fastapi import Depends, Request, Response, APIRouter
 from .db import *
+from .review_plan import open_reviews
 from sqlalchemy import or_, cast, func
 from datetime import date
 
@@ -258,9 +259,12 @@ def list_students(ctx=Ctx):
     }
     if not result:
         return []
+    occupied = open_reviews(db, u["org"], result.keys(), u["id"])
     counts = select(
         mistakes.c.student, func.count(), func.count().filter(
-            mistakes.c.due <= date.today().isoformat()
+            mistakes.c.due <= date.today().isoformat(),
+            mistakes.c.id.not_in(occupied.keys()),
+            mistakes.c.data["paused"].as_boolean().is_not(True)
         )
     ).where(
         mistakes.c.org == u["org"], mistakes.c.student.in_(result.keys()),
@@ -428,6 +432,10 @@ def profile(sid: int, ctx=Ctx):
         if t is reports:
             where.append(t.c.job.in_(select(jobs.c.id).where(jobs.c.owner == u["id"])))
         out[name] = [public(x) for x in rows(db, t, *where) if x.get("active", True)]
+    occupied = open_reviews(db, u["org"], [sid], u["id"])
+    out["reviewDate"] = date.today().isoformat()
+    for m in out["mistakes"]:
+        m.update(occupied.get(int(m["id"]), {}))
     return out
 
 

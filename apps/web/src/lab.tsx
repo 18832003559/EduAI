@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import * as THREE from "three";
+import { warn } from "./shared";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { experiment } from "../../../packages/physics_adapter/lever";
 import "./lab.css";
@@ -27,6 +28,7 @@ function Lever() {
       renderer = new THREE.WebGLRenderer({ antialias: true });
     } catch {
       fail(true);
+      warn("当前浏览器不支持 WebGL，仍可查看静力读数。");
       return;
     }
     const scene = new THREE.Scene(),
@@ -136,7 +138,6 @@ function Lever() {
         秒。下方为水平初始力矩，正角表示左端下沉。调参后从水平位置重新开始。拖动旋转视角，滚轮缩放。
       </p>
       <div className="lab-scene" ref={host} />
-      {error && <p>当前浏览器不支持 WebGL，仍可查看静力读数。</p>}
       <div className="fields">
         {[
           ["left", "左侧力"],

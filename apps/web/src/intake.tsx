@@ -1,7 +1,7 @@
 import { Reference, ReviewAll, reviewChange, noAnswer } from "./markReview";
 import React, { useState, useEffect } from "react";
 import { sheetFile } from "./sheetUpload";
-import { Modal, message } from "antd";
+import { Modal } from "antd";
 import {
   api,
   base,
@@ -74,7 +74,7 @@ export function IntakeReport({ r, name, date, id, student }: any) {
   const ref = React.useRef<HTMLDivElement>(null);
   function print() {
     const win = window.open("", "_blank");
-    if (!win) return message.error("请允许打开打印预览");
+    if (!win) return warn("请允许打开打印预览");
     win.document.title = family
       ? "入学诊断 · 家长阅读版"
       : "入学诊断 · 教师专业版";
@@ -410,8 +410,6 @@ export function Intake({ s, exams, close, done, legacy }: any) {
     [source, read] = useState<any>(),
     [items, edit] = useState<any[]>([]),
     [result, show] = useState<any>(),
-    [error, report] = useState(""),
-    [hint, showHint] = useState(""),
     [index, jump] = useState(0);
   const box = React.useRef<HTMLDivElement>(null);
   const resources = useData("/resources");
@@ -466,15 +464,14 @@ export function Intake({ s, exams, close, done, legacy }: any) {
           } else {
             read({ ...next.result, job: next.id });
             edit(next.result.items.map((x) => ({ ...x, reviewed: false })));
-            showHint("");
             jump(0);
           }
         } else if (next.state === "failed" || next.state === "cancelled")
-          report(next.error || "任务已停止");
+          warn(next.error || "任务已停止");
         else timer = setTimeout(poll, 1600);
       } catch (e) {
         if (live) {
-          report(e.message);
+          warn(e.message);
           watch(null);
         }
       }
@@ -486,7 +483,6 @@ export function Intake({ s, exams, close, done, legacy }: any) {
     };
   }, [job?.id, pending]);
   function resume(id) {
-    report("");
     watch({ id, state: "queued" });
   }
   async function dismissJob(item) {
@@ -495,18 +491,16 @@ export function Intake({ s, exams, close, done, legacy }: any) {
       await api("/jobs/" + item.id + "/dismiss", {});
       if (job?.id === item.id) {
         watch(null);
-        report("");
       }
       refreshHistory((n) => n + 1);
     } catch (e) {
-      report(e.message);
+      warn(e.message);
     } finally {
       setClosing("");
     }
   }
   async function run(body) {
     lock(true);
-    report("");
     try {
       const j = await api("/jobs", {
         student: s.id,
@@ -517,7 +511,7 @@ export function Intake({ s, exams, close, done, legacy }: any) {
       });
       resume(j.id);
     } catch (e) {
-      report(e.message);
+      warn(e.message);
     } finally {
       lock(false);
     }
@@ -549,7 +543,6 @@ export function Intake({ s, exams, close, done, legacy }: any) {
     .toFixed(2);
   const totalSum = +items.reduce((n, x) => n + amount(x.total), 0).toFixed(2);
   function patch(i, v) {
-    showHint("");
     edit(items.map((x, j) => (j === i ? { ...x, ...v } : x)));
   }
   function field(i, k, title, numField = false) {
@@ -573,23 +566,19 @@ export function Intake({ s, exams, close, done, legacy }: any) {
     );
   }
   function back() {
-    showHint("");
     read(null);
     watch(null);
-    report("");
   }
   function addItem() {
     if (items.length >= 150) {
-      showHint("最多核对 150 道题");
+      warn("最多核对 150 道题");
       top();
       return;
     }
-    showHint("");
     edit([...items, {}]);
     jump(items.length);
   }
   function removeItem(i) {
-    showHint("");
     const next = items.filter((_, j) => j !== i);
     edit(next);
     jump(Math.min(i, Math.max(0, next.length - 1)));
@@ -632,9 +621,8 @@ export function Intake({ s, exams, close, done, legacy }: any) {
     return "";
   }
   function submitReport() {
-    showHint("");
     if (!items.length) {
-      showHint("请至少保留一道题");
+      warn("请至少保留一道题");
       top();
       return;
     }
@@ -642,13 +630,13 @@ export function Intake({ s, exams, close, done, legacy }: any) {
       const problem = issueOf(items[i], i);
       if (problem) {
         jump(i);
-        showHint(problem);
+        warn(problem);
         top();
         return;
       }
     }
     if (!items.some((x) => scored(x) || String(x?.answer ?? "").trim())) {
-      showHint("没有可用的作答证据，请核对至少一道题的作答或得分");
+      warn("没有可用的作答证据，请核对至少一道题的作答或得分");
       top();
       return;
     }
@@ -858,7 +846,6 @@ export function Intake({ s, exams, close, done, legacy }: any) {
                               : ""
                       }
                       onClick={() => {
-                        showHint("");
                         jump(i);
                       }}
                     >
@@ -873,11 +860,6 @@ export function Intake({ s, exams, close, done, legacy }: any) {
                   已复核 {reviewedCount} / {items.length}
                 </small>
               </div>
-            )}
-            {hint && (
-              <p className="di-hint" role="alert">
-                {hint}
-              </p>
             )}
             {!!items.length ? (
               <div className="markGrid">
@@ -1041,7 +1023,6 @@ export function Intake({ s, exams, close, done, legacy }: any) {
                     <button
                       disabled={disabled || at === items.length - 1}
                       onClick={() => {
-                        showHint("");
                         jump(at + 1);
                       }}
                     >
@@ -1130,10 +1111,7 @@ export function Intake({ s, exams, close, done, legacy }: any) {
             </button>
           </div>
         )}
-        {error && (
-          <p role="alert">
-            {error}{" "}
-            {job?.state === "failed" && (
+        {job?.state === "failed" && (
               <button
                 onClick={() =>
                   api("/jobs/" + job.id + "/retry", {})
@@ -1143,8 +1121,6 @@ export function Intake({ s, exams, close, done, legacy }: any) {
               >
                 重试原任务
               </button>
-            )}
-          </p>
         )}
         {result && (
           <>

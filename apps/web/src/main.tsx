@@ -11,7 +11,6 @@ import {
   Settings,
   LogOut,
   Menu,
-  Bot,
   ArrowRight,
   ChevronDown,
 } from "lucide-react";
@@ -22,6 +21,7 @@ import {
   Fields,
   FormBox,
   warn,
+  ErrorDialogs,
   Empty,
   task,
   SkillPick,
@@ -29,12 +29,12 @@ import {
 } from "./shared";
 import { Students } from "./students";
 import { Bank } from "./bank";
+import { useAuthorWork } from "./authorPanel";
 import { Manage } from "./manage";
 import "./style.css";
 import "./workspace.css";
 const Lab = lazy(() => import("./lab"));
 function Login({ enter, notice }: any) {
-  const [error, setError] = useState("");
   const [form, set] = useState({});
   return (
     <div className="login">
@@ -45,7 +45,7 @@ function Login({ enter, notice }: any) {
           try {
             enter(await api("/auth/login", form));
           } catch (e) {
-            setError(e instanceof Error ? e.message : "登录失败");
+            warn(e instanceof Error ? e.message : "登录失败");
           }
         }}
       >
@@ -53,13 +53,7 @@ function Login({ enter, notice }: any) {
           <Layers /> EduAI
         </div>
         <h1>登录教学工作台</h1>
-        {error ? (
-          <p role="alert" style={{ color: "#b42318" }}>
-            {error}
-          </p>
-        ) : (
-          notice && <p role="status">{notice}</p>
-        )}
+        {notice && <p role="status">{notice}</p>}
         <Fields
           fields={[
             ["login", "账号", "text", 1],
@@ -79,7 +73,10 @@ function Home({ students, go }: any) {
   const due = useData("/reviews/due") || [],
     papers = useData("/papers") || [],
     drafts = (useData("/drafts") || []).filter((x) => x.data.items.length > 0);
-  const pending = papers.filter((x) => x.status !== "已归档");
+  const counts = new Map<string, number>();
+  for (const { student } of due)
+    counts.set(student, (counts.get(student) ?? 0) + 1);
+  const pending = papers.filter((x) => !["已归档", "已撤销"].includes(x.status));
   return (
     <>
       <div className="pageTitle">
@@ -96,7 +93,7 @@ function Home({ students, go }: any) {
             Users,
           ],
           ["今日待复查", due.length, BookOpen],
-          ["已出试卷", papers.filter((x) => !x.data.external).length, Layers],
+          ["已出试卷", papers.filter((x) => !x.data.external && x.status !== "已撤销").length, Layers],
           ["当前草稿", drafts[0]?.data.items.length || 0, BookOpen],
         ].map(([name, n, Icon]: any) => (
           <div className="panel" key={name}>
@@ -110,16 +107,13 @@ function Home({ students, go }: any) {
         <section className="panel">
           <h3>今日复查</h3>
           {!due.length && <Empty>今天没有到期的错题</Empty>}
-          {due.map((m) => (
-            <div className="line" key={m.id}>
+          {Array.from(counts, ([student, count]) => (
+            <div className="line" key={student}>
               <div>
-                <b>{students.find((s) => s.id === m.student)?.name}</b>
-                <p>{m.data.question.stem.slice(0, 55)}</p>
-                <small>
-                  首次记录 {m.data.date} · 到期 {m.due}
-                </small>
+                <b>{students.find((s) => s.id === student)?.name}</b>
+                <p>{count} 道错题待复查</p>
               </div>
-              <button onClick={() => go("学生管理", m.student, "复查计划")}>
+              <button onClick={() => go("学生管理", student, "复查计划")}>
                 查看
               </button>
             </div>
@@ -143,19 +137,6 @@ function Home({ students, go }: any) {
           ))}
         </section>
       </div>
-      <section className="panel">
-        <h3>最近学生</h3>
-        {students.slice(0, 5).map((s) => (
-          <div className="line" key={s.id}>
-            <b>{s.name}</b>
-            <small>
-              {s.number} · {s.grade} · {s.book}
-            </small>
-            <button onClick={() => go("学生管理", s.id)}>查看档案</button>
-          </div>
-        ))}
-        {!students.length && <Empty />}
-      </section>
       {drafts.length > 0 && (
         <section className="panel">
           <h3>组卷草稿 · {drafts.length}</h3>
@@ -245,6 +226,7 @@ function Assistant({ students }: any) {
   );
 }
 function Workspace({ me, exit }: any) {
+  const authorWork = useAuthorWork();
   const [settings, configure] = useState(false);
   const [page, set] = useState("工作台"),
     [nav, setNav] = useState<any>({}),
@@ -296,7 +278,6 @@ function Workspace({ me, exit }: any) {
           ["工作台", PanelTop],
           ["学生管理", Users],
           ["题库管理", BookOpen],
-          ["AI 助教", Bot],
           ["3D 实验室", Box],
         ])}
         {admin && (
@@ -382,7 +363,7 @@ function Workspace({ me, exit }: any) {
           ) : page === "学生管理" ? (
             <Students {...props} />
           ) : page === "题库管理" ? (
-            <Bank {...props} />
+            <Bank {...props} authorWork={authorWork} />
           ) : page === "AI 助教" ? (
             <>
               <Assistant {...props} />
@@ -417,6 +398,7 @@ function App() {
     <ConfigProvider
       theme={{ token: { colorPrimary: "#087b70", borderRadius: 9 } }}
     >
+      <ErrorDialogs />
       {me === undefined ? null : me ? (
         <Workspace
           me={me}
@@ -455,7 +437,7 @@ function Jobs() {
             #{j.id} · {j.feature} · {j.created.slice(0, 16)}
           </span>
           <small>
-            {j.error ||
+            {j.error ? <button onClick={() => warn(j.error)}>查看错误</button> :
               { queued: "排队中", running: "执行中", succeeded: "已完成" }[
                 j.state
               ]}

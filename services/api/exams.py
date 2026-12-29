@@ -6,6 +6,7 @@ from docx.shared import Mm, Pt
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from .bank import *
+from .review_plan import PREFIX, origins, open_reviews, schedule
 from .answer_markers import unanswered
 
 from .documents import write_formula, download as doc_download
@@ -32,7 +33,7 @@ def resolve(db, u, b):
         origin = q["data"].get("mistake")
         if origin:
             m = one(
-                db, mistakes, mistakes.c.id == int(origin), mistakes.c.active == True
+                db, mistakes, allowed_mistakes(u), mistakes.c.id == int(origin), mistakes.c.active == True
             )
             if not m:
                 fail()
@@ -108,6 +109,14 @@ def finalize(did: int, b: dict, request: Request, ctx=Ctx):
                     item.pop(key, None)
         if resolved != data["items"]:
             fail("题库有更新，请刷新草稿", 409)
+        mids = origins(data)
+        if mids:
+            occupied = open_reviews(db, u["org"], [s["id"]], u["id"])
+            if mids.intersection(occupied):
+                fail("原错题已出卷，尚未归档，请勿重复出卷", 409)
+            for m in rows(db, mistakes, mistakes.c.id.in_(mids)):
+                if m["data"].get("paused") or not m["due"]:
+                    fail("请先恢复已暂停或已掌握的复查计划", 409)
         change(db, drafts, did, b["expectedVersion"], state="final")
         data = dict(
             data, name=s["name"], number=s["number"], date=date.today().isoformat()
@@ -116,7 +125,14 @@ def finalize(did: int, b: dict, request: Request, ctx=Ctx):
         if not isinstance(paper_name, str) or any(ord(c) < 32 for c in paper_name):
             fail("请检查试卷名称", 422)
         paper_name = paper_name.strip()
-        if paper_name:
+        if mids:
+            title = f'{s["name"]} · {paper_name}' if paper_name else data["title"]
+            if not title.startswith(PREFIX):
+                title = f"{PREFIX} · {title}"
+            data.update(reviewPaper=True, title=title)
+            if paper_name:
+                data["paperName"] = paper_name
+        elif paper_name:
             data.update(paperName=paper_name, title=f'{s["name"]} · {paper_name}')
         pid = add(
             db,
@@ -287,6 +303,8 @@ def sync_reviews(db, sid):
                     )
                 )
             else:
+                default_include = not p["data"].get("reviewPaper")
+                wrong = wrong and a.get("includeMistake", default_include) is True
                 key = f'{p["id"]}:{i}'
                 old = one(
                     db, mistakes, mistakes.c.student == sid, mistakes.c.origin == key
@@ -321,33 +339,24 @@ def sync_reviews(db, sid):
             )
     for m in rows(db, mistakes, mistakes.c.student == sid, mistakes.c.active == True):
         history = events.get(m["id"], [])
-        streak = 0
-        last = m["data"]["date"]
-        status = "待复测"
-        counted = set()
-        for ev in history:
-            last = ev["date"]
-            if ev["correct"]:
-                if last not in counted:
-                    streak += 1
-                counted.add(last)
-                status = "复测正确"
-            else:
-                streak = 0
-                status = "复测错误"
-        due = (
-            (
-                date.fromisoformat(last) + timedelta(days=[1, 3, 7, 14, 30][streak])
-            ).isoformat()
-            if streak < 5
-            else None
-        )
-        data = dict(m["data"], history=history)
-        if m["data"].get("postpone") and m["data"].get("history") == history:
-            due = m["data"]["postpone"]
-        else:
-            data.pop("postpone", None)
-        change(db, mistakes, m["id"], data=data, streak=streak, status=status, due=due)
+        plan = schedule(m, history)
+        if any(m[k] != v for k, v in plan.items()):
+            change(db, mistakes, m["id"], **plan)
+
+
+@router.post("/reviews/papers/{pid}/withdraw")
+def withdraw_review(pid: int, b: dict, request: Request, ctx=Ctx):
+    db, u = ctx
+    paper = exam(db, u, pid, True)
+
+    def write():
+        if paper["status"] != "待批改" or not origins(paper["data"]) or paper["review"]:
+            fail("只能撤销尚未批改的复查卷", 409)
+        change(db, papers, pid, b["version"], status="已撤销")
+        log(db, u, "withdraw-review", pid)
+        return {"status": "已撤销"}
+
+    return once(db, u, request, b, write)
 
 
 @router.post("/attempts/{pid}/{action}")
@@ -357,6 +366,8 @@ def grade(pid: int, action: str, b: dict, request: Request, ctx=Ctx):
     sid = x["student"]
 
     def write():
+        if x["status"] == "已撤销":
+            fail("复查卷已撤销", 409)
         if x["status"] == "批改中":
             fail("自动批改中，请等待完成或取消任务", 409)
         if action not in ["confirm", "correct", "save"]:
@@ -421,14 +432,16 @@ def manual(sid: int, b: dict, ctx=Ctx):
         asset(db, u, b["file"], sid)
     fields(b, "stem", "date")
     when = date.fromisoformat(b["date"])
-    q = dict(stem=b["stem"], kind=b.get("kind", "应用题"), data=b)
+    q = dict(stem=b["stem"], kind=b.get("kind", "应用题"), data=b,
+             grade=b.get("grade"), book=b.get("book"), chapter=b.get("chapter"),
+             knowledgePoints=filters.point_names(b.get("knowledgePoints")))
     mid = add(
         db,
         mistakes,
         org=u["org"],
         student=sid,
         origin=secrets.token_hex(16),
-        data=dict(question=q, date=when.isoformat(), history=[]),
+        data=dict(question=q, date=when.isoformat(), history=[], stage=0, scheduleStart=when.isoformat()),
         active=True,
         status="待复测",
         due=(when + timedelta(days=1)).isoformat(),
@@ -445,6 +458,7 @@ def due(ctx=Ctx):
         .join(students, students.c.id == assignments.c.student)
         .where(assignments.c.teacher == u["id"], students.c.status == "在读")
     )
+    occupied = open_reviews(db, u["org"], ids, u["id"])
     return [
         public(m)
         for m in rows(
@@ -454,19 +468,75 @@ def due(ctx=Ctx):
             allowed_mistakes(u),
             mistakes.c.active == True,
             mistakes.c.due <= date.today().isoformat(),
+            mistakes.c.id.not_in(occupied.keys()),
+            mistakes.c.data["paused"].as_boolean().is_not(True),
         )
     ]
 
 
 @router.post("/reviews/{mid}/snooze")
-def snooze(mid: int, b: dict, ctx=Ctx):
+def snooze(mid: int, b: dict, request: Request, ctx=Ctx):
+    return adjust_reviews(dict(ids=[str(mid)], action="delay", due=b.get("due")), request, ctx)
+
+
+@router.post("/reviews/adjust")
+def adjust_reviews(b: dict, request: Request, ctx=Ctx):
     db, u = ctx
-    m = one(db, mistakes, allowed_mistakes(u), mistakes.c.id == mid)
-    if not m:
+    if not isinstance(b.get("ids"), list) or any(not str(x).isdecimal() for x in b["ids"]):
+        fail("请检查原题编号", 422)
+    ids = {int(x) for x in b["ids"]}
+    if not ids:
+        fail("请选择原题", 422)
+    selected = rows(db, mistakes, mistakes.c.id.in_(ids), allowed_mistakes(u),
+                    mistakes.c.active == True, mistakes.c.org == u["org"])
+    if len(selected) != len(ids) or len({m["student"] for m in selected}) != 1:
         fail()
-    scope(db, u, m["student"])
-    d = date.fromisoformat(b["due"]).isoformat()
-    change(db, mistakes, mid, m["version"], due=d, data=dict(m["data"], postpone=d))
+    sid = selected[0]["student"]
+    scope(db, u, sid, True)
+    return once(db, u, request, b, lambda: apply_adjustment(db, u, sid, b, selected))
+
+
+def apply_adjustment(db, u, sid, b, selected):
+    ids = {m["id"] for m in selected}
+    versions = b.get("versions", {})
+    if not isinstance(versions, dict):
+        fail("请检查复查记录版本", 422)
+    if ids.intersection(open_reviews(db, u["org"], [sid], u["id"])):
+        fail("试卷尚未归档，不能调整复查计划", 409)
+    today = date.today()
+    for m in selected:
+        data = dict(m["data"])
+        due, streak = m["due"], m["streak"]
+        action = b.get("action")
+        if action == "pause" and due and not data.get("paused"):
+            data["paused"] = True
+        elif action == "resume" and (data.get("paused") or not due):
+            data.pop("paused", None)
+            if due:
+                due = max(due, today.isoformat())
+            else:
+                data["stage"] = streak = 0
+                due = (today + timedelta(days=1)).isoformat()
+        elif action == "delay" and due and not data.get("paused"):
+            try:
+                new_day = date.fromisoformat(b["due"])
+            except (ValueError, TypeError, KeyError):
+                fail("请选择复查日期", 422)
+            if new_day <= today or new_day.isoformat() <= due:
+                fail("延后日期须晚于今天和原复查日期", 422)
+            due = new_day.isoformat()
+        else:
+            fail("复查状态已改变，请刷新后重试", 409)
+        if action != "pause":
+            adjustments = dict(data.get("adjustments", {}))
+            at = str(len(data.get("history", [])))
+            adjustments[at] = dict(due=due, restart=not m["due"] or adjustments.get(at, {}).get("restart", False))
+            data["adjustments"] = adjustments
+        version = versions.get(str(m["id"]), m["version"])
+        if not str(version).isdecimal():
+            fail("请检查复查记录版本", 422)
+        change(db, mistakes, m["id"], version, due=due, streak=streak, data=data)
+        log(db, u, "review-" + action, m["id"])
     return {}
 
 
@@ -664,7 +734,7 @@ def variants(sid: int, b: dict, request: Request, ctx=Ctx):
                     **{k:original[k] for k in ("structure","rubric","vector","difficultyReason","figure") if k in original},
                 )
             items.append(dict(id=saveq(db, u, v), points=row["points"]))
-        result = draft(dict(items=items, student=str(sid), title="错题变式复测卷"), ctx)
+        result = draft(dict(items=items, student=str(sid), title="错题复查 · 变式复测卷"), ctx)
         return {"id": result["id"]}
 
     return once(db, u, request, b, write)

@@ -1,6 +1,6 @@
 import { BookFields, volumes } from "./bankCatalog";
 import React, { useState, useEffect } from "react";
-import { Modal, message } from "antd";
+import { Modal } from "antd";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 export const base = "/api/v1";
@@ -49,7 +49,30 @@ export async function api(
   return result;
 }
 export function warn(e: any) {
-  message.error(e.message || "请求失败");
+  const text = typeof e === "string" ? e : e?.message;
+  window.dispatchEvent(new CustomEvent("eduai-error", { detail: text || "请求失败" }));
+}
+export function ErrorDialogs() {
+  const [modal, holder] = Modal.useModal();
+  React.useLayoutEffect(() => {
+    const active = new Set<string>();
+    function show(event: CustomEvent<string>) {
+      const text = event.detail;
+      if (active.has(text)) return;
+      active.add(text);
+      modal.error({
+        title: "错误提示",
+        content: <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text}</div>,
+        okText: "确定",
+        centered: true,
+        zIndex: 2000,
+        afterClose: () => active.delete(text),
+      });
+    }
+    window.addEventListener("eduai-error", show);
+    return () => window.removeEventListener("eduai-error", show);
+  }, [modal]);
+  return holder;
 }
 export function useData(path: string, version = 0) {
   const [data, set] = useState<any>();
@@ -192,8 +215,7 @@ export function FormBox({
   inlineErrors = false,
 }: any) {
   const [value, set] = useState<any>(initial || {}),
-    [busy, wait] = useState(false),
-    [error, setError] = useState("");
+    [busy, wait] = useState(false);
   return (
     <Modal
       open
@@ -207,14 +229,13 @@ export function FormBox({
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
-          setError("");
           wait(true);
           try {
             await submit(value);
             close();
           } catch (e) {
             if (inlineErrors)
-              setError(e instanceof Error ? e.message : "保存失败，请重试");
+              warn(e instanceof Error ? e.message : "保存失败，请重试");
             else warn(e);
           } finally {
             wait(false);
@@ -223,11 +244,6 @@ export function FormBox({
       >
         <Fields fields={fields} value={value} set={set} />
         {children?.(value, set)}
-        {error && (
-          <p role="alert" style={{ color: "#b42318" }}>
-            {error}
-          </p>
-        )}
         <div className="actions">
           <button type="button" onClick={close}>
             取消

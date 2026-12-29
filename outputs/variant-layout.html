@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>错题变式 · EduAI 交互原型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#203047;font:14px/1.65 "Microsoft YaHei UI",sans-serif;--t:#007e74;--l:#e0e8ef;--m:#657991}header,nav,.row,footer,.bar{display:flex;align-items:center;gap:12px}.sp{flex:1}header,nav{background:white;padding:0 max(3vw,calc(50vw - 690px));border-bottom:1px solid var(--l)}header{height:64px}strong{font-size:19px}header b{font:bold 22px Arial;color:var(--t);border-right:1px solid var(--l);padding-right:20px;margin-right:6px}nav{gap:28px;overflow:auto}nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 2px;color:var(--m)}nav .on{border-color:var(--t);color:var(--t);font-weight:bold}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #d7e2eb;background:white;border-radius:7px;padding:7px 10px;min-width:0}button,select,input[type=checkbox]{cursor:pointer}button{white-space:nowrap}button:hover:not(:disabled),input:focus,select:focus,textarea:focus{color:var(--t);border-color:var(--t);outline:none}button:disabled{opacity:.46;cursor:default}.primary{background:var(--t);color:white;border-color:var(--t);padding-inline:18px}.primary:hover:not(:disabled){background:#00685e;color:white}input,select,textarea{width:100%}textarea{resize:vertical;display:block}input[type=checkbox]{accent-color:var(--t);width:16px;height:16px;vertical-align:middle;margin:0 5px 2px 0}small,label,.muted{color:var(--m);font-size:13px}label{display:block}label>*:not(input[type=checkbox]){margin-top:5px;color:#253851;font-size:14px}main{margin:18px auto;width:min(94%,1380px);display:grid;grid-template-columns:minmax(362px,32%) 1fr;gap:18px;height:calc(100dvh - 151px)}
+section,article,dialog{background:white;border:1px solid var(--l);border-radius:13px;overflow:hidden}section,dialog[open]{display:flex;flex-direction:column;min-height:0}section{box-shadow:0 2px 5px #17345704}.bar,footer{padding:14px 19px;flex-wrap:wrap}.bar{border-bottom:1px solid var(--l);min-height:59px}.bar b{font-size:16px}footer{border-top:1px solid var(--l)}.scroll{overflow:auto;flex:1;padding:17px 19px;scrollbar-width:thin;scrollbar-color:#cdd9e4 transparent}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}hr{border:0;border-top:1px solid var(--l);margin:17px 0}.link{color:var(--t);padding:2px 0;border:0;background:none}.link:hover{text-decoration:underline}.chip,.tag{font-size:12px;color:var(--t);background:#e7f6f2;padding:3px 9px;border-radius:5px;border:1px solid transparent}.chip{font-size:13px;margin:4px 5px 0 0;border-color:#a1d9ce}.off,.gray{color:var(--m);background:#f4f7fa;border-color:var(--l)}.blue{color:#416ab6;background:#edf3ff}.gold{background:#fff5df;color:#97601c}.spec{display:grid;grid-template-columns:1.35fr 1fr .8fr .8fr 20px;align-items:center;gap:6px;margin:8px 0}.spec>*{padding:5px 3px}.summary{background:#f2f9f8;padding:8px 12px;color:#176d65;border-radius:7px;font-size:13px}article{padding:16px 19px;margin-bottom:14px;border-radius:10px}article.checked{border-color:#79c6bb}article .row{flex-wrap:wrap;gap:9px}.stem{font:16px/1.85 "Microsoft YaHei",sans-serif;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px 25px;font-size:15px;margin:10px 0 16px}.actions{padding-top:12px;border-top:1px dashed var(--l);margin-top:13px}.actions button+button{margin-left:9px}.solution{background:#f4f8fb;padding:13px;margin-top:13px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.solution b{color:var(--t)}svg{width:210px;max-width:100%;display:block;margin:10px auto}.empty{text-align:center;color:var(--m);padding:15% 0}dialog{width:min(580px,96%);padding:0;max-height:90dvh;color:inherit}dialog::backdrop{background:#192e4460}dialog.drawer{margin:0 0 0 auto;height:100dvh;max-height:none;border-radius:14px 0 0 14px;width:min(460px,98%)}#toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#19364a;color:white;border-radius:9px;padding:10px 20px;z-index:5}progress{width:100%;accent-color:var(--t)}[hidden]{display:none!important}fieldset{margin:0;padding:0;border:0;min-width:0}#results{background:#fcfdff}.bar .link{font-size:13px}
+@media(max-width:910px){main{grid-template-columns:1fr;height:auto}header b{display:none}nav{gap:18px}section{overflow:visible}.scroll{overflow:visible}dialog .scroll{overflow:auto}footer{position:sticky;bottom:0;background:white;z-index:1;border-radius:0 0 12px 12px}.opts{grid-template-columns:1fr}.bar,footer,.scroll,article{padding:12px}.row,footer{gap:7px}header .tag{font-size:11px}header strong{font-size:16px}footer button,.primary{padding-inline:9px}#toast{width:max-content;max-width:92%}}
+body{background:#e7eef4;display:grid;place-items:center;min-height:100dvh}dialog#work{width:min(1410px,97%);max-width:none;height:94dvh;max-height:none;background:#f4f7fa}#work::backdrop{background:#243c5038}#work>.bar{background:white;padding:12px 22px}main{width:auto;grid-template-columns:minmax(330px,31%) minmax(0,1fr);margin:16px;gap:16px;min-height:0;flex:1;height:auto}section{min-width:0}footer button.primary{flex:1}#right footer{justify-content:flex-end}#right footer button{flex:none}.close{font:24px Arial;color:#8996a4;border:0;padding:0 5px}summary{cursor:pointer;color:var(--t);font-size:13px}details{margin:6px 0}details p{margin:5px 0;color:var(--m)}.meta{margin:8px 0;color:var(--m);font-size:13px}.cols{display:grid;grid-template-columns:1fr 1fr 1.4fr .65fr;gap:10px}article .grid{margin-top:14px}article textarea{line-height:1.65}#cards{background:#fbfcfe}.num{color:var(--t);font-weight:bold}#desc{font-size:13px;color:var(--m)}#desc+.summary{margin-bottom:18px}.empty{padding:18% 0}.empty svg{width:55px}#left label{margin-bottom:16px}#left .grid{gap:10px}#left textarea{min-height:134px}article .actions{margin-top:12px;justify-content:flex-end}article .actions button{color:#a44a43}#pop{width:480px}.sample{font-size:12px;color:#768ba1}#cards:empty:before{content:"暂无生成结果";display:block;text-align:center;color:var(--m);margin-top:24%}
+@media(min-width:761px) and (max-width:910px){section{overflow:hidden}.scroll{overflow:auto}main{grid-template-columns:290px minmax(0,1fr)}}
+@media(max-width:1050px){.cols,#cards .grid{grid-template-columns:1fr 1fr}#cards .grid>label{grid-column:1/-1}#left .grid{grid-template-columns:1fr;gap:0}}
+@media(max-width:760px){main{display:block;overflow:auto;margin:8px}section{margin-bottom:12px}#work>.bar{padding:9px}#work>.bar b{font-size:14px}#left textarea{min-height:70px}#left .grid{grid-template-columns:1fr 1fr;gap:8px}#right footer button{flex:1}}
+</style>
+<button class="primary" onclick="openWork()">打开错题复查</button>
+<dialog id="work"><div class="bar"><b>错题复查 · 示例学生</b><span class="sp"></span><span class="sample">交互原型 · 模拟数据</span><button class="close" aria-label="关闭" onclick="by('work').close()">×</button></div>
+<main><section id="left"><div class="bar"><b>命题设置</b></div><div class="scroll">
+<fieldset id="settings"><div class="grid"><label>变式模式 *<select id="mode"><option>基础巩固</option><option selected>同类变式</option><option>逆向变式</option><option>情景迁移</option><option>综合提升</option></select></label>
+<label>每道错题生成数量 *<select id="qty"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label></div>
+<label>补充要求<textarea rows="5">保留原题核心考点，针对已有错因设计，避免只换数字。</textarea></label>
+<p id="desc"></p><div class="summary" id="estimate"></div>
+<label>命题技能<select><option>AI出题</option></select></label>
+<small>已匹配命题 V0.4，将逐题检索考点并独立盲解。修改设置会清空当前候选。</small></fieldset></div>
+<footer><button class="primary" id="generate" onclick="generate()">生成变式题</button></footer></section>
+<section id="right"><div class="bar"><b>生成结果</b><span class="tag gray" id="count"></span></div>
+<div class="scroll" id="cards"></div><footer id="bottom"><button class="primary" onclick="draft()" id="confirm">已核验，生成复测卷草稿</button></footer></section></main></dialog>
+<dialog id="pop"><div class="bar"><b>复测卷草稿</b></div><div class="scroll" id="info"></div><footer><button class="primary" onclick="by('pop').close()">返回</button></footer></dialog>
+<script>
+const by=id=>document.getElementById(id),cards=by('cards'),mode=by('mode'),qty=by('qty')
+const hints=['减少步骤，先检查基础概念或单一物理关系。','保留模型和关键解法，改变条件组合或表达方式。','交换已知量和未知量，检查能否反向推理。','用新的生活场景考查同一物理关系。','串联至少两个已学考点，设置递进问题。']
+const samples=[
+['一块均匀的实心金属被切成两块，甲的体积是乙的 2 倍。温度保持不变，关于两块金属的密度，下列说法正确的是（　　）','A. 甲是乙的 2 倍\nB. 甲、乙相同\nC. 乙是甲的 2 倍\nD. 无法确定','B','同一均匀物质在相同状态下，质量与体积成正比，切割后密度不变。','用切割后的质量和体积变化，辨析密度与物体大小的关系。'],
+['两个实心球的质量相等，甲球的体积是乙球的 3 倍。甲、乙两球的密度之比为（　　）','A. 1∶3\nB. 3∶1\nC. 1∶1\nD. 9∶1','A','由 ρ = m/V 可知，质量相同时，密度与体积成反比。','控制质量相等，比较两个物体的密度。'],
+['一块实心铝块的质量为 81 g，已知铝的密度为 2.7 g/cm³，求铝块的体积。','','30 cm³','V = m/ρ = 81 g ÷ 2.7 g/cm³ = 30 cm³。','从密度公式反推体积，注意单位一致。'],
+['小华用天平测得空瓶质量为 50 g，装满水后总质量为 150 g。将水倒净并擦干，装满某液体后总质量为 130 g。水的密度为 1 g/cm³，求该液体的密度。','','0.8 g/cm³','容积为 (150−50) ÷ 1 = 100 cm³，液体质量为 80 g，故密度为 0.8 g/cm³。','利用同一容器装满不同液体时体积相等的条件求解。'],
+['质量为 158 g 的铁球，外部体积为 30 cm³。已知铁的密度为 7.9 g/cm³。判断铁球是否空心，若空心，求空心部分的体积。','','空心，10 cm³','铁的实际体积为 158 ÷ 7.9 = 20 cm³，小于外部体积。空心部分体积为 30 − 20 = 10 cm³。','结合密度公式与体积差判断空心情况。']]
+function options(arr,v){return arr.map(x=>'<option '+(x===v?'selected':'')+'>'+x+'</option>').join('')}
+function card(i){
+let [stem,opts,answer,analysis,design]=samples[i],el=document.createElement('article')
+el.innerHTML='<div class="row"><b>原错题 #37 · '+mode.value+'</b><span class="sp"></span><span class="tag">第 '+(cards.children.length+1)+' 题</span></div><div class="meta">密度 ｜ '+(i<2?'比较法':'公式法')+' ｜ '+(i<2?'概念辨析':'分析与计算')+'</div>'+design+
+'<details><summary>难度与评分依据</summary><p>'+(i===0?'较易 · 只需判断物质属性。':i===4?'较难 · 需要比较两个体积。':'适中 · 需要提取已知条件并运用密度公式。')+'</p><p>质量与体积 → 确定物理关系 → 得出结论</p><p>'+(i<2?'选对得 3 分。':'正确列式 2 分，代入计算 2 分，结果与单位 1 分。')+'</p></details>'+
+'<details><summary class="check">查看生成时的盲解及验算</summary><p>'+analysis+'</p><p>未执行专项数值验算</p></details>'+
+'<div class="grid"><label class="wide">题干<textarea rows="2">'+stem+'</textarea></label><label class="wide">选项<textarea rows="'+(opts?4:2)+'">'+opts+'</textarea></label>'+
+'<div class="cols wide"><label>题型<select>'+options(['单选题','多选题','填空题','实验题','应用题','判断题','计算题','简答题','作图题','综合题'],i<2?'单选题':'计算题')+'</select></label><label>难度<select>'+options(['简单','中等','困难'],i===0?'简单':i===4?'困难':'中等')+'</select></label><label>章节 *<select>'+options(['机械运动','声现象','物态变化','光现象','透镜及其应用','质量与密度'],'质量与密度')+'</select></label><label>分值<input type="number" min="1" value="'+(i<2?3:5)+'" required></label></div>'+
+'<label>答案<textarea rows="2">'+answer+'</textarea></label><label>解析<textarea rows="2">'+analysis+'</textarea></label></div><div class="actions row"><button class="link">移除本题</button></div>'
+el.oninput=()=>{el.querySelector('.check').textContent='已修改，请重新核验';sync()}
+el.querySelector('button').onclick=()=>{el.remove();sync()}
+cards.append(el)
+}
+function sync(){
+let list=[...cards.children]
+list.forEach((x,i)=>x.querySelector('.tag').textContent='第 '+(i+1)+' 题')
+by('count').textContent=list.length+' 道 · '+list.reduce((a,x)=>a+Number(x.querySelector('input').value),0)+' 分'
+by('bottom').hidden=!list.length
+}
+function reset(){cards.replaceChildren();by('desc').textContent=hints[mode.selectedIndex];by('estimate').textContent='预计生成 '+qty.value+' 题。';sync()}
+function openWork(){by('work').showModal()}
+function draft(){for(const x of cards.querySelectorAll('input'))if(!x.reportValidity())return;by('info').textContent='已模拟生成复测卷草稿，共 '+by('count').textContent+'。原型不会写入系统。';by('pop').showModal()}
+async function generate(){
+reset();cards.scrollTop=0
+const btn=by('generate'),n=+qty.value
+by('settings').disabled=btn.disabled=by('confirm').disabled=true
+for(let i=0;i<n;i++){
+btn.textContent='正在生成与核验第 '+(i+1)+' 道'
+await new Promise(r=>setTimeout(r,420))
+card((mode.selectedIndex+4+i)%5);sync()
+}
+btn.textContent='生成变式题';by('settings').disabled=btn.disabled=by('confirm').disabled=false
+}
+by('settings').oninput=reset
+reset();for(let i=0;i<+qty.value;i++)card(i);sync();openWork()
+</script></html>

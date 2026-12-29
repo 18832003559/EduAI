@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import * as THREE from "three";
+import { warn } from "./shared";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 const names: any = {
   mechanics: "力学",
@@ -70,14 +71,13 @@ const label = (s: string) => s.replace(/[a-z_]+/gi, (k) => names[k] || k);
 function Plot({ frames, index, metric }: any) {
   const host = useRef<HTMLDivElement>(null),
     seek = useRef<((n: number) => void) | null>(null);
-  const [failed, fail] = useState(false);
   useEffect(() => {
     const el = host.current;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
     } catch {
-      fail(true);
+      warn("WebGL 不可用，可通过下方读数回放。");
       return;
     }
     el.appendChild(renderer.domElement);
@@ -155,7 +155,6 @@ function Plot({ frames, index, metric }: any) {
   useEffect(() => seek.current?.(index), [frames, index, metric]);
   return (
     <div className="lab-scene" ref={host}>
-      {failed && "WebGL 不可用，可通过下方读数回放。"}
     </div>
   );
 }
@@ -272,6 +271,9 @@ export function Directory({ lever }: any) {
     [category, filter] = useState(""),
     [result, show] = useState<any>(),
     [error, fail] = useState("");
+  useEffect(() => {
+    if (error) warn("计算未完成，保留上次有效结果。" + error);
+  }, [error]);
   const worker = useRef<Worker>(null),
     pending = useRef<any>({});
   useEffect(() => {
@@ -345,8 +347,7 @@ export function Directory({ lever }: any) {
         </div>
       </section>
       {error && (
-        <div role="alert" className="panel">
-          计算未完成，保留上次有效结果。{error}
+        <div className="panel">
           <button onClick={() => run(id)}>恢复默认参数</button>
         </div>
       )}

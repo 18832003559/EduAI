@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EduAI · 复查计划交互原型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#203047;font:14px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;--green:#087b70;--line:#e2e9ef;--dim:#687b90}
+button,select,input{font:inherit;color:inherit}button,input,select{background:white;border:1px solid #dce4ea;border-radius:8px;padding:7px 13px}button,select,input[type=checkbox]{cursor:pointer}button{white-space:nowrap;font-weight:500}button:hover:not(:disabled){color:var(--green);background:#edf9f6;border-color:#9ecfc8}button:disabled{opacity:.48;cursor:default}button.primary{color:white;background:var(--green);border-color:var(--green)}button.primary:hover:not(:disabled){background:#05685e;color:white}button.link{color:var(--green);border:0;background:none;padding:5px 7px}input[type=checkbox]{width:16px;height:16px;accent-color:var(--green);vertical-align:middle}input[type=search]{width:190px}svg{vertical-align:-4px;margin-right:6px}header{background:white;border-bottom:1px solid var(--line)}.wrap,main{max-width:1330px;margin:auto;padding:0 4%}.wrap,.row,nav,.tools,footer{display:flex;align-items:center;gap:12px}.wrap{height:63px}.sp{flex:1}.brand{font-size:21px;font-weight:750;color:#075f56;letter-spacing:-.6px}.brand svg{vertical-align:-6px}.crumb{border-left:1px solid var(--line);padding-left:20px;margin-left:8px}.muted,small,.crumb{color:var(--dim)}small{font-size:12px}h1,h2,h3,p{margin:0}h1{font-size:23px}h2{font-size:18px}h3{font-size:15px;margin:20px 0 9px}.profile{padding:24px 0 16px}.avatar{display:grid;place-items:center;width:49px;height:49px;color:#08695e;background:#d9eee9;border-radius:15px;font-size:21px;font-weight:bold}.demo,.tag{display:inline-block;border-radius:6px;font-size:12px;padding:3px 9px;white-space:nowrap;background:#edf3fa;color:#4c6686}.demo{background:#fff3da;color:#946021}nav{gap:32px;border-bottom:1px solid #dce4ea;color:#748397;overflow:auto;white-space:nowrap}nav span,nav b{padding:10px 1px 12px}nav b{color:var(--green);border-bottom:3px solid}.summary{display:grid;grid-template-columns:1fr;gap:16px;margin:20px 0}.card{border:1px solid var(--line);box-shadow:0 2px 5px #20304703;background:white;border-radius:14px;min-width:0}.numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:9px}.numbers button{display:block;text-align:left;padding:14px 12px;color:#53677d;border-color:transparent;border-radius:10px}.numbers button.active{background:#eaf8f4;color:#076d62;border-color:#a8dbd0}.numbers strong{display:block;font-size:30px;line-height:1.3;letter-spacing:-1px;margin:5px 0}.red{color:#c34835}.green{color:var(--green)}.tools{padding:17px 20px;flex-wrap:wrap;gap:9px}.tools select,.tools input{font-size:13px}.actionbar{border-top:1px solid var(--line);padding:11px 20px;font-size:13px;flex-wrap:wrap}.scroll{overflow:auto;max-height:540px}table{border-collapse:separate;border-spacing:0;width:100%;text-align:left;white-space:nowrap;font-size:13px}th{position:sticky;top:0;background:#f6f8fa;font-weight:500;color:#5a6c82;z-index:1}th,td{padding:11px 12px;border-bottom:1px solid #ecf0f4}th:first-child,td:first-child{padding-left:20px;width:40px}tr:last-child td{border:0}tr:hover td{background:#f8fbfc}tr.checked td{background:#effaf7}.topic{font-size:14px;font-weight:600}.sub{font-size:12px;color:var(--dim);margin-top:3px}.tag.ok{background:#e3f5ef;color:#097568}.tag.risk{background:#fff0e9;color:#b95523}.tag.mid{background:#eaf1ff;color:#3d65a5}.steps{display:flex;gap:3px;margin-top:5px}.steps i{background:#e7edf1;height:4px;width:14px;border-radius:4px}.steps i.on{background:#179e8c}.empty{text-align:center;color:#728399;padding:50px 10px}footer{padding:15px 0 32px;font-size:12px;color:var(--dim);flex-wrap:wrap}
+dialog{color:inherit;width:min(670px,96vw);max-height:92dvh;border:none;padding:0;border-radius:17px;box-shadow:0 24px 90px #15273630}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#142c4261}dialog .head,dialog .foot{padding:16px 23px;border-bottom:1px solid var(--line);flex-wrap:wrap}dialog .foot{border:0;border-top:1px solid var(--line);justify-content:flex-end}#body{padding:20px 24px;overflow:auto;overscroll-behavior:contain;line-height:1.85}#body p{margin:7px 0}#body .row{flex-wrap:wrap}.info,.box{border-radius:10px;padding:13px 16px;background:#edf8f5;color:#155f57;margin:8px 0 14px}.box{background:#f7f9fb;color:inherit}.box .row+.row{margin-top:8px}.tabs{border-bottom:1px solid var(--line);margin:16px 0}.tabs button{border:none;color:#63768c;border-radius:0;padding:9px}.tabs .active{color:var(--green);border-bottom:2px solid}.hist{border-left:2px solid #c6e4de;margin:8px;padding:6px 14px 14px}details{margin:8px 0}summary{cursor:pointer;color:var(--green)}.score{max-width:120px}.num{font-variant-numeric:tabular-nums}.bodytable td,.bodytable th{padding:8px;white-space:normal}.progress{display:flex;justify-content:space-between;gap:4px;margin:15px 0}.progress span{flex:1;border-top:4px solid #dae4e9;text-align:center;padding-top:6px;font-size:12px}.progress .on{border-color:var(--green);color:var(--green)}#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#173e3b;color:white;padding:10px 18px;border-radius:9px;z-index:10}#toast:empty{display:none}
+@media(max-width:1000px){.summary{grid-template-columns:1fr}.wrap,main{padding:0 2.5%}.crumb{display:none}}
+@media(max-width:650px){body{font-size:13px}.numbers{grid-template-columns:1fr 1fr}.numbers button{padding:7px 12px}.numbers strong{font-size:24px;float:right;margin:0}.numbers small{display:block}.profile{flex-wrap:wrap}.profile .sp{display:none}.profile button{margin-left:auto}nav{gap:20px}.tools,.actionbar{padding:12px;gap:6px}.tools h2{width:100%}.tools input{width:100%}button,select{padding:6px 8px}.actionbar .sp{display:none}.wrap{gap:6px}.summary{margin:12px 0}#body{padding:14px}dialog .foot{padding:12px}.demo{font-size:11px}.scroll{max-height:63vh}#list table,#list tbody{display:block}#list thead{display:block;background:#f6f8fa}#list th{display:none}#list th:first-child{display:block;width:auto;padding:8px 12px}#list th:first-child:after{content:" 全选当前筛选"}#list tbody tr{display:grid;grid-template-columns:30px 1fr 1fr 1fr;border-top:1px solid var(--line);padding:10px}#list td{padding:3px;border:none;font-size:12px}#list td:first-child{grid-row:1/3;grid-column:1;width:28px}#list td:nth-child(2){grid-column:2/5;white-space:normal}#list td:nth-child(5){display:none}#list td:last-child{grid-column:2/5;text-align:right}#list tr.checked{background:#effaf7}}
+
+#list .topic{font-size:15px}#list .tag{margin:2px 4px 2px 0}#list td:nth-child(4){white-space:normal;max-width:340px}#list .count{font-size:16px}#list .preview{color:var(--green);border-color:#bbdad5}
+dialog.drawer{margin:0 0 0 auto;width:min(620px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;border-radius:18px 0 0 18px}
+.drawer::backdrop{background:#13293838}
+.drawer #body{flex:1;padding:20px 26px}.drawer .head{padding:19px 25px}.drawer .foot{box-shadow:0 -5px 18px #18355206}
+.drawer .qtext{font-size:16px;line-height:2;white-space:pre-line}
+.drawer .figure{display:block;width:100%;height:170px;background:#f8fafc;border-radius:12px;margin:12px auto}
+.drawer .box p{display:grid;grid-template-columns:78px 1fr;gap:5px}
+.drawer .box p b{font-weight:500;color:#65768a}
+.drawer .links{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+.drawer .jump{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:14px 0;max-height:92px;overflow:auto}
+.jump button{padding:3px 10px;font-size:13px}.jump button.picked{background:#e7f7f1;color:#087b70}
+.jump button.current{border-color:#087b70;box-shadow:inset 0 0 0 1px #087b70}
+.drawer .tabs{margin-top:12px}.drawer .tabs button{font-size:14px}
+@media(max-width:650px){
+#list tbody tr{grid-template-columns:30px 1fr auto}
+#list td:nth-child(2){grid-column:2;grid-row:1}
+#list td:nth-child(3){grid-column:3;grid-row:1;text-align:right}
+#list td:nth-child(4){grid-column:2/4;grid-row:2;white-space:normal}
+#list td:nth-child(5){display:block;grid-column:2;grid-row:3}
+#list td:last-child{grid-column:3;grid-row:3}
+#list td:first-child{grid-row:1/4}
+.drawer #body{padding:14px}.drawer .foot{gap:5px;padding:12px 8px}.drawer .foot button{padding:7px 9px}
+dialog.drawer{border-radius:0}.drawer .head{padding:12px 15px}.drawer .tabs button{font-size:13px}
+}
+#list.readonly th:first-child,#list.readonly td:first-child{display:none}
+#list.readonly td:nth-child(2){grid-column:1/3}
+@media(max-width:650px){#list.readonly td:nth-child(4){grid-column:1/4}#list.readonly td:nth-child(5){grid-column:1/3}}
+</style></head>
+<body><header><div class="wrap"><div class="brand"><svg width="27" height="27" viewBox="0 0 28 28" fill="none" stroke="#098676" stroke-width="2.3" stroke-linejoin="round"><path d="M2 9 14 3 26 9 14 15Z M2 14 14 20 26 14 M2 19 14 25 26 19"/></svg>EduAI</div><span class="crumb">学生管理　 /　 学生档案　 /　 复查计划</span><div class="sp"></div><span class="demo">交互原型 · 演示数据</span><button class="link" onclick="resetDemo()">重置演示</button></div></header>
+<main><div class="row profile"><div class="avatar">林</div><div><h1>林知远</h1><div class="muted">S008　·　九年级　·　初中物理</div></div><div class="sp"></div><button onclick="guide()">复测算法与规则 ↗</button></div>
+<nav aria-label="学生档案位置"><span>学情诊断</span><span>课堂表现</span><span>考试记录</span><span>错题本</span><b>复查计划</b><span>重点巩固</span></nav>
+<div class="summary"><div class="card numbers" id="numbers"></div></div>
+<section class="card"><div class="tools"><h2>复查清单</h2><select id="scope" aria-label="复查范围" onchange="filterBy(this.value)"></select><div class="sp"></div><select id="stage" aria-label="掌握阶段" onchange="filterChange()"></select><input type="search" id="query" placeholder="搜索题目、知识点" oninput="filterChange()"></div>
+<div class="row actionbar"><span id="total"></span><span class="muted" id="selected"></span><div class="sp"></div><button id="delay" onclick="delay()">延后复查</button><button class="primary" id="make" onclick="make()">生成复测卷</button></div>
+<div class="scroll" id="list"></div></section>
+<div id="pending" class="row" style="flex-wrap:wrap;margin-top:12px"></div><footer><span id="today"></span><div class="sp"></div>仅演示复查计划 · 不连接正式数据 · 刷新后重置</footer></main>
+<dialog id="dialog"><div class="row head"><h2 id="title"></h2><div class="sp"></div><button class="link" aria-label="关闭" onclick="closeDlg()">✕</button></div><div id="body"></div><div class="row foot" id="foot"></div></dialog><div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id),dlg=$('dialog'),stages=['新增错题','初步理解','初步掌握','基本掌握','稳定掌握','已掌握'],base=[1,2,4,7,15],D=new Date();
+const date=n=>{let d=new Date(D);d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},md=n=>date(n).slice(5).replace('-','/'),options=(a,v)=>a.map((s,i)=>'<option value="'+i+'" '+(i==v?'selected':'')+'>'+s+'</option>').join('');
+const ranges=['今日待复查','复测中','已逾期','已掌握'];
+$('stage').innerHTML='<option value="">全部阶段</option>'+options(stages,-1);
+$('today').textContent='今天 '+date(0)+'　·　每道原错题计 1 条计划';
+let rows,scope=0,chosen=new Set(),visible=[],seq=0,timer;
+const seed=[
+['欧姆定律','电阻不变时的电流变化','电阻为 6 Ω，电压从 3 V 升至 9 V，电流增加多少？','1 A。电流变化量为 (9−3)÷6。','1.5 A','混淆末值与变化量',-3,'110'],
+['浮力','浸没物体受到的浮力','体积为 200 cm³ 的实心物体浸没在水中，取 g=10 N/kg，求浮力。','2 N。排水体积为 0.0002 m³。','20 N','体积单位换算',-1,'10'],
+['电功率','额定功率与实际功率','标有 6 V 3 W 的灯泡正常发光时，电流多大？','0.5 A。由 I=P/U 得出。','2 A','公式变形',0,'0'],
+['压强','水平地面上的受力面积','重 80 N 的木箱平放，底面积 0.4 m²，地面受到的压强是多少？','200 Pa。由 p=F/S 得出。','32 Pa','公式选用',0,''],
+['机械效率','测算滑轮组机械效率','有用功 240 J，总功 300 J，机械效率是多少？','80%。有用功除以总功。','60%','计算错误',0,'11'],
+['串并联电路','并联支路的电流关系','两支路并联，干路电流 0.8 A，一支路 0.3 A，求另一支路电流。','0.5 A。并联干路电流等于各支路电流之和。','1.1 A','误判电路连接方式',0,'111'],
+['速度','全程平均速度','前 30 m 用时 5 s，后 30 m 用时 10 s，全程平均速度为多少？','4 m/s。总路程除以总时间。','4.5 m/s','直接平均两段速度',0,'1111'],
+['力与运动','匀速直线运动的合力','物体沿直线匀速运动，所受合力多大？','0 N。运动状态不变。','等于牵引力','忽略阻力',1,'1'],
+['电能','电能表的读数','1000 W 的电器工作 30 分钟，消耗多少千瓦时？','0.5 kW·h。','30 kW·h','时间单位',2,'11'],
+['杠杆','动力臂与阻力臂','阻力 60 N，阻力臂 0.2 m，动力臂 0.6 m，平衡时动力多大？','20 N。两侧力矩相等。','180 N','力臂对应关系',2,'111'],
+['光的反射','反射角与法线','入射光与镜面夹角 30°，反射角为多少？','60°。角度以法线为准。','30°','角度基准',4,'111'],
+['热量','比热容的计算','1 kg 水升温 5 ℃，水的比热容为 4200 J/(kg·℃)，吸热多少？','21000 J。','840 J','公式选用',6,'1111'],
+['电阻','串联电路总电阻','3 Ω 和 6 Ω 两电阻串联，求总电阻。','9 Ω。','2 Ω','混淆串并联',7,'111'],
+['功','水平拉力做功','沿水平方向拉力 20 N，水平移动 3 m，做功多少？','60 J。','6.7 J','计算错误',11,'1111'],
+['声音','音调与频率','振动频率增大，音调怎样变化？','音调变高。','响度变大','混淆音调和响度',null,'11111'],
+['密度','密度的计算','质量 54 g，体积 20 cm³，密度为多少？','2.7 g/cm³。','1080 g/cm³','公式选用',null,'11111'],
+['动能','速度对动能的影响','质量不变，速度增大，动能如何变化？','动能增大。','不变','概念理解',-1,'1','pause'],
+['欧姆定律','串联电路中的电压与电流','某物理兴趣小组用两只定值电阻组成如图所示的串联电路。电源电压恒为 12 V，R₁ 为 10 Ω，R₂ 为 20 Ω。忽略导线电阻。<br>（1）求电路中的电流。<br>（2）求 R₂ 两端的电压。<br>（3）若将 R₂ 换成 30 Ω 的定值电阻，R₁ 两端的电压如何变化？请说明理由。','（1）12 ÷ (10 + 20) = 0.4 A。<br>（2）0.4 × 20 = 8 V。<br>（3）总电阻增大，电流降为 0.3 A，R₁ 两端电压由 4 V 降为 3 V。','（1）0.4 A　（2）8 V　（3）不变','把电源电压不变误认为各电阻分压不变',-2,'11'],
+['欧姆定律','由电压和电流测电阻','某同学用电压表和电流表测量一个定值电阻，电压表示数为 2.4 V，电流表示数为 0.3 A。求电阻值。若两端电压降至 1.6 V，电流表的示数是多少？','R = 2.4 ÷ 0.3 = 8 Ω。电流为 1.6 ÷ 8 = 0.2 A。','8 Ω，0.3 A','没有根据电压变化重新计算电流',0,''],
+['浮力','漂浮物体的排水体积','质量为 300 g 的木块漂浮在水面上。水的密度为 1.0 × 10³ kg/m³，取 g = 10 N/kg。求木块受到的浮力及排开水的体积。','漂浮时浮力等于重力，为 3 N。排水体积为 300 cm³。','3 N，30 cm³','体积单位换算',0,'11']
+];
+function calc(r,hits,n,day,early=false){
+ const pass=hits===n,before=r.s,ratio=hits/n;
+ const hold=pass&&(early||r.h.some(x=>x.day===day&&x.pass));
+ const next=hold?before:pass?Math.min(5,before+1):Math.max(0,ratio>=.8?before-1:ratio>=.6?before-2:0);
+ const cap=pass?null:ratio>=.8?3:ratio>=.6?2:1;
+ let days=next===5?null:Math.min(base[next],cap??Infinity);
+ let due=next===5?null:hold?r.due:day+days;
+ if(early&&!pass)due=Math.min(due,r.due);
+ return {day,hits,n,before,next,pass,cap,days,due,early,hold}
+}
+function init(){
+ seq=1;
+ rows=seed.map(([topic,name,q,answer,mine,why,due,pattern,state],id)=>{
+ let r={id,topic,name,q,answer,mine,why,due,state:state||'active',s:0,h:[]};
+ for(let ch of pattern){let e=calc(r,ch==='1'?5:id===0?4:2,5,r.h.length-pattern.length);r.h.push(e);r.s=e.next}
+ let cursor=due??-3;
+ for(let e of r.h.slice().reverse()){e.due=e.next===5?null:cursor;e.day=cursor-(e.days||0);cursor=e.day}
+ r.first=cursor-1;return r});
+ Object.assign(rows[7],{state:'paper',paper:1,n:5});
+ filterBy(0)
+}
+function status(r){return r.state==='paper'?'复测中':r.state==='pause'?'已暂停':r.s===5?'已掌握':r.due<0?'逾期 '+(-r.due)+' 天':r.due===0?'今天':r.due+' 天后'}
+function stageName(r){return r.s===0&&r.h.length?'重新学习':stages[r.s]}
+function last(r){return r.h.at(-1)}
+function result(r){return !last(r)?'待复测':last(r).pass?'复测正确':'复测错误'}
+const active=r=>r.state==='active'&&r.s<5;
+function inScope(r,s){
+ return [active(r)&&r.due<=0,r.state==='paper',active(r)&&r.due<0,r.s===5][s]
+}
+function filterBy(n){scope=+n;for(let id of ['stage','query'])$(id).value='';filterChange()}
+function filterChange(){chosen.clear();render()}
+function icon(i){return '<svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+['M4 5H20V21H4Z M8 3V7 M16 3V7 M4 10H20 M8 15L11 18L16 13','M12 3a9 9 0 1 0 .01 0 M12 7v6 M12 17v.1','M5 3H19V21H5Z M9 8H15 M9 12H15 M9 16H12','M12 3a9 9 0 1 0 .01 0 M8 12L11 15L16 9'][i]+'"/></svg>'}
+function render(){
+ const count=i=>rows.filter(r=>inScope(r,i)).length;
+ $('scope').innerHTML=options(ranges,scope);
+ $('numbers').innerHTML=ranges.slice(0,4).map((x,i)=>'<button class="'+(scope===i?'active':'')+'" onclick="filterBy('+i+')">'+icon([0,2,1,3][i])+x+'<strong class="'+(i===2?'red':i===0?'green':'')+'">'+count(i)+'</strong><small>'+['含已逾期','已出卷，待交卷','优先安排','停止自动排期'][i]+'</small></button>').join('');
+ $('pending').innerHTML=[...new Set(rows.filter(r=>r.state==='grading').map(r=>r.paper))].map(p=>btn('复测卷 '+p+' · 继续批改','grade('+p+')')).join('')+
+ rows.filter(r=>r.state==='pause').map(r=>btn(r.topic+' · 恢复复查','resume('+r.id+')')).join('');
+ $('delay').hidden=$('make').hidden=[1,3].includes(scope);
+ $('list').classList.toggle('readonly',[1,3].includes(scope));
+ visible=rows.filter(r=>inScope(r,scope)&&(!$('stage').value||r.s===+$('stage').value)&&(r.topic+r.name+r.q).includes($('query').value.trim())).sort((a,b)=>(a.due??999)-(b.due??999)||(last(a)?last(a).hits/last(a).n:1)-(last(b)?last(b).hits/last(b).n:1));
+ groups=[];
+ for(const r of visible){
+   let g=groups.find(g=>g[0].topic===r.topic);
+   if(g)g.push(r);else groups.push([r])
+ }
+ $('total').textContent=groups.length+' 个知识点 · '+visible.length+' 道原题';
+ $('list').innerHTML='<table><thead><tr><th><input id="all" type="checkbox" aria-label="全选当前筛选" onchange="selectAll(this.checked)"></th><th>知识点</th><th>原题数</th><th>掌握阶段分布</th><th>'+(scope===1?'等待交卷':scope===3?'复查状态':'最早复查')+'</th><th>操作</th></tr></thead><tbody>'+groups.map((g,j)=>{
+   const first=g.find(active),n=g.filter(active).length;
+   const badges=[...new Set(g.map(stageName))].map(name=>{
+     const items=g.filter(x=>stageName(x)===name),level=items[0].s;
+     return '<span class="tag '+(level===0?'risk':level<3?'mid':'ok')+'">'+name+' · '+items.length+'</span>'
+   }).join('');
+   return '<tr id="row'+j+'"><td><input type="checkbox" aria-label="选择'+g[0].topic+'可复测原题" '+(!n?'disabled':'')+' onchange="chooseGroup('+j+',this.checked)"></td><td><b class="topic">'+g[0].topic+'</b><div class="sub green" id="sel'+j+'"></div></td><td><b class="count">'+g.length+'</b> 道</td><td>'+badges+'</td><td>'+(first?'<b class="'+(first.due<0?'red':first.due===0?'green':'')+'">'+status(first)+'</b><div class="sub">'+date(first.due)+'</div>':[...new Set(g.map(r=>r.paper?'复测卷 '+r.paper:status(r)))].join(' / '))+'</td><td><button class="preview" onclick="detail('+g[0].id+')">查看原题　›</button>'+(scope===1&&g.every(r=>r.paper===g[0].paper)?'<button class="link" onclick="receive('+g[0].paper+')">模拟收到答卷</button>':'')+'</td></tr>'
+ }).join('')+'</tbody></table>'+(!visible.length?'<div class="empty">当前范围没有复查任务　<button class="link" onclick="filterBy(0)">查看今日待复查</button></div>':'');sync()
+}
+let groups=[];
+function chooseGroup(j,on){
+ for(const r of groups[j].filter(active))on?chosen.add(r.id):chosen.delete(r.id);
+ sync()
+}
+function toggle(i,on){on?chosen.add(i):chosen.delete(i);sync()}
+function selectAll(on){chosen=new Set(on?visible.filter(active).map(r=>r.id):[]);sync()}
+function sync(){
+ let num=chosen.size,max=visible.filter(active).length;
+ $('all').disabled=!max;$('all').checked=!!max&&max===num;$('all').indeterminate=!!num&&num<max;
+ groups.forEach((g,j)=>{
+   const el=$('row'+j),box=el.querySelector('input'),available=g.filter(active),count=available.filter(r=>chosen.has(r.id)).length;
+   box.checked=count>0&&count===available.length;box.indeterminate=count>0&&!box.checked;
+   el.classList.toggle('checked',count>0);$('sel'+j).textContent=count?'已选 '+count+' 道':''
+ })
+ $('selected').textContent=scope===1?'已出卷，学生尚未交卷，教师尚未批改':scope===3?'已停止自动复查':'已选 '+num+' 道';$('delay').disabled=$('make').disabled=!num;
+ $('make').textContent='生成复测卷'+(num?'（'+num+'）':'')
+}
+function pop(title,content,actions=''){
+ dlg.classList.toggle('drawer',title==='原题预览');
+ $('title').textContent=title;$('body').innerHTML=content;$('foot').innerHTML=actions||btn('知道了','closeDlg()',true);
+ if(!dlg.open)dlg.showModal();$('body').scrollTop=0
+}
+function btn(label,fn,primary=false){return '<button class="'+(primary?'primary':'')+'" onclick="'+fn+'">'+label+'</button>'}
+function closeDlg(){dlg.close()}
+function notice(t){clearTimeout(timer);$('toast').textContent=t;timer=setTimeout(()=>$('toast').textContent='',2600)}
+function resetDemo(){pop('重置演示','清除本次操作，恢复示例学生的初始复查记录。',btn('取消','closeDlg()')+btn('重置','closeDlg();init()',true))}
+function explain(e){
+ if(!e)return '<div class="info">首次记录错题，次日复查。</div>';
+ const why=e.hold?'提前或同日重复全对，保持原计划':e.pass?'全部满分，晋升一级':e.hits/e.n>=.8?'退回一级':e.hits/e.n>=.6?'退回两级':'重置为 S0';
+ return '<div class="box">本轮满分题数 '+e.hits+' / '+e.n+'　·　'+why+'<br>掌握阶段 S'+e.before+' → S'+e.next+'</div>'+
+ (e.next===5?'<div class="info">已掌握，停止自动复查。</div>':'<div class="info">'+(e.hold?'保留原到期日':'新阶段间隔 '+base[e.next]+' 天'+(e.pass?'':'，本轮错误上限 '+e.cap+' 天，取较短间隔')+(e.early?'，不晚于原到期日':''))+'。<br>下次复查　<b>'+date(e.due)+'（'+(e.due-e.day)+' 天后）</b></div>')
+}
+const circuit='<svg class="figure" role="img" aria-label="12 伏电源与两个定值电阻串联" viewBox="0 0 390 170"><g fill="none" stroke="#31516a" stroke-width="2.4"><path d="M185 130H44V55H91M161 55H229M299 55H346V130H198M185 107V153M198 117V143"/><rect x="91" y="44" width="70" height="22"/><rect x="229" y="44" width="70" height="22"/></g><g text-anchor="middle" fill="#25455e" font-size="15"><text x="126" y="32">R₁ = 10 Ω</text><text x="264" y="32">R₂ = 20 Ω</text><text x="191" y="98">12 V</text><text x="170" y="119">+</text><text x="214" y="119">−</text></g></svg>';
+let openId=null;
+function detail(i,t=0){
+ const r=rows[i],e=last(r),g=groups.find(g=>g.includes(r))||[r],order=groups.flat().includes(r)?groups.flat():[r],k=order.indexOf(r);
+ openId=i;
+ let content='<div class="row"><h2>'+r.topic+'</h2><span class="tag ok">'+stageName(r)+'</span><div class="sp"></div><b class="'+(active(r)&&r.due<0?'red':'green')+'">'+status(r)+'</b></div><div class="sub">首错 '+date(r.first)+'　·　复测 '+r.h.length+' 轮　·　'+(e?'上次 '+e.hits+'/'+e.n+' '+result(r):'待复测')+'</div>';
+ content+='<div class="jump"><small>本知识点 '+g.length+' 道</small>'+g.map((q,j)=>'<button class="'+(q===r?'current ':'')+(chosen.has(q.id)?'picked':'')+'" onclick="detail('+q.id+')">'+(chosen.has(q.id)?'✓ ':'')+(j+1)+'</button>').join('')+'</div>';
+ content+='<div class="tabs">'+['完整原题','复测历史','排期依据'].map((x,j)=>btn(x,'detail('+i+','+j+')').replace('class=""','class="'+(t===j?'active':'')+'"')).join('')+'</div>';
+ if(!t)content+='<p class="qtext">'+r.q+'</p>'+(i===17?circuit:'')+'<div class="box"><p><b>学生答案</b><span>'+r.mine+'</span></p><p><b>参考解析</b><span>'+r.answer+'</span></p><p><b>错误原因</b><span>'+r.why+'</span></p></div>';
+ if(t===1)content+=r.h.length?r.h.slice().reverse().map((x,j)=>'<div class="hist"><b>'+date(x.day)+'　 第 '+(r.h.length-j)+' 轮</b>　<span class="'+(x.pass?'green':'red')+'">'+x.hits+'/'+x.n+' 全分题 · '+(x.pass?'复测正确':'复测错误')+'</span><p>S'+x.before+' → S'+x.next+'　'+(x.due===null?'已掌握':'排期 '+date(x.due))+'</p><details><summary>本轮排期依据</summary>'+explain(x)+'</details></div>').join(''):'<p>还没有已归档的复测。</p>';
+ if(t===2)content+=explain(e)+(r.note?'<p><b>手动调整</b>　'+r.note+'</p>':'')+'<button class="link" onclick="guide('+i+')">查看完整算法 ↗</button>';
+ content+='<div class="row links">'+(active(r)?btn('暂停复查','pausePlan('+i+')')+btn('延后复查','delay(['+i+'])')+btn('单题复测','make(['+i+'])'):r.paper?btn('撤销出卷','cancelPaper('+r.paper+')')+btn('模拟收到答卷','receive('+r.paper+')',true):btn('恢复复查','resume('+i+')',true))+'</div>';
+ const nav=(j,label)=>order[j]?btn(label,'detail('+order[j].id+')'):'<button disabled>'+label+'</button>';
+ pop('原题预览',content,nav(k-1,'上一题')+nav(k+1,'下一题')+'<div class="sp"></div><small>已选 '+chosen.size+' 道</small>'+(active(r)?btn(chosen.has(i)?'取消勾选':'勾选此题','pick('+i+','+t+')',!chosen.has(i)):'')+btn('完成','closeDlg()'))
+}
+function pick(i,t){const y=$('body').scrollTop;toggle(i,!chosen.has(i));detail(i,t);$('body').scrollTop=y}
+dlg.addEventListener('click',ev=>{if(ev.target===dlg&&ev.clientX<dlg.getBoundingClientRect().left)closeDlg()});
+dlg.addEventListener('keydown',ev=>{
+ if(!dlg.classList.contains('drawer')||!['ArrowLeft','ArrowRight'].includes(ev.key))return;
+ const flat=groups.flat(),index=flat.findIndex(r=>r.id===openId),target=flat[index+(ev.key==='ArrowLeft'?-1:1)];
+ if(index>=0&&target){ev.preventDefault();detail(target.id)}
+});
+function pausePlan(i){pop('暂停复查','暂停后保留当前阶段和历史，不再计入待复查。',btn('返回','detail('+i+')')+btn('确认暂停','rows['+i+'].state=\'pause\';finish(0)',true))}
+function resume(i){
+ let r=rows[i];pop('恢复复查',r.s===5?'从 S0 重新开始，明天复查，保留历史记录。':'保留当前阶段，原日期已过的安排今天复查。',btn('取消','closeDlg()')+btn('确认恢复','restore('+i+')',true))
+}
+function restore(i){let r=rows[i];r.state='active';if(r.s===5){r.s=0;r.due=1}else r.due=Math.max(0,r.due);r.note='恢复复查，当前到期日 '+date(r.due);finish(0);notice(r.note)}
+function finish(s){closeDlg();filterBy(s)}
+function delay(ids=[...chosen]){
+ let min=Math.max(0,...ids.map(i=>rows[i].due))+1;
+ pop('延后复查','<p>将 '+ids.length+' 道原题统一延后，不改变掌握阶段和复测结果。</p><label>复查日期　<input type="date" id="newdate" required min="'+date(min)+'" value="'+date(min)+'"></label><p class="muted">日期需晚于今天和所选原题当前的最晚到期日。</p>',btn('取消','closeDlg()')+btn('确认延后','postpone(['+ids+'])',true))
+}
+function postpone(ids){let el=$('newdate');if(!el.reportValidity())return;let n=Math.round((Date.parse(el.value)-Date.parse(date(0)))/86400000);for(let i of ids){rows[i].due=n;rows[i].note='教师延后到 '+date(n)}finish(0);notice('已将 '+ids.length+' 道原题延后至 '+date(n))}
+
+function make(ids=[...chosen]){
+ pop('生成复测卷','<div class="row"><b>林知远 · '+ids.length+' 道原错题</b><div class="sp"></div><span class="demo">模拟出卷</span></div><div class="box">'+ids.map(i=>'<div class="row">'+rows[i].name+'<div class="sp"></div><small>'+status(rows[i])+'</small></div>').join('')+'</div><label>每道原题的变式数量　<select id="qty" onchange="$(\'sum\').textContent=this.value*'+ids.length+'">'+[1,2,3,4,5].map(x=>'<option '+(x===5?'selected':'')+'>'+x+'</option>').join('')+'</select></label>　共 <b id="sum">'+(ids.length*5)+'</b> 道变式题<p class="muted">确认后进入「复测中」。收到答卷后再模拟批改。原型不调用 AI，不创建真实试卷。</p>'+(ids.some(i=>rows[i].due>0)?'<div class="info">含提前复测的原题。提前全对保持原计划，失分会重新评估。</div>':''),btn('返回','closeDlg()')+btn('确认模拟出卷','issue(['+ids+'])',true))
+}
+function issue(ids){
+ let n=+$('qty').value;seq++;
+ for(let i of ids){Object.assign(rows[i],{state:'paper',paper:seq,n})}
+ finish(1);notice('复测卷 '+seq+' 已生成，等待学生交答卷')
+}
+function group(p){return rows.filter(r=>r.paper===p)}
+function receive(p){
+ for(const r of group(p))r.state='grading';
+ filterBy(1);grade(p)
+}
+function grade(p){
+ const rr=group(p);
+ pop('复测卷 '+p+' · 模拟阅卷','<p>按原题设置满分题数。部分得分按未答对计，全部满分才算本轮正确。</p>'+rr.map((r,j)=>'<div class="box"><div class="row"><b>'+r.topic+' · S'+r.s+'</b><div class="sp"></div><label>满分题数　<select class="score" id="score'+r.id+'" onchange="preview('+r.id+')">'+options(Array.from({length:r.n+1},(_,i)=>i+' / '+r.n),r.n)+'</select></label></div><div class="sub">'+r.name+'</div><div id="pred'+r.id+'"></div></div>').join('')+'<small>已收到答卷，已移出「复测中」。关闭后可从清单下方继续批改，未确认的模拟分数不保存。归档后原错题数量不变。</small>',btn('稍后阅卷','closeDlg()')+btn('确认模拟归档','archive('+p+')',true));
+ rr.forEach(r=>preview(r.id))
+}
+function preview(i){
+ let r=rows[i],e=calc(r,+$('score'+i).value,r.n,0,r.due>0);
+ $('pred'+i).innerHTML='<p class="'+(e.pass?'green':'red')+'">'+(e.pass?'复测正确':'复测错误')+'　S'+r.s+' → S'+e.next+'　'+(e.due===null?'已掌握 · 停止排期':'下次 '+md(e.due)+'（'+e.due+' 天后）')+'</p><details><summary>查看排期依据</summary>'+explain(e)+'</details>';return e
+}
+function cancelPaper(p){for(let r of group(p)){r.state='active';delete r.paper}finish(0);notice('已撤销模拟出卷，原排期不变')}
+function archive(p){
+ const rr=group(p);if(!rr.length)return;
+ const es=rr.map(r=>preview(r.id));
+ rr.forEach((r,j)=>{let e=es[j];r.h.push(e);r.s=e.next;r.due=e.due;r.state='active';r.note='';delete r.paper});
+ filterBy(0);
+ pop('已模拟归档','<div class="info">更新 '+rr.length+' 条原题计划，未增加错题。其余计划未改变。</div>'+rr.map(r=>'<div class="box"><div class="row"><b>'+r.topic+'</b><div class="sp"></div>'+last(r).hits+'/'+last(r).n+'　'+result(r)+'</div><div class="row">S'+last(r).before+' → S'+r.s+'　'+(r.due===null?'已掌握':date(r.due)+' 复查')+'<div class="sp"></div>'+btn('排期依据','detail('+r.id+',2)')+'</div></div>').join(''),btn('继续今日复查','finish(0)',true))
+}
+function guide(i){
+ pop('复测算法与规则 · 设计建议',`<div class="info"><b>每道原错题一条计划</b><br>确认归档后，按学生、原题、本轮作答分组。5 道变式中 4 道满分，记为 4/5，仍是复测错误。变式不重复入本。</div>
+<h3>01　按新阶段确定基础间隔</h3>
+<table class="bodytable"><tr><th>阶段</th><th>基础间隔</th><th>连续全对时的累计日*</th></tr>
+${base.map((d,k)=>'<tr><td>S'+k+' · '+stages[k]+'</td><td>'+d+' 天</td><td>第 '+base.slice(0,k+1).reduce((a,b)=>a+b,0)+' 天</td></tr>').join('')}</table>
+<p>* 假设每轮准时完成。首错次日复查，S4 到期全对后进入 S5，停止自动排期。累计 29 天是基准示例。</p>
+<h3>02　按满分题数占比调整</h3><p>全对升一级。80% 至不足 100% 退一级，最长 3 天。60% 至不足 80% 退两级，最长 2 天。低于 60% 回 S0，次日复查。阶段不低于 S0。</p>
+<h3>03　下次复查日期</h3><p>从实际作答日计算。全对按新阶段排期；未全对取新阶段间隔和错误上限中较短的一个。比如 S3 做对 4/5，退至 S2，4 天和 3 天取较短的 3 天。</p>
+<h3>04　试卷状态</h3><p>复测卷生成后，学生还没交答卷且尚未批改，才列入「复测中」。收到答卷后移出，教师确认归档时更新阶段与日期。撤销出卷恢复原计划。</p>
+<h3>05　特殊情况</h3><p>提前全对保留原排期，提前失分重新安排且不晚于原日期。同一天最多晋级一次。延后、暂停和恢复都不产生复测成绩。原型仅模拟当天操作。</p>`,i===undefined?btn('返回清单','closeDlg()',true):btn('返回排期依据','detail('+i+',2)',true))
+}
+init();
+</script></body></html>

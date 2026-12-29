@@ -484,6 +484,8 @@ class Flow(unittest.TestCase):
         call(self.admin,"/admin/model-assignments",dict(versions=config["versions"],
              changes={"命题插画":{"primary":next(iter(config["versions"]))}}))
         wrong = [True]
+        attempts = []
+        cut = [True]
         phases=[]
 
         def mock(model, content):
@@ -498,6 +500,13 @@ class Flow(unittest.TestCase):
                 self.assertIn("05/SKILL.md",ctx["skill"]["modules"])
                 self.assertNotIn("solver/SKILL.md",ctx["skill"]["modules"])
                 self.assertEqual(ctx["knowledge"]["id"], kid)
+                if ctx["task"] == "变式":
+                    self.assertEqual(ctx["perMistake"], 1)
+                    self.assertEqual(len(ctx["authoring"]["sources"]), 1)
+                    if cut:
+                        cut.clear()
+                        return {"choices":[{"message":{"content":"{"}}], "usage":{"completion_tokens":4096}}
+                    attempts.append(ctx["position"])
                 for i, (key, src) in enumerate(ctx["authoring"]["sources"].items()):
                     if key != "original":
                         self.assertEqual(src["reference"], "教师专属答案")
@@ -506,7 +515,7 @@ class Flow(unittest.TestCase):
                         dict(
                             mistake=key,
                             pointIds=list(src["candidates"])[:2],
-                            structure=["小车","路程和时间求速度","总量比值"],
+                            structure=["小车"+str(ctx.get("position",1)),"路程和时间求速度","总量比值"],
                             vector=[2,2,2,2,2,2],difficultyReason="需提取条件",
                             rubric=["列式2分","代入和结果3分"],
                             calculation=dict(model="全程平均速度",inputs=[6,3],value=2,unit="m/s"),
@@ -521,7 +530,8 @@ class Flow(unittest.TestCase):
                                 else [
                                     "小车经过校门，用时三秒行驶六米，求平均速度。",
                                     "自行车匀速骑行十米耗时五秒，求速度。",
-                                ][i]
+                                    "运动员完成一圈跑道，已知路程和用时，计算平均速度。",
+                                ][ctx["position"]-1]
                             ),
                             answer="2 m/s",
                             analysis="路程除以时间",
@@ -539,7 +549,7 @@ class Flow(unittest.TestCase):
                         dict(
                             index=i,
                             status="solved",
-                            answer="0" if wrong else "2 m/s",
+                            answer="0" if wrong and "小车经过校门" in q["stem"] else "2 m/s",
                             analysis="独立计算",
                         )
                     )
@@ -550,10 +560,15 @@ class Flow(unittest.TestCase):
         with patch.object(gateway,"illustrate",return_value=((root/"skills/eduai-v04/sample/images/cart.png").read_bytes(),{})), patch.object(gateway, "complete", side_effect=mock):
             jid = call(self.a, "/jobs", dict(payload, skill=""))["id"]
             run_once()
-            self.assertEqual(call(self.a, "/jobs/" + jid)["state"], "failed")
+            failed = call(self.a, "/jobs/" + jid)
+            self.assertIn("第 1 题：盲解答案不同",failed["error"])
+            self.assertEqual(attempts, [1,1,1,2])
+            self.assertEqual([q["mistake"] for q in failed["partial"]], [ids[1]])
+            self.assertFalse(cut)
             wrong.clear()
             call(self.a, "/jobs/" + jid + "/retry", {})
             run_once()
+            self.assertEqual(attempts, [1,1,1,2,1])
             for mode in sorted(authoring.MODES, key=lambda m: m != "同类变式"):
                 if mode != "同类变式":
                     jid = call(self.a, "/jobs", dict(payload, variantMode=mode))["id"]
@@ -568,6 +583,11 @@ class Flow(unittest.TestCase):
                     self.assertEqual(self.a.get("/api/v1/files/"+fid+"/download").status_code,200)
                     self.assertNotEqual(self.b.get("/api/v1/files/"+fid+"/download").status_code,200)
             self.assertEqual(phases,["01/SKILL.md","03/SKILL.md"]*5)
+            batch = call(self.a, "/jobs", dict(payload,mistakes=ids[:1],perMistake=3))["id"]
+            run_once()
+            generated = call(self.a,"/jobs/"+batch)
+            self.assertEqual(generated["state"], "succeeded", generated.get("error"))
+            self.assertEqual([r["mistake"] for r in generated["result"]["items"]],ids[:1]*3)
             url = f"/profiles/{self.sid}/variant-drafts"
             call(self.a, url, dict(job=jid, items=[dict(rows[0], candidate=1)]), 422)
             draft = dict(job=jid, items=[dict(rows[0], candidate=0)])
@@ -595,6 +615,171 @@ class Flow(unittest.TestCase):
 
             self.assertFalse(preview(doc["questions"][0])["issues"])
 
+            # 将命题 Skill 的真实候选草稿接入复查流程。
+            sheet = call(self.a, "/drafts")[0]
+            pid = call(self.a, f'/drafts/{sheet["id"]}/finalize', dict(
+                studentSubjectId=self.sid, expectedVersion=sheet["version"], paperName="变式练习"
+            ))["assignmentId"]
+            student = call(self.a, "/students/" + self.sid)
+            self.assertTrue(student["exams"][0]["data"]["title"].startswith("错题复查"))
+            source = next(m for m in student["mistakes"] if m["id"] == ids[0])
+            self.assertEqual(source["reviewState"], "waiting")
+            self.grade(pid, [0], day=student["reviewDate"])
+            after = call(self.a, "/students/" + self.sid)["mistakes"]
+            self.assertCountEqual([m["id"] for m in after], ids)
+            self.assertNotIn("reviewState", next(m for m in after if m["id"] == ids[0]))
+
+    def test_admin_resource_delete(self):
+        kb = dict(kind="知识库", name="示例知识库", stage="初中", text="物理", enabled=True)
+        private = call(self.a, "/resources", kb)["id"]
+        kid = call(self.admin, "/resources", dict(kb,public=True))["id"]
+        skill = dict(kind="技能", name="示例技能", feature="助教", text="示例命题",
+                     knowledge={"初中":kid}, public=True, enabled=True)
+        sid = call(self.admin, "/resources", skill)["id"]
+        def remove(c, rid, status, version=1):
+            return call(c, f"/resources/{rid}/delete", dict(version=version),status)
+        remove(self.admin,private,404)
+        remove(self.a,kid,403)
+        remove(self.a,sid,403)
+        remove(self.admin,kid,409)
+        remove(self.admin,sid,409,2)
+        job = call(self.a,"/jobs",dict(feature="助教",skill=sid,prompt="测试"))["id"]
+        remove(self.admin,sid,409)
+        call(self.a,f"/jobs/{job}/cancel",{})
+        remove(self.admin,sid,200)
+        remove(self.admin,sid,404)
+        remove(self.admin,kid,200)
+        call(self.admin,"/resources",dict(kb,id=kid,version=2),404)
+        call(self.admin,"/resources",skill,422)
+        call(self.admin,f"/resources/{kid}/search",dict(query="物理"),404)
+        for client in (self.admin,self.a):
+            self.assertFalse({sid,kid}.intersection(x["id"] for x in call(client,"/resources")))
+
+    def test_author_bank(self):
+        import json
+        os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()
+        call(self.admin, "/admin/models", dict(name="demo", features="*", enabled=True,
+             url="https://api.openai.com/v1", secret=secrets.token_hex()))
+        root = Path(__file__).resolve().parents[1]
+        kb = root / "knowledge/physics-v2"
+        skill = root / "skills/eduai-v04"
+        kid = call(self.admin, "/resources", dict(name="初中物理", public=True, enabled=True,
+            stage="初中", kind="知识库", text=(kb/"初中物理.md").read_text(encoding="utf8"),
+            mappingText=(kb/"初中映射.json").read_text(encoding="utf8")))["id"]
+        sid = call(self.admin, "/resources", dict(name="AI出题", public=True, enabled=True,
+            feature="变式", kind="技能", knowledge={"初中":kid},
+            text=(skill/"SKILL.md").read_text(encoding="utf8"),
+            docs=gateway.parse_package((skill/"eduai-physics-v04.zip").read_bytes())))["id"]
+        body = dict(feature="助教", stage="初中", bankPlan=dict(codes=["P800-0001"],
+            drawing="无需配图", specs=[dict(kind="填空题", level="中等", points=3, count=2)]))
+        import threading
+        together = threading.Barrier(2, timeout=5)
+        unexpected_figure = [True]
+        broken = [True]
+        visited = []
+        def mock(model, content):
+            c = json.loads(content[0]["text"])
+            if "skill" not in c:
+                obj = dict(items=[dict(index=0,status="solved",answer="10",analysis="换算")])
+            elif c["skill"].get("path"):
+                obj = dict(text="命题蓝图")
+            else:
+                self.assertEqual(c["skill"]["id"],sid)
+                n = c["position"]
+                visited.append(n)
+                if broken and visited.count(n) == 1:
+                    together.wait()
+                if broken and n == 2:
+                    return {"choices":[{"finish_reason":"length","message":{"content":"{"}}]}
+                if c["instructions"] == "以生活情景命题":
+                    self.assertFalse(c["authoring"]["scene"])
+                    self.assertNotIn("scene.md", c["skill"]["modules"])
+                    self.assertIn("不调用插画", c["figurePolicy"])
+                obj = dict(items=[dict(mistake="original",pointIds=["P800-0001"],
+                    kind="填空题",level="中等",points=3,chapter="机械运动",
+                    stem=["一米等于多少分米","十厘米换算成厘米是多少","一分米含多少厘米","百毫米合多少厘米","千米换算成百米的倍数"][n-1]+suffix,
+                    answer="10",analysis="换算",method="换算",ability="运算",design="单位",
+                    structure=[str(n),"单位","换算"],vector=[2]*6,difficultyReason="基础",rubric=["正确"])])
+                if suffix == "丁" and (n in (2,4) or (n==1 and visited.count(n)<3)):
+                    obj["items"][0]["calculation"] = dict(model="密度",inputs=[10,2],value=99,unit="kg/m³")
+                if n == 1 and unexpected_figure and c["instructions"] == "以生活情景命题":
+                    unexpected_figure.clear()
+                    obj["items"][0]["figure"] = dict(kind="插画",prompt="测量长度")
+            return {"choices":[{"message":{"content":json.dumps(obj)}}]}
+        with patch.object(gateway,"complete",side_effect=mock):
+            for client,suffix in [(self.a,"甲"),(self.admin,"乙")]:
+                jid = call(client,"/jobs",body)["id"]
+                run_once()
+                job = call(client,"/jobs/"+jid)
+                if broken:
+                    self.assertIn("截断",job["error"])
+                    self.assertEqual(len(job["partial"]),1)
+                    broken.clear()
+                    call(client,"/jobs/"+jid+"/retry",{})
+                    run_once()
+                    job = call(client,"/jobs/"+jid)
+                    self.assertCountEqual(visited,[1,2,2,2])
+                self.assertEqual(job["state"],"succeeded",job.get("error"))
+                self.assertEqual(call(client,"/author-jobs")[0]["id"],jid)
+                data = dict(items=[dict(job=jid,index=0,stem="已复核的题干"+suffix),
+                                   dict(job=jid,index=1)], public=client!=self.admin)
+                call(client,"/author-questions",dict(items=data["items"]*2),422)
+                self.assertEqual(call(self.b,"/author-jobs"),[])
+                call(self.b,"/author-questions",data,404)
+                saved = call(client,"/author-questions",data)
+                self.assertEqual(saved["public"],client==self.admin)
+                restored = call(client,"/jobs/"+jid)["result"]["items"]
+                self.assertEqual(restored[0]["stem"],"已复核的题干"+suffix)
+                self.assertTrue(restored[0]["saved"])
+                again = call(client,"/author-questions",dict(data,draft={}))
+                self.assertEqual(saved["items"],again["items"])
+                self.assertEqual(again["draft"]["data"]["items"][0]["public"],client==self.admin)
+                call(self.b,"/drafts",dict(items=saved["items"]),200 if client==self.admin else 404)
+
+            suffix = "丙"
+            scene = dict(body, prompt="以生活情景命题",bankPlan=dict(body["bankPlan"],drawing="自动判断"))
+            call(self.a,"/jobs",dict(scene,prompt="请生成教材插画"),422)
+            with patch.object(gateway,"illustrate",side_effect=AssertionError("无插画渠道不应请求")):
+                jid = call(self.a,"/jobs",scene)["id"]
+                run_once()
+                result = call(self.a,"/jobs/"+jid)
+                self.assertEqual(result["state"],"succeeded",result.get("error"))
+                self.assertEqual(len(result["result"]["items"]),2)
+                self.assertFalse(unexpected_figure)
+                self.assertNotIn("figure",result["result"]["items"][0])
+
+            # Cover failures on both sides of the three-question parallel window.
+            visited.clear()
+            suffix = "丁"
+            plan = body["bankPlan"]
+            batch = dict(body,bankPlan=dict(plan,specs=[dict(plan["specs"][0],count=5)]))
+            jid = call(self.a,"/jobs",batch)["id"]
+            run_once()
+            failed = call(self.a,"/jobs/"+jid)
+            self.assertCountEqual(visited,[1,1,1,2,2,2,3,4,4,4,5])
+            self.assertEqual(len(failed["partial"]),3)
+            self.assertIn("第 2 题：专项复算",failed["error"])
+            self.assertIn("第 4 题：专项复算",failed["error"])
+            self.assertEqual(failed["error"].count("已自动重试 2 次"),2)
+            suffix = "戊"
+            visited.clear()
+            call(self.a,"/jobs/"+jid+"/retry",{})
+            run_once()
+            self.assertCountEqual(visited,[2,4])
+            result = call(self.a,"/jobs/"+jid)
+            self.assertEqual([x["stem"][-1] for x in result["result"]["items"]],list("丁戊丁戊丁"))
+
+    def test_optional_mistake(self):
+        pid = self.paper()
+        body = self.grade(pid, [1, 2])
+        body["version"] = 2
+        body["answers"][0]["includeMistake"] = False
+        call(self.a, f"/attempts/{pid}/correct", body)
+        profile = call(self.a, "/students/" + self.sid)
+        self.assertEqual(len(profile["focus"]), 2)
+        self.assertEqual(len(profile["mistakes"]), 1)
+        self.assertEqual(profile["mistakes"][0]["data"]["answer"]["score"], 2)
+
     def test_retest(self):
         self.grade(self.paper(), [0, 0])
         ms = call(self.a, "/students/" + self.sid)["mistakes"]
@@ -606,8 +791,110 @@ class Flow(unittest.TestCase):
         ms = call(self.a, "/students/" + self.sid)["mistakes"]
         self.assertEqual(
             [(m["status"], m["due"]) for m in ms],
-            [("复测错误", "2026-01-03"), ("复测正确", "2026-01-05")],
+            [("复测错误", "2026-01-03"), ("复测正确", "2026-01-04")],
         )
+
+    def test_review_plan_lifecycle(self):
+        profile = lambda: call(self.a, "/students/" + self.sid)
+        self.grade(self.paper(), [1, 5])
+        original = profile()["mistakes"][0]
+        mid = original["id"]
+        adjust = dict(ids=[mid], action="pause")
+        call(self.b, "/reviews/adjust", adjust, 404)
+        call(self.a, "/reviews/adjust", adjust)
+        self.assertEqual(call(self.a, "/reviews/due"), [])
+        self.assertEqual(call(self.a, "/students")[0]["dueCount"], 0)
+        call(self.a, "/reviews/adjust", dict(adjust, action="resume"))
+        self.assertEqual(call(self.a, "/students")[0]["dueCount"], 1)
+        self.assertEqual(len(call(self.a, "/reviews/due")), 1)
+        data = dict(items=[dict(self.question(3), mistake=mid)])
+        call(self.b, f"/profiles/{self.sid}/variant-drafts", data, 404)
+        call(self.a, f"/profiles/{self.sid}/variant-drafts", data)
+        draft = call(self.a, "/drafts")[0]
+        items = draft["data"]["items"]
+        self.assertEqual(len(profile()["exams"]), 1)
+        self.assertEqual(len(call(self.a, "/reviews/due")), 1)
+        pid = self.paper(items)
+        rec = profile()
+        self.assertTrue(rec["exams"][0]["data"]["title"].startswith("错题复查"))
+        self.assertEqual(rec["mistakes"][0]["reviewState"], "waiting")
+        self.assertEqual(call(self.a, "/reviews/due"), [])
+        self.assertEqual(call(self.a, "/students")[0]["dueCount"], 0)
+        call(self.a, "/reviews/adjust", adjust, 409)
+        path = f'/drafts/{draft["id"]}/finalize'
+        finalize = dict(studentSubjectId=self.sid, expectedVersion=draft["version"], paperName="练习")
+        call(self.a, path, finalize, 409)
+        withdraw = f"/reviews/papers/{pid}/withdraw"
+        call(self.b, withdraw, dict(version=1), 404)
+        call(self.a, withdraw, dict(version=1))
+        self.assertEqual(len(call(self.a, "/reviews/due")), 1)
+        call(self.a, f"/attempts/{pid}/save", dict(version=2), 409)
+        pid = call(self.a, path, finalize)["assignmentId"]
+        self.assertEqual(profile()["exams"][0]["data"]["title"], "错题复查 · 同名 · 练习")
+        day = profile()["reviewDate"]
+        call(self.a, f"/attempts/{pid}/save", dict(version=1, date=day, answers=[{}]))
+        self.assertEqual(profile()["mistakes"][0]["reviewState"], "grading")
+        self.assertEqual(call(self.a, "/reviews/due"), [])
+        call(self.a, f"/reviews/papers/{pid}/withdraw", dict(version=2), 409)
+        self.grade(pid, [0], version=2, day=day)
+        self.assertEqual(len(profile()["mistakes"]), 1)
+        self.assertEqual(profile()["mistakes"][0]["data"]["stage"], 0)
+        self.grade(pid, [5], 3, "correct", day)
+        result = profile()["mistakes"][0]
+        self.assertEqual(result["data"]["stage"], 1)
+        self.assertEqual(len(result["data"]["history"]), 1)
+        self.assertNotIn("reviewState", result)
+
+    def test_review_bulk_snooze(self):
+        from datetime import date, timedelta
+        self.grade(self.paper(), [0, 0])
+        path = "/students/" + self.sid
+        ms = call(self.a, path)["mistakes"]
+        versions = {x["id"]: x["version"] for x in ms}
+        tomorrow = (date.today() + timedelta(days=1)).isoformat()
+        body = dict(ids=list(versions), action="delay", due=tomorrow, versions=versions)
+        stale = dict(versions)
+        stale[ms[-1]["id"]] += 1
+        call(self.a, "/reviews/adjust", dict(body, versions=stale), 409)
+        self.assertEqual(len(call(self.a, "/reviews/due")), 2)
+        for _ in range(2):
+            call(self.a, "/reviews/adjust", body, key="snooze-once")
+        self.assertFalse(call(self.a, "/reviews/due"))
+        self.grade(self.paper(), [5, 5])
+        for x in call(self.a, path)["mistakes"]:
+            self.assertEqual(x["due"], tomorrow)
+            self.assertEqual(x["data"]["stage"], 0)
+
+    def test_review_mixed_paper(self):
+        self.grade(self.paper(), [1, 5])
+        mid = call(self.a, "/students/"+self.sid)["mistakes"][0]["id"]
+        call(self.a, f"/profiles/{self.sid}/variant-drafts",
+             dict(items=[dict(self.question(4), mistake=mid)]))
+        items = call(self.a, "/drafts")[0]["data"]["items"]
+        items.append(dict(id=call(self.a, "/questions", self.question(5))["id"], points=5))
+        pid = self.paper(items)
+        self.grade(pid, [2, 0], day="2026-01-02")
+        self.assertEqual(len(call(self.a, "/students/"+self.sid)["mistakes"]), 1)
+
+    def test_review_steps(self):
+        from services.api.review_plan import step, schedule
+        def event(hits, day="2026-01-02", n=5):
+            return dict(date=day, paper="10", correct=hits==n,
+                        items=[dict(wrong=i>=hits) for i in range(n)])
+        for hits, expected in enumerate([(0, "2026-01-03")]*3 + [
+            (1, "2026-01-04"), (2, "2026-01-05"), (4, "2026-01-17")
+        ]):
+            self.assertEqual(step(3, "2026-01-02", event(hits), set()), expected)
+        self.assertEqual(step(3, "2026-01-02", event(2,n=3), set()), (1, "2026-01-04"))
+        self.assertEqual(step(4, "2026-01-02", event(5), set()), (5, None))
+        self.assertEqual(step(1, "2026-01-04", event(5), set()), (1, "2026-01-04"))
+        self.assertEqual(step(3, "2026-01-03", event(4), set()), (2, "2026-01-03"))
+        self.assertEqual(step(1, "2026-01-02", event(5), {"2026-01-02"}), (1,"2026-01-02"))
+        old = dict(data=dict(history=[event(5)], date="2026-01-01"), due="2026-01-05",
+                   status="复测正确", streak=1)
+        self.assertEqual(schedule(old,[event(5)])["due"],old["due"])
+        result = schedule(old,[event(5),dict(event(5,"2026-01-05"),paper="11")])
+        self.assertEqual(result["due"], "2026-01-09")
 
     def test_point_scope_and_compose(self):
         q = dict(self.question(1, "填空题"), knowledgePoints=["长度单位", "长度估测", "长度单位"],

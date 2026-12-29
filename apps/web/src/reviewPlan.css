@@ -1,0 +1,255 @@
+.reviewPlan .rpStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  background: white;
+  border: 1px solid var(--border);
+  padding: 9px;
+  margin: 16px 0;
+  border-radius: 14px;
+}
+.reviewPlan .rpStats button {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  color: #53677d;
+}
+.rpStats button[aria-pressed="true"] {
+  background: #eaf8f4;
+  color: #076d62;
+  border-color: #a8dbd0;
+}
+.rpStats svg {
+  vertical-align: -3px;
+  margin-right: 7px;
+}
+.rpStats strong {
+  display: block;
+  font-size: 30px;
+  line-height: 1.35;
+}
+.rpLate,
+.rpStats button:nth-child(3) strong {
+  color: #bc4636;
+}
+.rpSpace {
+  flex: 1;
+}
+.reviewPlan .rpPanel {
+  padding: 0;
+  overflow: hidden;
+}
+.rpTools {
+  padding: 14px 18px;
+  flex-wrap: wrap;
+}
+.rpTools + .rpTools {
+  border-top: 1px solid var(--border);
+}
+.rpTools h3 {
+  margin: 0;
+}
+.rpTools input[type="search"] {
+  width: 200px;
+}
+.rpTable {
+  overflow: auto;
+  max-height: 550px;
+}
+.rpTable table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+}
+.rpTable th {
+  position: sticky;
+  top: 0;
+  background: #f6f8fa;
+  color: #53677d;
+  font-weight: 500;
+  z-index: 1;
+}
+.rpTable td,
+.rpTable th {
+  padding: 12px;
+  border-bottom: 1px solid #ebeff3;
+}
+.rpTable td:first-child,
+.rpTable th:first-child {
+  width: 36px;
+  padding-left: 18px;
+}
+.rpTable td:last-child,
+.rpTable td:nth-child(3),
+.rpTable td:nth-child(5) small {
+  white-space: nowrap;
+}
+.rpTable td:nth-child(4) {
+  max-width: 340px;
+}
+.rpTable button {
+  color: var(--c);
+  border-color: #b7d8d1;
+}
+.rpPicked {
+  background: #effaf7;
+}
+.rpBadge {
+  display: inline-block;
+  background: #e3f5ef;
+  color: #097568;
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 3px 8px;
+  margin: 2px 4px 2px 0;
+}
+.rpBadge[data-stage="0"] {
+  background: #fff0e9;
+  color: #ac4a20;
+}
+.rpBadge[data-stage="1"],
+.rpBadge[data-stage="2"] {
+  background: #eaf1ff;
+  color: #3d65a5;
+}
+.rpBox {
+  padding: 14px;
+  background: #f5f8fb;
+  border-radius: 10px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.rpStem {
+  font-size: 16px;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 16px 0;
+}
+.rpPreview,
+.rpNav {
+  --c: #087b70;
+  --border: #e1e7ef;
+  --muted: #66778c;
+  --pale: #e5f5ef;
+}
+.rpPreview .row,
+.rpNav,
+.rpJump {
+  flex-wrap: wrap;
+}
+.rpJump {
+  margin: 12px 0;
+  max-height: 98px;
+  overflow: auto;
+}
+.rpJump button {
+  padding: 4px 10px;
+}
+@media (max-width: 820px) {
+  .reviewPlan .rpStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reviewPlan .rpStats button {
+    padding: 8px;
+  }
+  .rpStats strong {
+    font-size: 22px;
+  }
+  .rpTools {
+    padding: 10px;
+  }
+  .reviewPlan .rpTools input[type="search"] {
+    width: 100%;
+  }
+  .rpTable table,
+  .rpTable tbody,
+  .rpTable thead {
+    display: block;
+  }
+  .rpTable tr {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    align-items: center;
+    padding: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .rpTable th {
+    display: none;
+  }
+  .rpTable th:first-child:not(:empty) {
+    display: block;
+    grid-column: 1/4;
+    width: auto;
+  }
+  .rpTable th:first-child:not(:empty):after {
+    content: " 全选当前筛选";
+  }
+  .rpTable td,
+  .rpTable td:first-child {
+    padding: 4px;
+    border: none;
+  }
+  .rpTable td:first-child {
+    grid-row: 1/4;
+  }
+  .rpTable td:nth-child(4) {
+    grid-column: 2/4;
+  }
+  .rpTable td:last-child {
+    text-align: right;
+  }
+}
+
+.rpChart h3, .rpSplit h3 {margin:0}
+.rpBars {
+  display:flex;
+  justify-content:space-evenly;
+  overflow-x:auto;
+  padding:8px 0;
+  scrollbar-width:thin;
+}
+.rpBars > div {flex:1 0 105px;text-align:center;min-width:0}
+.rpBar {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:end;
+  height:118px;
+  color:#087b70;
+  border-bottom:1px solid var(--border);
+  background:repeating-linear-gradient(0deg,transparent 0 28px,#edf2f6 28px 29px);
+}
+.rpBar i {width:clamp(24px,30%,44px);background:#47ae9f;border-radius:5px 5px 0 0}
+.rpBars span {display:block;font-size:13px;color:#526985;padding:7px 4px;overflow-wrap:anywhere}
+.rpPages {justify-content:flex-end;margin:18px 0;flex-wrap:wrap}
+.rpVariants .ant-modal-content {background:#f4f7fa;padding:0;overflow:hidden}
+.rpVariants .ant-modal-header {padding:16px 48px 16px 20px;margin:0;border-bottom:1px solid var(--border)}
+.rpVariants .ant-modal-body {max-height:none;padding:16px}
+.rpSplit {display:grid;grid-template-columns:minmax(336px,31%) minmax(0,1fr);gap:16px;height:calc(94dvh - 94px)}
+.rpSplit section {display:flex;flex-direction:column;min-height:0;min-width:0;border:1px solid var(--border);border-radius:13px;background:white;overflow:hidden}
+.rpSplit header,.rpSplit footer {position:static;display:flex;align-items:center;gap:12px;padding:14px 18px;background:white;height:auto;border:0}
+.rpSplit header {font-weight:600;font-size:16px;border-bottom:1px solid var(--border)}
+.rpSplit header small,.rpEstimate {font-size:13px;color:#087b70;background:#eff9f7;padding:6px 10px;border-radius:6px;font-weight:400}
+.rpSplit footer {justify-content:flex-end;border-top:1px solid var(--border)}
+.rpSplit section:first-child footer button {width:100%;white-space:normal}
+.rpScroll {min-height:0;flex:1;overflow:auto;padding:14px 18px;scrollbar-width:thin}
+.rpScroll .fields {margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rpSplit .rpScroll label {margin:6px 0;min-width:0}
+.rpScroll textarea {width:100%;resize:vertical}
+.rpSplit section:first-child textarea {min-height:125px}
+.rpSplit section:last-child .rpScroll {background:#fafcfe}
+.rpSplit .panel {margin:0 0 12px;overflow-wrap:anywhere}
+.rpSplit summary {color:#087b70;cursor:pointer}
+@media(max-width:760px){
+ .rpVariants .ant-modal-body {max-height:80dvh;padding:9px}
+ .rpSplit {display:flex;height:auto;flex-direction:column}
+ .rpSplit .rpScroll {overflow:visible;padding:12px}
+ .rpSplit section {overflow:visible}
+ .rpSplit section:first-child textarea {min-height:80px}
+ .rpSplit .fields {grid-template-columns:1fr}
+ .rpSplit footer {position:sticky;bottom:0;z-index:1}
+}

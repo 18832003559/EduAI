@@ -72,6 +72,31 @@ def evidence(record):
     )
 
 
+def bank_plan(b, ctx):
+    plan = b["bankPlan"]
+    if (not isinstance(plan, dict) or ctx["task"] != "助教" or b.get("student")
+            or b.get("trial") or b.get("files") or not isinstance(ctx["instructions"], str)):
+        fail("题库命题仅接受独立命题配置", 422)
+    codes = plan.get("codes")
+    specs = plan.get("specs")
+    if (not isinstance(codes, list) or not 1 <= len(codes) <= 60
+            or any(not isinstance(c, str) for c in codes)
+            or not isinstance(specs, list) or not 1 <= len(specs) <= 10
+            or plan.get("drawing") not in ("自动判断", "必须配图", "无需配图")):
+        fail("请选择知识点（最多60个）、题型和配图要求", 422)
+    slots = []
+    for spec in specs:
+        if (not isinstance(spec, dict) or spec.get("kind") not in KINDS
+                or spec.get("level") not in LEVELS
+                or type(spec.get("points")) is not int or not 1 <= spec["points"] <= 100
+                or type(spec.get("count")) is not int or not 1 <= spec["count"] <= 10):
+            fail("请检查题型、难度、数量与分值", 422)
+        slots.extend([{k: spec[k] for k in ("kind", "level", "points")}] * spec["count"])
+    if len(slots) > 10:
+        fail("每次最多生成10道题", 422)
+    ctx.update(slots=slots, drawing=plan["drawing"], codes=list(dict.fromkeys(codes)))
+
+
 def configure(ctx, kb, records):
     stage = ctx["stage"]
     if (
@@ -102,7 +127,24 @@ def configure(ctx, kb, records):
             ]
         )
         candidates = {}
-        for hit in gateway.snippets(query, data["text"]):
+        if ctx.get("codes"):
+            sections = {}
+            for part in re.split(r"(?m)^##\s+", data["text"]):
+                match = re.search(r"(?m)^\*\*(\S+) ", part)
+                if match:
+                    sections[match[1]] = part
+            for code in ctx["codes"]:
+                if code not in mapping or code not in sections:
+                    fail("知识点与所选技能绑定的知识库不一致", 422)
+                name, _, location = mapping[code][:3]
+                book, _, chapter = location.partition("·")
+                book = re.sub(r"^选修", "选择性必修", re.sub(r"[\s-]", "", book))
+                grade = book[:3] if stage == "初中" else ("高二" if "选" in book else "高一")
+                if not chapter.strip() or (ctx.get("book") and ctx["book"] != "人教版" + book):
+                    fail("请选择同一册的知识点", 422)
+                ctx.update(grade=grade, book="人教版" + book)
+                candidates[code] = dict(name=name, chapter=chapter.strip(), detail=sections[code])
+        for hit in ([] if candidates else gateway.snippets(query, data["text"])):
             match = re.search(r"(?m)^\*\*(\S+) ", hit["text"])
             if not match:
                 continue
@@ -315,6 +357,41 @@ def check_package(docs):
         fail("命题统计或工作流不完整", 422)
 
 
+SCENE_RULE = "无图省略。生活情景必须两人互动、至少两点、figure={kind:'插画',prompt:'匿名原创教材插画描述'}。"
+
+
+def needs_art(ctx):
+    prompt = re.sub(r"(?:不需要|不要求|不要|无需|不用|禁止|无)(?:生成|添加|使用)?(?:教材)?插画", "", ctx["instructions"] or "")
+    return "插画" in prompt or (ctx["drawing"] == "必须配图" and ctx["authoring"].get("scene"))
+
+
+def bank_graphics(ctx, enabled):
+    """Runtime copy only. Keep existing job snapshots valid on retry."""
+    if not ctx.get("slots"):
+        return ctx
+    required = needs_art(ctx)
+    if required and not enabled:
+        fail("本次明确要求插画，请先在功能模型分配中指定命题插画渠道，需支持 /images/generations 和 b64_json", 422)
+    if required and ctx["drawing"] == "无需配图":
+        fail("插画要求与无需配图冲突，请调整命题要求", 422)
+    if required and len(ctx["codes"]) < 2:
+        fail("情景插画请至少选择两个知识点", 422)
+    if required or (enabled and ctx["authoring"].get("scene") and
+                    ctx["drawing"] != "无需配图" and len(ctx["codes"]) >= 2):
+        return dict(ctx, authoring=dict(ctx["authoring"], scene=True))
+    policy = {
+        "无需配图": "只生成纯文字题，省略 figure。",
+        "必须配图": "每题必须配套本地可绘制的尺、镜或路程图，并严格匹配给定图形参数。",
+        "自动判断": "优先生成独立文字题。确有需要时只可用本地尺、镜或路程图。",
+    }[ctx["drawing"]]
+    policy += " 生活情景用文字叙述，不调用插画，不得依赖未提供的图片。"
+    skill = ctx["skill"]
+    modules = {k:v for k,v in skill["modules"].items() if k != "scene.md"}
+    output = ctx["output"].replace(SCENE_RULE, "") + policy
+    return dict(ctx, skill=dict(skill, modules=modules), authoring=dict(ctx["authoring"], scene=False),
+                output=output, figurePolicy=policy)
+
+
 def attach_modules(ctx, docs, org):
     check_package(docs)
     skill = ctx["skill"]
@@ -354,6 +431,9 @@ def attach_modules(ctx, docs, org):
     ctx["authoring"]["scene"] = ctx.get("variantMode") == "情景迁移" or bool(
         re.search("生活情[景境]|教材插画|情景题|生活场景", ctx["instructions"] or "")
     )
+    if ctx.get("slots"):
+        if ctx["drawing"] == "无需配图" and any(x["kind"] == "作图题" for x in ctx["slots"]):
+            fail("作图题需要配图，请修改配图要求", 422)
     ctx["output"] = ctx["output"].replace(
         "实验题/应用题", "实验题/应用题/判断题/计算题/简答题/作图题/综合题"
     ) + (
@@ -361,8 +441,8 @@ def attach_modules(ctx, docs, org):
         "difficultyReason 分级依据、rubric 非空字符串数组逐问评分依据。"
         "计算可附 calculation={model,inputs,value,unit}，SI 正数，路程[速度,时间]、全程平均速度[总路程,各段时间...]、回声测距[声速,往返时间]、密度[质量,体积]。"
         "图形用 figure={kind,n}，kind 为尺/镜/图，n是2至6整数，分别表示从1cm起长度n厘米、镜上点S、前2秒速度n米每秒后停2秒的路程图。"
-        "无图省略。生活情景必须两人互动、至少两点、figure={kind:'插画',prompt:'匿名原创教材插画描述'}。"
-        "插画不得含个人信息、数值和答案。只在任务明确需要时生成。以当前 JSON 为准，review 和 questions 文件由平台转换。"
+        + SCENE_RULE
+        + "插画不得含个人信息、数值和答案。只在任务明确需要时生成。以当前 JSON 为准，review 和 questions 文件由平台转换。"
     )
 
 

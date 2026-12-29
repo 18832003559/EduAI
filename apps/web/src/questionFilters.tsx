@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Select } from "antd";
-import { api } from "./shared";
+import { api, warn } from "./shared";
 
 type Point = { id: string; name: string; stage: string; count: number };
 
@@ -103,7 +103,10 @@ export function PointInput({
           setHint("当前范围没有匹配的知识点");
         }
       } catch {
-        if (active) setHint("查询失败，请重新输入");
+        if (active) {
+          setHint("");
+          warn("查询失败，请重新输入");
+        }
       }
     }, 300);
     return () => {
@@ -178,11 +181,14 @@ export function QuestionFilters({ value, change, compose = false }: any) {
               aria-label={i ? "最高系数" : "最低系数"}
               placeholder={i ? "1.00" : "0.00"}
               value={value[key] ?? ""}
+              onBlur={() => {
+                const error = rangeError(value);
+                if (error) warn(error);
+              }}
               onChange={(e) => change({ [key]: e.target.value })}
             />
           </React.Fragment>
         ))}
-        {rangeError(value) && <span role="alert">{rangeError(value)}</span>}
       </div>
       {compose && (
         <div className="row">

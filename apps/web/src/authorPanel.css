@@ -1,0 +1,143 @@
+.authorGrid {
+  display: grid;
+  grid-template-columns: minmax(356px, 34%) minmax(0, 1fr);
+  gap: 16px;
+  height: max(565px, calc(100dvh - 195px));
+}
+.authorGrid > .panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  gap: 12px;
+  padding: 16px;
+}
+.authorGrid h3 {
+  margin: 0;
+}
+.authorScroll {
+  border: none;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 0 5px 0 0;
+  margin: 0;
+  scrollbar-width: thin;
+}
+.authorGrid fieldset label,
+.authorEdit label {
+  display: grid;
+  gap: 5px;
+  color: #647995;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.authorGrid .ant-select,
+.authorGrid progress,
+.authorGrid fieldset select,
+.authorGrid textarea,
+.authorEdit textarea {
+  width: 100%;
+}
+.authorGrid fieldset .line {
+  margin: 6px 0;
+}
+.authorGrid .authorSpec,
+.authorPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.authorGrid .authorSpec {
+  grid-template-columns: 1.35fr 1fr 0.8fr 0.8fr 20px;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.authorGrid .authorSpec > * {
+  min-width: 0;
+  width: 100%;
+  padding: 5px 2px;
+}
+.authorGrid .row,
+.authorGrid .line {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.authorGrid button.link {
+  color: #007d72;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+}
+.authorGrid button.link:hover {
+  text-decoration: underline;
+}
+.authorGrid input[type="checkbox"] {
+  width: 16px;
+  vertical-align: middle;
+  accent-color: #007d72;
+}
+.authorGrid article {
+  border: 1px solid #dfe7f0;
+  border-radius: 11px;
+  margin-bottom: 14px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.authorGrid article:has(input:checked) {
+  border-color: #69bdb0;
+}
+.authorGrid article .row:first-child {
+  margin-bottom: 7px;
+}
+.authorSum,
+.authorTag {
+  color: #116d66;
+  background: #eff9f7;
+  border-radius: 7px;
+  padding: 9px 12px;
+  margin: 9px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.authorTag {
+  margin: 0 0 0 auto;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.authorStem {
+  line-height: 1.9;
+  font-size: 16px;
+  margin: 12px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #dfe7ef;
+  white-space: pre-wrap;
+}
+.authorEmpty {
+  text-align: center;
+  color: #6e8298;
+  margin: 18% auto;
+  line-height: 2;
+}
+.authorRecord {
+  padding: 16px 0;
+  border-bottom: 1px solid #dfe7ef;
+}
+.authorEdit {
+  max-height: 63dvh;
+  overflow: auto;
+}
+@media (max-width: 1080px) {
+  .authorGrid {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .authorScroll {
+    overflow: visible;
+  }
+  .authorGrid .authorSpec > * {
+    font-size: 13px;
+  }
+}

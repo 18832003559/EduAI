@@ -26,7 +26,9 @@ import {
   base,
 } from "./shared";
 
-import { chapterOptions, volumes } from "./bankCatalog";
+import {useAuthor,follow,status as authorStatus} from "./authorTask";
+import { ReviewPlan } from "./reviewPlan";
+import { BookFields, chapterOptions, volumes } from "./bankCatalog";
 const tabs = [
   "学情诊断",
   "课堂表现",
@@ -54,7 +56,7 @@ function GradePicker({ initial, student, exams, close, done, setNotice }: any) {
   const [id, choose] = useState(initial?.id);
   const papers = (exams || profile?.exams || []).filter(
     (p) =>
-      p.status !== "批改中" && (p.status !== "已归档" || p.id === initial?.id),
+      !["批改中", "已撤销"].includes(p.status) && (p.status !== "已归档" || p.id === initial?.id),
   );
   const p = papers.find((p) => p.id === id) || papers[0];
   if (!p)
@@ -167,16 +169,13 @@ function Grade({
         },
   );
   const [pending, wait] = useState(false);
-  const [gradeError, setGradeError] = useState("");
   const [checking, show] = useState(archived || !!p.review?.answers);
   const [index, jump] = useState(0);
   const scoreInput = React.useRef<HTMLInputElement>(null);
-  const [attempted, setAttempted] = useState(false);
   const [previews, preview] = useState<string[]>([]);
   const link = (fid) =>
     base + "/files/" + fid + "/download?student=" + p.student;
   async function uploadAnswers(files: File[]) {
-    setGradeError("");
     wait(true);
     try {
       for (const file of files) {
@@ -187,7 +186,7 @@ function Grade({
         if (f.mime === "image/jpeg") preview((prev) => [...prev, f.id]);
       }
     } catch (error) {
-      setGradeError(error.message || "处理失败，请重试");
+      warn(error.message || "处理失败，请重试");
     } finally {
       wait(false);
     }
@@ -201,7 +200,6 @@ function Grade({
   async function read() {
     wait(true);
     try {
-      setGradeError("");
       await api("/jobs", {
         student: p.student,
         paper: p.id,
@@ -215,7 +213,7 @@ function Grade({
       done();
       setNotice("已提交后台批改，请在学生档案的考试记录查看进度。");
     } catch (error) {
-      setGradeError(error.message || "处理失败，请重试");
+      warn(error.message || "处理失败，请重试");
     } finally {
       wait(false);
     }
@@ -223,7 +221,6 @@ function Grade({
   async function save(action) {
     wait(true);
     try {
-      setGradeError("");
       await api("/attempts/" + p.id + "/" + action, {
         ...review,
         version: p.version,
@@ -231,7 +228,7 @@ function Grade({
       done();
       close();
     } catch (error) {
-      setGradeError(error.message || "处理失败，请重试");
+      warn(error.message || "处理失败，请重试");
     } finally {
       wait(false);
     }
@@ -302,7 +299,6 @@ function Grade({
         closable={!pending}
         keyboard={!pending}
       >
-        {gradeError && <p role="alert">{gradeError}</p>}
         <label>
           关联试卷
           <select
@@ -369,7 +365,7 @@ function Grade({
           onClick={() =>
             review.files?.length || review.prompt?.trim()
               ? read()
-              : setGradeError("请上传答卷或填写文字答案")
+              : warn("请上传答卷或填写文字答案")
           }
         >
           <Sparkles size={18} />
@@ -493,6 +489,17 @@ function Grade({
           >
             {a.focusSelected ? "已添加巩固" : "添加巩固"}
           </button>
+          {q.data.mistake && <small>已关联原错题，归档后更新复查计划</small>}
+          {!q.data.mistake && lost(a, index) && (
+            <label>
+              <input
+                type="checkbox"
+                checked={a.includeMistake ?? !p.data.reviewPaper}
+                onChange={(e) => patch(index, { includeMistake: e.target.checked })}
+              />
+              加入错题本
+            </label>
+          )}
           <div className="markBox">
             <Reference text={q.data.answer} />
             <div>{q.data.analysis}</div>
@@ -624,12 +631,6 @@ function Grade({
         )}
       </div>
       <div className="markSummary">
-        {(gradeError || (attempted && invalid >= 0)) && (
-          <div role="alert" style={{ width: "100%", color: "#b42318" }}>
-            {gradeError || ("第 " + (invalid + 1) + " 题" + issues[invalid] +
-              (missingScores.length ? "。未评分题号：" + missingScores.join("、") : ""))}
-          </div>
-        )}
         <strong>
           得分 {+total.toFixed(2)} / {maximum(p)} ·{" "}
           {review.answers.filter(lost).length} 道失分
@@ -650,8 +651,8 @@ function Grade({
           disabled={pending}
           onClick={() => {
             if (invalid >= 0) {
-              setGradeError("");
-              setAttempted(true);
+              warn("第 " + (invalid + 1) + " 题" + issues[invalid] +
+                (missingScores.length ? "。未评分题号：" + missingScores.join("、") : ""));
               jump(invalid);
               requestAnimationFrame(() => {
                 scoreInput.current?.focus({ preventScroll: true });
@@ -662,7 +663,7 @@ function Grade({
             save(archived ? "correct" : "confirm");
           }}
         >
-          {archived ? "提交更正" : "确认成绩并归档错题"}
+          {archived ? "提交更正" : p.data.reviewPaper ? "确认成绩并更新复查计划" : "确认成绩并归档错题"}
         </button>
       </div>
     </Modal>
@@ -773,46 +774,68 @@ function Variants({ s, selection, close, go }: any) {
       student: s.id,
       mistakes: selection,
       variantMode: "同类变式",
-      perMistake: "5",
+      perMistake: "3",
       prompt: "保留原题核心考点，针对已有错因设计，避免只换数字。",
     }),
     [items, show] = useState<any[]>([]),
     [job, setJob] = useState(""),
     [busy, wait] = useState(false);
+  const {skills,skill,loading}=useAuthor(s.stage,b.skill);
+  const [progress,report]=useState<any>();
+  const active=React.useRef(true);
+  React.useEffect(()=>{active.current=true;return ()=>{active.current=false}},[]);
   function update(next: any) {
     set(next);
+    report(undefined);
     show([]);
     setJob("");
   }
+  const visible = progress?.state !== "succeeded" && progress?.partial?.length ? progress.partial : items;
   return (
     <Modal
-      width={760}
+      width="min(1410px, 97vw)"
+      className="rpVariants"
+      centered
       open
-      title={"错题变式 · " + s.name}
+      zIndex={1150}
+      title={"错题复查 · " + s.name}
       onCancel={close}
       footer={null}
     >
+      <div className="rpSplit">
+      <section>
+        <header>命题设置</header>
+        <div className="rpScroll">
       <fieldset disabled={busy} style={{ border: 0, padding: 0, minWidth: 0 }}>
         <Fields value={b} set={update} fields={[
           ["variantMode", "变式模式", Object.keys(variantModes), true],
           ["perMistake", "每道错题生成数量", ["1", "2", "3", "4", "5"], true],
           ["prompt", "补充要求", "area"],
         ]} />
-        <p>{variantModes[b.variantMode]} 预计生成 {selection.length * Number(b.perMistake)} 题。</p>
+        <p>{variantModes[b.variantMode]}</p>
+        <p className="rpEstimate">预计生成 {selection.length * Number(b.perMistake)} 题。</p>
         <label>命题技能
-          <SkillPick value={b.skill} feature="变式" stage={s.stage}
-            set={(skill) => update({ ...b, skill })} />
+          {skill ? <select value={skill.id} onChange={e=>update({...b,skill:e.target.value})}>
+            {skills.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
+          </select> : <SkillPick value={b.skill} feature="变式" stage={s.stage}
+            set={(skill) => update({ ...b, skill })} />}
         </label>
-        <small>选择已绑定本学段知识库的命题 V0.4，可逐题检索考点并独立盲解。修改设置会清空当前候选。</small>
+        <small>{skill ? "已匹配命题 V0.4，将逐题检索考点并独立盲解。" : loading ? "正在匹配命题技能…" : "未匹配到已绑定本学段知识库的命题 V0.4，请检查配置或手动选择技能。"}修改设置会清空当前候选。</small>
       </fieldset>
-      <button
-        disabled={busy || !selection.length || !b.variantMode || !b.perMistake}
+      </div>
+      <footer><button className="primary"
+        disabled={busy || loading || (!skill && !b.skill) || !selection.length || !b.variantMode || !b.perMistake}
         onClick={async () => {
           wait(true);
           show([]);
           setJob("");
           try {
-            const r = await task({ ...b, perMistake: Number(b.perMistake) });
+            const retry=progress?.state==="failed"&&progress.total;
+            const j=retry?await api("/jobs/"+progress.id+"/retry",{}):
+              await api("/jobs",{...b,skill:skill?.id||b.skill,perMistake:Number(b.perMistake)});
+            report(undefined);
+            const r=await follow(j.id,report,()=>active.current);
+            if(!r)return;
             if (r.version === "0.4") setJob(r.job);
             show(r.items.map((x, candidate) => ({ ...x, candidate, mistake: String(x.mistake) })));
           } catch (e) {
@@ -822,11 +845,21 @@ function Variants({ s, selection, close, go }: any) {
           }
         }}
       >
-        {busy ? "生成中…" : "生成变式题"}
-      </button>
+        {busy ? authorStatus(progress) : progress?.state==="failed"&&progress.total ? "继续生成未完成题目" : "生成变式题"}
+      </button></footer>
+      </section>
+      <section>
+        <header>生成结果 <small>{visible.length} 道 · {visible.reduce((n,q)=>n+Number(q.points||0),0)} 分</small></header>
+        <div className="rpScroll">
+        {!visible.length && <Empty>{busy ? authorStatus(progress) : "暂无生成结果"}</Empty>}
+      {progress?.state !== "succeeded" && progress?.partial?.map((q,i)=>
+        <div className="panel" key={i}>
+          <small>第 {i+1} 题 · 已核验，整批完成后可编辑</small>
+          <div><Stem q={{stem:q.stem,data:q}} columns={2}/></div>
+        </div>)}
       {items.map((q, i) => (
         <div className="panel" key={i}>
-          <h3>原错题 #{q.mistake} · {b.variantMode}</h3>
+          <div className="line"><h3>原错题 #{q.mistake} · {b.variantMode}</h3><small>第 {i+1} 题</small></div>
           {job && <>
             <p>{q.knowledgePoints.join(" · ")} ｜ {q.method} ｜ {q.ability}</p>
             <p>{q.design}</p>
@@ -861,8 +894,9 @@ function Variants({ s, selection, close, go }: any) {
           </button>
         </div>
       ))}
+      </div>
       {!!items.length && (
-        <button
+        <footer><button
           className="primary"
           disabled={busy}
           onClick={async () => {
@@ -873,7 +907,7 @@ function Variants({ s, selection, close, go }: any) {
               const r = await api("/profiles/" + s.id + "/variant-drafts", {
                 items, job,
               });
-              go("题库管理", r.id);
+              go("题库管理", r.id, "当前草稿");
             } catch (e) {
               warn(e);
             } finally {
@@ -882,8 +916,10 @@ function Variants({ s, selection, close, go }: any) {
           }}
         >
           已核验，生成复测卷草稿
-        </button>
+        </button></footer>
       )}
+      </section>
+      </div>
     </Modal>
   );
 }
@@ -893,9 +929,7 @@ export function Students({ nav, go, students, refresh }: any) {
     [q, search] = useState(""),
     [studentStatus, setStudentStatus] = useState(""),
     [edit, open] = useState<any>(),
-    [v, bump] = useState(0),
-    [status, filter] = useState(""),
-    [selection, pick] = useState<string[]>([]);
+    [v, bump] = useState(0);
   const [notice, setNotice] = useState("");
   const info = useData(sid ? "/students/" + sid : "", v);
   const s = info?.student;
@@ -943,7 +977,6 @@ export function Students({ nav, go, students, refresh }: any) {
     try {
       await api("/students/" + deleting.id, undefined, "DELETE");
       select(null);
-      pick([]);
       close();
       removeStudent(null);
       done();
@@ -959,19 +992,6 @@ export function Students({ nav, go, students, refresh }: any) {
       (!studentStatus || x.status === studentStatus) &&
       (x.name + x.number).includes(q),
   );
-  const mistakes = info?.mistakes || [];
-  const chapters = Array.from(
-    new Set(mistakes.map((m) => m.data.question.chapter).filter(Boolean)),
-  );
-  const ms = mistakes
-    .filter((m) => {
-      if (tab !== tabs[4]) return !status || m.status === status;
-      if (status === "阶段掌握") return m.streak >= 3;
-      if (!m.due) return false;
-      if (status === "今日到期") return m.due <= today();
-      return !status || m.data.question.chapter === status;
-    })
-    .sort((a, b) => String(a.due).localeCompare(String(b.due)));
   return (
     <>
       {notice && (
@@ -1065,8 +1085,6 @@ export function Students({ nav, go, students, refresh }: any) {
                     function view(next = tabs[0]) {
                       select(x.id);
                       change(next);
-                      pick([]);
-                      filter("");
                     }
                     return (
                       <tr key={x.id}>
@@ -1167,8 +1185,6 @@ export function Students({ nav, go, students, refresh }: any) {
               tabs={tabs}
               value={tab}
               set={(t) => {
-                pick([]);
-                filter("");
                 change(t);
               }}
             />
@@ -1277,7 +1293,7 @@ export function Students({ nav, go, students, refresh }: any) {
                       </p>
                     </div>
                     {p.review?.gradingError && (
-                      <small role="alert">{p.review.gradingError}</small>
+                      <button onClick={() => warn(p.review.gradingError)}>查看错误</button>
                     )}
                     {p.status === "批改中" && (
                       <button
@@ -1300,7 +1316,7 @@ export function Students({ nav, go, students, refresh }: any) {
                     <button onClick={() => open({ type: "paper", p })}>
                       查看
                     </button>
-                    <button
+                    {p.status !== "已撤销" && <button
                       disabled={p.status === "批改中"}
                       className={p.status === "已归档" ? "linkBtn" : "primary"}
                       onClick={() => open({ type: "grade", p })}
@@ -1314,7 +1330,7 @@ export function Students({ nav, go, students, refresh }: any) {
                             : p.review?.answers
                               ? "查看批改"
                               : "批改"}
-                    </button>
+                    </button>}
                   </div>
                 ))}
                 {!info.exams.length && (
@@ -1323,116 +1339,15 @@ export function Students({ nav, go, students, refresh }: any) {
               </div>
             )}
             {[tabs[3], tabs[4]].includes(tab) && (
-              <>
-                <div className="line">
-                  <h2>
-                    {tab === tabs[3] ? "个人错题本" : tab} · {ms.length}
-                  </h2>
-                  {tab === tabs[3] && (
-                    <button onClick={() => open({ type: "photo" })}>
-                      ＋ 拍照录错题
-                    </button>
-                  )}
-                </div>
-                <div className="panel line">
-                  <div className="row">
-                    {tab === tabs[3] ? "复测进度" : "复查范围"}
-                    <Sel
-                      value={status}
-                      onChange={(value) => {
-                        filter(value);
-                        pick([]);
-                      }}
-                      options={
-                        tab === tabs[3]
-                          ? ["待复测", "复测正确", "复测错误"]
-                          : [
-                              "今日到期",
-                              "阶段掌握",
-                              ...chapterOptions(s?.book, chapters as string[]),
-                            ]
-                      }
-                      placeholder="全部"
-                    />
-                    <button
-                      className="linkBtn"
-                      disabled={!ms.length}
-                      onClick={() =>
-                        pick(
-                          selection.length === ms.length
-                            ? []
-                            : ms.map((m) => m.id),
-                        )
-                      }
-                    >
-                      {selection.length && selection.length === ms.length
-                        ? "取消全选"
-                        : "全选当前"}
-                    </button>
-                  </div>
-                  <button
-                    className="primary"
-                    disabled={!selection.length}
-                    onClick={() => open({ type: "variants" })}
-                  >
-                    AI 变式组卷（{selection.length}）
-                  </button>
-                </div>
-                {ms.map((m) => (
-                  <article className="panel" key={m.id}>
-                    <div className="line">
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={selection.includes(m.id)}
-                          onChange={(e) =>
-                            pick(
-                              e.target.checked
-                                ? [...selection, m.id]
-                                : selection.filter((x) => x !== m.id),
-                            )
-                          }
-                        />{" "}
-                        #{m.id} · {m.data.date}
-                      </label>
-                      <em>{m.status}</em>
-                      <small>
-                        {[
-                          m.data.question.kind,
-                          m.data.question.level,
-                          m.data.question.chapter,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                      <small>
-                        {m.streak >= 3 ? "阶段掌握 · " : ""}
-                        {m.due ? "复查 " + m.due : "已完成"}
-                      </small>
-                      {m.due && (
-                        <button onClick={() => open({ type: "snooze", m })}>
-                          延后
-                        </button>
-                      )}
-                    </div>
-                    <Stem q={m.data.question} student={s.id} />
-                    <details>
-                      <summary>答案与复测记录</summary>
-                      <p>{m.data.question.data.answer}</p>
-                      {m.data.history?.map((x) => (
-                        <div key={x.paper}>
-                          {x.date} · {x.correct ? "全部正确" : "未全对"}{" "}
-                          {x.items
-                            .map((a) => a.reason)
-                            .filter(Boolean)
-                            .join("、")}
-                        </div>
-                      ))}
-                    </details>
-                  </article>
-                ))}
-                {!ms.length && <Empty />}
-              </>
+              <ReviewPlan
+                key={sid + tab}
+                info={info}
+                plan={tab === tabs[4]}
+                done={done}
+                photo={() => open({ type: "photo" })}
+                variants={(selection) => open({ type: "variants", selection })}
+                grade={(p) => open({ type: "grade", p })}
+              />
             )}
             {tab === tabs[5] && (
               <>
@@ -1550,12 +1465,13 @@ export function Students({ nav, go, students, refresh }: any) {
       {edit?.type === "photo" && (
         <FormBox
           title="录入错题"
-          initial={{ date: today(), kind: kinds[0] }}
+          initial={{ date: today(), kind: kinds[0], grade: s.grade, book: s.book }}
           fields={[
             ["date", "日期", "date", 1],
             ["kind", "题型", kinds],
             ["stem", "题干", "area", 1],
             ["answer", "参考答案", "area"],
+            ["knowledgePoints", "知识点（多个用逗号分隔）", "text"],
           ]}
           close={close}
           submit={async (b) => {
@@ -1565,6 +1481,9 @@ export function Students({ nav, go, students, refresh }: any) {
         >
           {(b, set) => (
             <>
+              <div className="row">
+                <BookFields value={b} change={patch=>set({...b,...patch})}/>
+              </div>
               <FileInput
                 student={sid}
                 onFile={(f) =>
@@ -1589,18 +1508,6 @@ export function Students({ nav, go, students, refresh }: any) {
             </>
           )}
         </FormBox>
-      )}
-      {edit?.type === "snooze" && (
-        <FormBox
-          title="延后复查"
-          initial={{ due: edit.m.due }}
-          fields={[["due", "复查日期", "date", 1]]}
-          close={close}
-          submit={async (b) => {
-            await api("/reviews/" + edit.m.id + "/snooze", b);
-            done();
-          }}
-        />
       )}
       {edit?.type === "external" && (
         <External sid={sid} close={close} done={done} />
@@ -1632,7 +1539,7 @@ export function Students({ nav, go, students, refresh }: any) {
         <Diagnosis s={s} close={close} done={done} />
       )}
       {edit?.type === "variants" && (
-        <Variants s={s} selection={selection} close={close} go={go} />
+        <Variants s={s} selection={edit.selection} close={close} go={go} />
       )}
     </>
   );

@@ -179,6 +179,10 @@ def consumption(ctx=Ctx):
     return [public(x) for x in rows(db, usage, usage.c.org == u["org"])]
 
 
+def live_resource():
+    return resources.c.data["deleted"].as_boolean().is_not(True)
+
+
 @router.get("/resources")
 def resources_list(ctx=Ctx):
     db, u = ctx
@@ -188,6 +192,7 @@ def resources_list(ctx=Ctx):
             db,
             resources,
             resources.c.org == u["org"],
+            live_resource(),
             or_(resources.c.owner == u["id"], resources.c.public == True),
         )
     ]
@@ -219,6 +224,8 @@ def skill_knowledge(db, u, raw, public):
             resources.c.id == int(kid),
             resources.c.org == u["org"],
             resources.c.kind == "知识库",
+            live_resource(),
+            lock=True,
         )
         if not kb or (not kb["public"] and (kb["owner"] != u["id"] or public)):
             fail("知识库范围或学段不匹配", 422)
@@ -321,7 +328,7 @@ def save_resource(b: dict, ctx=Ctx):
         )
     if b.get("id"):
         rid = int(b["id"])
-        r = one(db, resources, resources.c.id == rid, resources.c.owner == u["id"])
+        r = one(db, resources, resources.c.id == rid, resources.c.owner == u["id"], live_resource(), lock=True)
         if not r:
             fail()
         change(db, resources, rid, b["version"], **v)
@@ -331,10 +338,45 @@ def save_resource(b: dict, ctx=Ctx):
     return {"id": str(rid)}
 
 
+@router.post("/resources/{rid}/delete")
+def delete_resource(rid: int, b: dict, ctx=Ctx):
+    db, u = ctx
+    admin(u)
+    r = one(db, resources, resources.c.id == rid, resources.c.org == u["org"],
+            or_(resources.c.owner == u["id"], resources.c.public == True),
+            resources.c.kind.in_(["技能", "知识库"]), live_resource(), lock=True)
+    if not r:
+        fail()
+    if type(b.get("version")) is not int or b["version"] != r["version"]:
+        fail("资源已更新，请刷新后再删除", 409)
+    if r["kind"] == "知识库":
+        linked = []
+        for skill in rows(db, resources, resources.c.org == u["org"],
+                          resources.c.kind == "技能", live_resource()):
+            binding = skill["data"].get("knowledge")
+            ids = binding.values() if isinstance(binding, dict) else [binding]
+            if any(str(k) == str(rid) for k in ids):
+                linked.append(skill["name"] if skill["public"] or skill["owner"] == u["id"]
+                              else "其他教师的私有技能")
+        if linked:
+            fail("知识库仍绑定以下技能，请先解除或迁移绑定：" + "、".join(linked), 409)
+    for data in db.execute(select(jobs.c.data).where(
+            jobs.c.org == u["org"], jobs.c.state.in_(["queued", "running"]))).scalars():
+        payload = data.get("context") or {}
+        pins = payload.get("binding") or {}
+        refs = [data.get("grading"), payload.get("skill"), payload.get("knowledge"),
+                pins.get("skill"), pins.get("knowledge")]
+        if any(isinstance(ref, dict) and str(ref.get("id")) == str(rid) for ref in refs):
+            fail("有排队中或运行中的任务正在使用该资源，请等待任务完成后再删除", 409)
+    change(db, resources, rid, r["version"], enabled=False, data=dict(r["data"], deleted=True))
+    log(db, u, "删除" + r["kind"], rid)
+    return {"id": str(rid)}
+
+
 @router.get("/resources/{rid}/versions")
 def versions_list(rid: int, ctx=Ctx):
     db, u = ctx
-    if not one(db, resources, resources.c.id == rid, resources.c.owner == u["id"]):
+    if not one(db, resources, resources.c.id == rid, resources.c.owner == u["id"], live_resource()):
         fail()
     return [public(r) for r in rows(db, versions, versions.c.resource == rid)]
 
@@ -459,6 +501,8 @@ def prepare(db, u, b, pinned=None):
         if not evidence:
             fail("请提供诊断材料", 422)
         context["evidence"] = evidence
+    if "bankPlan" in b:
+        authoring.bank_plan(b, context)
     available = resources_list((db, u))
 
     def lookup(id, kind):
@@ -492,10 +536,13 @@ def prepare(db, u, b, pinned=None):
             ),
             None,
         )
-        if feature == "变式" and not preferred:
-            preferred = next((r for r in available if r["enabled"] and r["kind"] == "技能"
-                              and r["data"].get("physicsAuthor")
-                              and admission.bound_knowledge(r["data"], stage)), None)
+        if feature == "变式" or "bankPlan" in b:
+            candidates = [r for r in available if r["enabled"] and r["kind"] == "技能"
+                          and r["data"].get("physicsAuthor")
+                          and admission.bound_knowledge(r["data"], stage)]
+            if candidates:
+                preferred = min(candidates, key=lambda r: (
+                    r["name"].replace(" ", "").lower() != "ai出题", not r["data"].get("fullAuthor")))
         if preferred:
             b["skill"] = preferred["id"]
     if b.get("skill"):
@@ -532,6 +579,8 @@ def prepare(db, u, b, pinned=None):
                     kb["data"]["text"],
                 ),
             )
+    if "bankPlan" in b and not context.get("authoring"):
+        fail("请先启用 AI 出题 V0.4 并绑定本学段知识库", 422)
     if feature == "诊断" and not context.get("knowledge", {}).get("hits"):
         fail("请选择已绑定同学段知识库的诊断技能，并确认材料命中知识库", 422)
     for fid in b.get("files", []):
@@ -567,6 +616,7 @@ def grading_state(db, j, answers=None, error=None, retry=False):
         if answers is not None:
             for a, old in zip(answers, review.get("answers", [])):
                 a["focusSelected"] = bool(old.get("focusSelected"))
+                a["includeMistake"] = old.get("includeMistake", not p["data"].get("reviewPaper")) is True
             review.update(
                 answers=answers,
                 date=review.get("date") or date.today().isoformat(),
@@ -575,6 +625,8 @@ def grading_state(db, j, answers=None, error=None, retry=False):
                 skill=b.get("skill"),
             )
     else:
+        if p["status"] == "已撤销":
+            fail("复查卷已撤销", 409)
         if p["status"] in ("批改中", "已归档"):
             fail("试卷正在批改或已归档", 409)
         if retry and (not same or p["status"] != "批改失败"):
@@ -594,6 +646,8 @@ def grading_state(db, j, answers=None, error=None, retry=False):
 def enqueue(b: dict, request: Request, ctx=Ctx):
     db, u = ctx
     payload = prepare(db, u, b)
+    if payload.get("slots"):
+        authoring.bank_graphics(payload, bool(assigned_channels(rows(db, models, models.c.org == u["org"]), "命题插画")))
     data = {"request": b, "context": payload}
     if (b["feature"] == "阅卷" and not b.get("skill")) or (
         b["feature"] == "诊断" and b.get("intake") == "read"
@@ -618,6 +672,100 @@ def enqueue(b: dict, request: Request, ctx=Ctx):
             grading_state(db, one(db, jobs, jobs.c.id == jid))
         return {"id": str(jid)}
 
+    return once(db, u, request, b, write)
+
+
+def author_progress(j):
+    ctx = j["data"]["context"]
+    if not ctx.get("authoring") or not (ctx.get("slots") or ctx.get("perMistake")):
+        return {}
+    done = j["data"].get("completed", {})
+    total = len(ctx.get("slots", [])) or len(ctx["mistakes"]) * ctx["perMistake"]
+    if j["state"] == "succeeded":
+        return dict(total=total)
+    return dict(total=total, partial=[done[f"item-{i}"] for i in range(total) if f"item-{i}" in done])
+
+
+@router.get("/author-jobs")
+def author_history(ctx=Ctx):
+    db, u = ctx
+    recent = db.execute(select(jobs.c.id, jobs.c.created, jobs.c.state, jobs.c.error,
+                               jobs.c.data["request"].label("config")).where(
+        jobs.c.owner == u["id"], jobs.c.org == u["org"], jobs.c.feature == "助教",
+        jobs.c.state != "purged", jobs.c.data["request"]["bankPlan"].as_string().is_not(None)
+    ).order_by(jobs.c.id.desc()).limit(50)).mappings()
+    return [public(j) for j in recent]
+
+
+@router.post("/author-questions")
+def author_save(b: dict, request: Request, ctx=Ctx):
+    db, u = ctx
+    def write():
+        selected = b.get("items")
+        if not isinstance(selected, list) or not 1 <= len(selected) <= 10:
+            fail("请选择1至10道候选题", 422)
+        added = []
+        seen = set()
+        shared = u["role"] == "admin"
+        for row in selected:
+            if not isinstance(row, dict) or not re.fullmatch(r"[0-9]{1,18}", str(row.get("job"))):
+                fail("候选题来源无效", 422)
+            j = one(db, jobs, jobs.c.id == int(row["job"]), jobs.c.owner == u["id"],
+                    jobs.c.org == u["org"], jobs.c.feature == "助教", jobs.c.state == "succeeded", lock=True)
+            if not j or not j["data"]["context"].get("slots"):
+                fail()
+            index = row.get("index")
+            if type(index) is not int or not 0 <= index < len(j["result"]["items"]):
+                fail("候选题编号无效", 422)
+            if (j["id"], index) in seen:
+                fail("请勿重复选择候选题", 422)
+            seen.add((j["id"], index))
+            item = j["result"]["items"][index]
+            saved = dict(j["data"].get("published", {}))
+            key = str(index)
+            if key not in saved:
+                edits = {k: row[k].strip() for k in ("stem", "options", "answer", "analysis")
+                         if isinstance(row.get(k), str)}
+                q = dict(item, **edits)
+                if not q["answer"] or not q["analysis"]:
+                    fail("请补齐答案与解析", 422)
+                if item.get("images") and "【题图1】" not in q["stem"] + q.get("options", ""):
+                    fail("请保留生成的题图位置", 422)
+                q.update(verified=True, rubric="\n".join(q.get("rubric", [])),
+                         difficulty_value=q.get("difficulty", {}).get("value"))
+                v = clean_question(db, u, q, shared)
+                saved[key] = saveq(db, u, v, public_author=shared)
+                updated = list(j["result"]["items"])
+                updated[index] = dict(item, **edits, saved=True,
+                                      edited=any(item.get(k) != val for k,val in edits.items()))
+                change(db, jobs, j["id"], j["version"], data=dict(j["data"], published=saved),
+                       result=dict(j["result"], items=updated))
+            else:
+                existing = getq(db, u, saved[key], True)
+                if any(k in row and row[k] != (existing["stem"] if k == "stem" else existing["data"][k])
+                       for k in ("stem", "answer", "analysis", "options")):
+                    fail("该题已入库，请在题库中编辑", 409)
+            added.append(dict(id=saved[key], points=item["points"]))
+        result = dict(items=added, public=shared)
+        if "draft" in b:
+            target = b["draft"]
+            if not isinstance(target, dict) or (target.get("id") and (
+                    not re.fullmatch(r"[0-9]{1,18}", str(target["id"])) or type(target.get("version")) is not int)):
+                fail("请刷新当前草稿", 409)
+            data = dict(items=[])
+            if target.get("id"):
+                old = one(db, drafts, drafts.c.id == int(target["id"]), drafts.c.owner == u["id"],
+                          drafts.c.state == "open", lock=True)
+                if not old:
+                    fail()
+                data = dict(old["data"], id=old["id"], version=target.get("version"))
+                if any(x["data"].get("mistake") for x in data["items"]):
+                    fail("请先切换到普通组卷草稿", 409)
+            present = {str(x["id"]) for x in data["items"]}
+            data["items"] = data["items"] + [x for x in added if x["id"] not in present]
+            result["draft"] = draft(data, ctx)
+            result["draft"].pop("created", None)
+        return result
     return once(db, u, request, b, write)
 
 
@@ -662,6 +810,7 @@ def job_result(jid: int, ctx=Ctx):
         scope(db, u, j["student"])
     return dict(
         public(j, "data"),
+        **author_progress(j),
         completed=list(j["data"].get("completed", {})),
         steps=j["data"]["context"].get("skill", {}).get("steps", []),
     )

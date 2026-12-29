@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>张同学的物理学习报告 · EduAI 精简版样例</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f8;color:#19344a;font:15px/1.75 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1000px;margin:auto;padding:20px 24px 44px}
+nav,header,.heading,.tools,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{margin-bottom:17px}
+.brand{color:#08796e;font-size:21px;font-weight:800}
+small,footer{color:#63788a;font-size:13px;font-weight:400}
+button{font:inherit;font-size:13px;color:#15564f;background:white;cursor:pointer;border:1px solid #d4e2e6;border-radius:8px;padding:6px 13px}
+button:hover{background:#eaf8f4}
+header{background:repeating-radial-gradient(ellipse 42% 130% at 92% 112%,transparent 0 23px,#ffffff0e 24px 25px),linear-gradient(112deg,#123347,#0d595b);color:white;padding:24px 34px;border-radius:17px}
+header small{color:#b3ede4}
+h1{font-size:27px;margin:3px 0}
+.ring,.ring div{display:grid;place-items:center;border-radius:50%}
+.ring{background:conic-gradient(#8ae5cf 76%,#ffffff30 0);width:108px;height:108px;flex:none}
+.ring div{width:96px;height:96px;background:#104e55;line-height:1.2;padding:12px 0}
+.ring b{font-size:35px}
+section{background:white;border:1px solid #dfe7ef;border-radius:15px;margin-top:16px;padding:20px 28px}
+h2{font-size:18px;margin:0}
+p{margin:5px 0 0}
+.lead{border-left:4px solid #148779;background:#e8f6f2;padding:14px 22px;color:#254753}
+.lead b,strong{color:#086e65}
+.lead b{font-size:17px}
+.heading{margin-bottom:9px}
+.tools{gap:3px;background:#edf2f5;border-radius:9px;padding:3px}
+.tools button{color:#51697a;border:0;background:none;padding:4px 12px}
+.tools [aria-pressed=true]{color:#076e63;background:white;box-shadow:0 1px 4px #143d4a16;font-weight:bold}
+article{display:grid;grid-template-columns:154px 124px 1fr;gap:20px;align-items:center;padding:15px 0;border-top:1px solid #e7edf1;break-inside:avoid}
+article[hidden]{display:none}
+article:last-child{padding-bottom:2px}
+article p{margin:0;color:#344f63}
+article p b{color:#142f43}
+.chapter{font-weight:650}
+.chapter small{display:block}
+.score{font-size:14px;font-variant-numeric:tabular-nums}
+.score span{float:right;color:#61788a;font-size:13px}
+meter{display:block;width:100%;height:12px;margin-top:3px}
+meter::-webkit-meter-bar{background:#edf1f4;border:0}
+meter::-webkit-meter-optimum-value{background:#30a994}
+meter::-webkit-meter-suboptimum-value{background:#e7a249}
+.plan{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.plan div{background:#f4f8fa;border-radius:10px;padding:14px 17px}
+.plan p{font-size:14px}
+footer{margin-top:15px;text-align:center}
+@media(max-width:740px){
+main{padding:14px}header,section{padding:16px}h1{font-size:20px}.ring{width:78px;height:78px}.ring div{width:69px;height:69px;padding:6px 0}.ring b{font-size:25px}.ring small{font-size:11px}
+article{grid-template-columns:1fr 110px;gap:8px}article p{grid-column:1/-1}.heading{flex-wrap:wrap}.plan{grid-template-columns:1fr}.brand{flex-wrap:wrap;gap:4px}.brand small{width:100%}nav button{white-space:nowrap}
+}
+@page{size:A4;margin:14mm}
+@media print{
+body{background:white;font-size:10.5pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+main{padding:0}button,.tools{display:none}section,header{padding:12px 15px;margin-top:10px}article,article[hidden]{display:grid;grid-template-columns:115px 90px 1fr;gap:12px;padding:10px 0}article p{grid-column:auto}.plan{grid-template-columns:1fr 1fr;break-inside:avoid}.plan p{font-size:10pt}
+}
+</style>
+<main>
+  <nav><div class="brand">EduAI <small>学情诊断　/　教师专业版 · 模拟样例</small></div><button onclick="window.print()">打印完整报告</button></nav>
+  <header>
+    <div><small>八年级上册　·　入学测评</small><h1>张同学的物理学习报告</h1>第一至第五章　·　共 33 题　·　全部已复核</div>
+    <div class="ring"><div><b>76</b><small>满分 100</small></div></div>
+  </header>
+  <section class="lead">
+    <b>下节课先练单位换算，再练入射角的判断</b>
+    <p>机械运动和光现象两章合计失分 14 分，占全卷失分的 58%。学生能选对速度公式、说出反射定律，但换算单位和找角度基准时容易出错。</p>
+  </section>
+  <section>
+    <div class="heading">
+      <h2>各章得分与知识掌握</h2>
+      <div class="tools" role="group" aria-label="显示章节">
+        <button aria-pressed="true">全部 5 章</button><button aria-pressed="false">只看重点 2 章</button>
+      </div>
+    </div>
+    <article data-priority>
+      <div class="chapter"><small>第一章</small>机械运动</div>
+      <div class="score">12 / 20 <span>60%</span><meter value="12" max="20" low="16" optimum="20"></meter></div>
+      <p>能用路程和时间求速度。<b>单位换算还不稳定</b>，把分钟换成秒时误用了除法，导致速度计算结果偏大。</p>
+    </article>
+    <article>
+      <div class="chapter"><small>第二章</small>声现象</div>
+      <div class="score">18 / 20 <span>90%</span><meter value="18" max="20" low="16" optimum="20"></meter></div>
+      <p>能区分音调和响度。描述隔音窗的作用时，把<b>阻断声音传播</b>误写成减弱声源振动。</p>
+    </article>
+    <article>
+      <div class="chapter"><small>第三章</small>物态变化</div>
+      <div class="score">16 / 20 <span>80%</span><meter value="16" max="20" low="16" optimum="20"></meter></div>
+      <p>能判断冰熔化、水汽化时的吸热情况。解释杯壁水珠时，<b>没说清液化前的水蒸气来自周围空气</b>。</p>
+    </article>
+    <article data-priority>
+      <div class="chapter"><small>第四章</small>光现象</div>
+      <div class="score">14 / 20 <span>70%</span><meter value="14" max="20" low="16" optimum="20"></meter></div>
+      <p>知道反射角等于入射角。镜面倾斜后，<b>把光线与镜面的夹角当成入射角</b>，还不能稳定地以法线为基准读角。</p>
+    </article>
+    <article>
+      <div class="chapter"><small>第五章</small>透镜及其应用</div>
+      <div class="score">16 / 20 <span>80%</span><meter value="16" max="20" low="16" optimum="20"></meter></div>
+      <p>能判断凸透镜所成像的正倒和大小。涉及物体移动时，<b>像距变化方向</b>只考到一次，需换个情境再确认。</p>
+    </article>
+  </section>
+  <section>
+    <h2>下节课怎么教、怎么验收</h2>
+    <div class="plan">
+      <div><strong>单位换算 · 10 分钟</strong><p>先让学生口述 2 分钟等于多少秒，再把同一路程分别用米和千米表示，比较算出的速度。</p><p><b>复测</b>　换一组数据，独立完成两道速度计算，换算过程、数值和单位都正确。</p></div>
+      <div><strong>入射角判断 · 8 分钟</strong><p>依次画出水平和倾斜的镜面，让学生先过入射点画法线，再标入射角并说明依据。</p><p><b>复测</b>　换两种镜面方向，均能独立画对法线、标对入射角。</p></div>
+    </div>
+  </section>
+  <footer>结论仅依据本次测评，未考查的知识点不作评价。</footer>
+</main>
+<script>
+const buttons = document.querySelectorAll('.tools button');
+buttons.forEach((button, index) => {
+  button.onclick = () => {
+    for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+    for (const chapter of document.querySelectorAll('article')) {
+      chapter.hidden = index === 1 && !chapter.hasAttribute('data-priority');
+    }
+  };
+});
+</script>
+</html>

@@ -162,8 +162,10 @@ def clean_question(db, u, b, public_scope=False):
     )
 
 
-def saveq(db, u, v, q=None, batch=None, external=None, expected=None):
+def saveq(db, u, v, q=None, batch=None, external=None, expected=None, *, public_author=False):
     v = dict(v)
+    if public_author:
+        admin(u)
     names = v.pop("knowledgePoints")
     if q:
         qid = q["id"]
@@ -174,7 +176,7 @@ def saveq(db, u, v, q=None, batch=None, external=None, expected=None):
             questions,
             org=u["org"],
             owner=u["id"],
-            public=bool(batch),
+            public=bool(batch) or public_author,
             external=external,
             **v,
         )

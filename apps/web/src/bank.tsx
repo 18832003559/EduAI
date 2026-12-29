@@ -7,6 +7,7 @@ import {
   Check,
 } from "lucide-react";
 import "./bank.css";
+import {AuthorPanel} from "./authorPanel";
 import {
   bankKinds,
   BookFields,
@@ -447,17 +448,14 @@ function StudentPicker({ students, choose, close }: any) {
 function AI({ cart, apply, catalog, students, saving }: any) {
   const [prompt, setPrompt] = useState(""),
     [busy, wait] = useState(false),
-    [result, show] = useState<any>(),
-    [error, report] = useState("");
+    [result, show] = useState<any>();
   function edit(value: string) {
     setPrompt(value);
     show(null);
-    report("");
   }
   async function generate() {
     wait(true);
     show(null);
-    report("");
     try {
       const textbooks = catalog.filter((x) => x.kind === "教材");
       const books = Object.fromEntries(
@@ -573,8 +571,11 @@ function AI({ cart, apply, catalog, students, saving }: any) {
         locked: cart.filter((q) => q.locked),
       });
       show({ ...match, cart, req });
+      if (Object.keys(match.missing).length)
+        warn("题库数量不足，" + Object.entries(match.missing)
+          .map(([k, n]) => k + "缺 " + n + " 道").join("，") + "。请调整要求后重新生成。");
     } catch (e) {
-      report(e.message || "生成失败，请重试");
+      warn(e.message || "生成失败，请重试");
     } finally {
       wait(false);
     }
@@ -602,7 +603,6 @@ function AI({ cart, apply, catalog, students, saving }: any) {
       >
         {busy ? "正在解析要求并匹配题库…" : "生成选题方案"}
       </button>
-      {error && <p role="alert">{error}</p>}
       {result && !valid && <p>当前草稿已变化，请重新生成。</p>}
       {valid && (
         <>
@@ -626,15 +626,6 @@ function AI({ cart, apply, catalog, students, saving }: any) {
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {Object.keys(result.missing).length > 0 && (
-            <p role="alert">
-              题库数量不足，
-              {Object.entries(result.missing)
-                .map(([k, n]) => k + "缺 " + n + " 道")
-                .join("，")}
-              。请调整要求后重新生成。
-            </p>
-          )}
           {result.items.map((q, i) => (
             <article
               key={q.id}
@@ -697,10 +688,10 @@ function useBankPage(path: string, version: number) {
   return page;
 }
 
-export function Bank({ nav, go, admin, students }: any) {
+export function Bank({ nav, go, admin, students, authorWork }: any) {
   const [v, refresh] = useState(0),
     [draftRevision, refreshDrafts] = useState(0),
-    [mode, switchTo] = useState(nav.tab || "手动组卷"),
+    [mode, switchTo] = useState(nav.tab || (!nav.id && authorWork.returnHere.current ? "AI 出题" : "手动组卷")),
     [query, filter] = useState<any>(initialQuery),
     [edit, setEdit] = useState<any>(),
     [dialog, open] = useState(""),
@@ -708,6 +699,9 @@ export function Bank({ nav, go, admin, students }: any) {
     [current, set] = useState<any>(),
     [saving, wait] = useState(false),
     [removed, restore] = useState<any[]>([]);
+  useEffect(() => {
+    authorWork.returnHere.current = mode === "AI 出题" && !!(authorWork.busy || authorWork.progress || authorWork.rows.length);
+  }, [mode, authorWork.busy, authorWork.progress, authorWork.rows.length]);
   const [search, setSearch] = useState(false);
   const params = new URLSearchParams(selectionParams(query));
   const data = useBankPage(rangeError(query) ? "" : "/questions?" + params, v),
@@ -715,12 +709,18 @@ export function Bank({ nav, go, admin, students }: any) {
     drafts = useData("/drafts", v + draftRevision),
     papers = useData("/papers", v) || [];
   useEffect(() => {
-    if (drafts && !current)
-      set(drafts.find((d) => d.id === nav.id) || drafts[0] || { data: blank });
+    if (drafts && !current) {
+      const selected = nav.id ? drafts.find((d) => d.id === nav.id) : drafts[0];
+      if (!nav.id || selected) set(selected || { data: blank });
+    }
   }, [drafts]);
   const d = current?.data || blank,
     items = d.items,
     total = Number(items.reduce((a, q) => a + Number(q.points), 0).toFixed(2));
+  if (nav.id && !current)
+    return <Empty>{drafts ? "指定草稿已关闭或不可用" : "正在加载草稿…"}</Empty>;
+  const reviewDraft = items.some(q => q.data?.mistake);
+  const previewName = who?.paperName ? who.name + " · " + who.paperName : d.title;
   const colors = ["#37b59c", "#eeb459", "#e37d74"],
     counts = levels.map(
       (level) => items.filter((q) => q.level === level).length,
@@ -783,11 +783,16 @@ export function Bank({ nav, go, admin, students }: any) {
         </div>
       </div>
       <Tabs
-        tabs={["手动组卷", "AI 组卷", "我的试卷", "当前草稿"]}
+        tabs={["手动组卷", "AI 组卷", "AI 出题", "我的试卷", "当前草稿"]}
         value={mode}
         set={switchTo}
       />
-      {mode === "我的试卷" ? (
+      {mode === "AI 出题" ? (
+        <AuthorPanel work={authorWork} admin={admin} current={current} done={(draft)=>{
+          if(draft){set(draft);restore([])}
+          done();
+        }}/>
+      ) : mode === "我的试卷" ? (
         <section className="panel">
           <h3>草稿</h3>
           {drafts?.map((x) => (
@@ -1261,7 +1266,7 @@ export function Bank({ nav, go, admin, students }: any) {
             </button>
             <button
               className="primary wide"
-              disabled={!items.length || saving}
+              disabled={!items.length || saving || (reviewDraft && !students.some(s=>s.id===d.student))}
               onClick={() => {
                 if (d.student) {
                   choose(students.find((x) => x.id === d.student));
@@ -1319,7 +1324,7 @@ export function Bank({ nav, go, admin, students }: any) {
           }
         >
           <div className="sheet">
-            <h2>{who.paperName ? who.name + " · " + who.paperName : d.title}</h2>
+            <h2>{reviewDraft && !previewName.startsWith("错题复查") ? "错题复查 · " + previewName : previewName}</h2>
             <center>
               姓名 {who.name}　{d.minutes} 分钟　满分 {total} 分
             </center>

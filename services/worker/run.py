@@ -1,6 +1,7 @@
 from services.api.ai import *
 from services.api import science, authoring
 from html import escape
+from contextlib import contextmanager
 import logging
 import sys
 
@@ -72,6 +73,10 @@ def context(db, j):
     if prepare(db, u, b, pinned=pin) != j["data"]["context"]:
         fail("材料或版本有变化，请重新提交", 409)
     return u, b
+
+
+def batch_author(ctx):
+    return bool(ctx.get("authoring") and (ctx.get("slots") or ctx.get("perMistake")))
 
 
 def invoke(j, channels, content, step):
@@ -179,6 +184,20 @@ def invoke(j, channels, content, step):
                 cost=cost,
                 feature=j["feature"],
             )
+    if batch_author(j["data"]["context"]):
+        choice = (reply.get("choices") or [{}])[0] or {}
+        if choice.get("finish_reason") in ("length", "max_tokens", "max_output_tokens"):
+            fail("模型输出被截断，请提高模型最大输出 Token 或精简要求", 422)
+        try:
+            raw = choice["message"]["content"].strip()
+            obj = json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", raw))
+            if not isinstance(obj, dict):
+                raise ValueError()
+            return obj
+        except (ValueError, KeyError, TypeError, AttributeError):
+            if c and c >= prices.get("maxTokens", 4096):
+                fail("已达到模型输出上限，返回内容不完整，请提高最大输出 Token", 422)
+            fail("命题模型未返回有效 JSON，请检查模型的结构化输出设置", 422)
     if (j["feature"] == "阅卷" or (j["feature"]=="诊断" and j["data"]["request"].get("intake"))) and reply[
         "choices"
     ][0].get("finish_reason") == "length":
@@ -659,8 +678,126 @@ def create_figures(j, items):
             q["images"]={"1":store_image(db,u,raw,False)}
 
 
-def review_candidates(j, channels, ctx, result):
-    rows = authoring.validate(ctx, result)
+def author_call(j, channels, content, step, label):
+    for attempt in range(2):
+        try:
+            return invoke(j, channels, content, str(step) + "-" + str(attempt))
+        except HTTPException as exc:
+            if exc.status_code != 422:
+                raise
+            if attempt or not any(t in str(exc.detail) for t in ("截断", "JSON", "输出上限")):
+                fail(f"{label}：{exc.detail}", 422)
+            prompt = json.loads(content[0]["text"])
+            prompt["output"] += " 上次响应不完整。仅输出紧凑合法 JSON，精简论证，保留必要字段，不复述材料。"
+            content = [dict(content[0], text=json.dumps(prompt, ensure_ascii=False)), *content[1:]]
+        except httpx.HTTPStatusError as exc:
+            fail(f"{label}：模型请求失败（HTTP {exc.response.status_code}）", 422)
+
+
+class CandidateRejected(HTTPException):
+    """Only content checks may trigger automatic regeneration."""
+
+
+@contextmanager
+def candidate_check(single):
+    try:
+        yield
+    except HTTPException as exc:
+        if not single or exc.status_code != 422:
+            raise
+        raise CandidateRejected(422, exc.detail) from exc
+
+
+def author_batch(j, channels, snapshot, completed):
+    from concurrent.futures import ThreadPoolExecutor
+
+    ctx = j["data"]["context"]
+    sources = snapshot["authoring"]["sources"]
+    quota = ctx.get("slots") or [None] * ctx["perMistake"]
+    tasks = [(key, slot) for key in sources for slot in quota]
+    previous = {k: completed[k] for k in snapshot["skill"]["steps"]}
+    ready = {i: completed[f"item-{i}"] for i in range(len(tasks)) if f"item-{i}" in completed}
+    pending = [i for i in range(len(tasks)) if i not in ready]
+
+    def generate(i, attempt=0, correction=""):
+        key, slot = tasks[i]
+        local = dict(snapshot, authoring=dict(snapshot["authoring"], sources={key: sources[key]}),
+                     previous=previous, position=i+1,
+                     avoid=[dict(stem=q["stem"][:180], structure=q.get("structure")) for q in ready.values()])
+        if slot:
+            local["slots"] = [slot]
+            local["output"] += " 只生成当前 slots 中的1题，严格匹配题型、分值、配图要求和难度。难度向量加权百分分数简单≤30，中等>30且≤65，困难>65。"
+        else:
+            local.update(perMistake=1, mistakes={key: snapshot["mistakes"][key]})
+        local["output"] += f" 仅输出来源 {key} 的第 {i+1} 个任务，items 必须只有1题。避免重复 avoid 中的结构，蓝图中的其他任务本次不要输出。"
+        local["output"] += correction
+        payload = [dict(type="text", text=json.dumps(local, ensure_ascii=False))]
+        result = author_call(j, channels, payload, f"item-{i}-try-{attempt}", "题面生成")
+        if ctx.get("solverInstructions"):
+            local["solverInstructions"] = ctx["solverInstructions"]
+        return local, result
+
+    def review(i, pair):
+        retries = 2
+        for attempt in range(retries + 1):
+            local, result = pair
+            try:
+                return review_candidates(j, channels, local, result, list(ready.values()),
+                                         blind_step=f"blind-{i}-try-{attempt}")
+            except CandidateRejected as exc:
+                if attempt == retries:
+                    fail(f"{exc.detail}（已自动重试 {retries} 次）", 422)
+                # Never expose the previous answer to the independent solver.
+                pair = generate(i, attempt + 1, f" 上次未通过：{exc.detail}。请按原命题要求重新生成此题，"
+                                "重新推导答案并检查题干条件、参数、数值、单位及配图，返回完整题目。")
+
+    # Only original questions share a parallel window. Wait for every request
+    # before checkpoints change the task version. Review in blueprint order.
+    width = 3 if ctx.get("slots") else 1
+    failures = []
+    for offset in range(0, len(pending), width):
+        indices = pending[offset:offset+width]
+        if len(indices) > 1:
+            with ThreadPoolExecutor(max_workers=width) as pool:
+                futures = {i: pool.submit(generate, i) for i in indices}
+        for i in indices:
+            try:
+                pair = futures[i].result() if len(indices) > 1 else generate(i)
+                item = review(i, pair)
+            except HTTPException as exc:
+                if exc.status_code != 422:
+                    raise
+                failures.append(f"第 {i+1} 题：{exc.detail}")
+                continue
+            ready[i] = checkpoint(j, f"item-{i}", item)
+    if failures:
+        fail("；".join(failures), 422)
+    return dict(items=[ready[i] for i in range(len(tasks))], knowledge=ctx["knowledge"], version="0.4")
+
+
+def review_candidates(j, channels, ctx, result, earlier=None, *, blind_step="blind"):
+    with candidate_check(earlier is not None):
+        rows = authoring.validate(ctx, result)
+        if earlier is not None:
+            if len(rows) != 1:
+                fail("每次仅允许返回一道题", 422)
+            q = rows[0]
+            if ctx["task"] == "变式" and any(
+                    authoring.normalized(q["stem"]) == authoring.normalized(original)
+                    for original in j["data"]["context"]["mistakes"].values()):
+                fail("题干与原题重复或仅替换数值", 422)
+            if any(authoring.normalized(q["stem"]) == authoring.normalized(x["stem"])
+                   or (q.get("structure") and q["mistake"] == x["mistake"] and q["structure"] == x.get("structure"))
+                   for x in earlier):
+                fail("同批命题重复，请重新生成", 422)
+            if ctx.get("slots"):
+                if any(q[k] != v for k,v in ctx["slots"][0].items()):
+                    fail("题型、难度或分值与要求不符", 422)
+                if (ctx["drawing"] == "必须配图" and not q.get("figure")) or (
+                        ctx["drawing"] == "无需配图" and q.get("figure")):
+                    fail("配图不符合命题要求", 422)
+                pool = ctx["authoring"]["sources"]["original"]["candidates"]
+                q.update(grade=ctx["grade"], book=ctx["book"], chapter=pool[q["pointIds"][0]]["chapter"])
     with Session(engine) as db:
         user, _ = context(db, j)
         stems = db.execute(
@@ -670,7 +807,8 @@ def review_candidates(j, channels, ctx, result):
                 questions.c.subject == "physics",
             )
         ).scalars()
-        authoring.check_bank(rows, stems)
+        with candidate_check(earlier is not None):
+            authoring.check_bank(rows, stems)
     blind = dict(
         stage=ctx["stage"],
         items=[
@@ -687,30 +825,35 @@ def review_candidates(j, channels, ctx, result):
                 n=fig["n"]
                 item["diagram"]={"尺":f"厘米刻度，物体左端1，右端{1+n}",
                     "镜":"水平镜面，物点S在镜上方","图":f"路程时间折线，单位秒和米，点(0,0),(2,{2*n}),(4,{2*n})"}[fig["kind"]]
-    solved = invoke(
-        j,
-        channels,
-        [dict(type="text", text=json.dumps(blind, ensure_ascii=False))],
-        "blind",
-    )
-    checks = solved.get("items")
-    if not isinstance(checks, list) or len(checks) != len(rows):
-        fail("独立解题返回数量异常", 422)
-    for i, (q, check) in enumerate(zip(rows, checks)):
-        if (
-            not isinstance(check, dict)
-            or check.get("index") != i
-            or check.get("status") != "solved"
-            or any(
-                not isinstance(check.get(k), str) or not check[k].strip()
-                for k in ("answer", "analysis")
-            )
-        ):
-            fail("独立解题发现条件不充分或结果不完整", 422)
-        if "".join(q["answer"].split()) != "".join(check["answer"].split()):
-            fail(f"第{i+1}题盲解答案不同，请核对条件后重新生成", 422)
-        q["blindAnalysis"] = check["analysis"]
+    blind_input = [dict(type="text", text=json.dumps(blind, ensure_ascii=False))]
+    if earlier is not None:
+        solved = author_call(j, channels, blind_input, blind_step, "独立解题")
+    else:
+        solved = invoke(j, channels, blind_input, "blind")
+    with candidate_check(earlier is not None):
+        checks = solved.get("items")
+        if not isinstance(checks, list) or len(checks) != len(rows):
+            fail("独立解题返回数量异常", 422)
+        for i, (q, check) in enumerate(zip(rows, checks)):
+            if (
+                not isinstance(check, dict)
+                or check.get("index") != i
+                or check.get("status") != "solved"
+                or any(
+                    not isinstance(check.get(k), str) or not check[k].strip()
+                    for k in ("answer", "analysis")
+                )
+            ):
+                fail("独立解题发现条件不充分或结果不完整", 422)
+            if "".join(q["answer"].split()) != "".join(check["answer"].split()):
+                prefix = "" if earlier is not None else f"第{i+1}题"
+                fail(prefix + "盲解答案不同，请核对条件后重新生成", 422)
+            q["blindAnalysis"] = check["analysis"]
     create_figures(j,rows)
+    if earlier is not None:
+        if rows[0].get("images"):
+            rows[0]["stem"] += "【题图1】"
+        return rows[0]
     if ctx["task"] == "变式":
         for q in rows:
             if q.get("images"):
@@ -854,6 +997,10 @@ def run_once():
                     )
             images = len(content) > 1
             route = j["feature"]
+            snapshot = j["data"]["context"]
+            if snapshot.get("slots"):
+                graphics = assigned_channels(rows(db, models, models.c.org == u["org"]), "命题插画")
+                snapshot = authoring.bank_graphics(snapshot, bool(graphics))
             if images and route in MIXED_FEATURES:
                 route += "（图片）"
             channels = assigned_channels(
@@ -900,7 +1047,6 @@ def run_once():
             return True
         if not channels:
             fail("管理员尚未分配具备所需能力的模型", 422)
-        snapshot = j["data"]["context"]
         if snapshot.get("solverInstructions"):
             snapshot=dict(snapshot)
             snapshot.pop("solverInstructions")
@@ -917,15 +1063,14 @@ def run_once():
                 previous=completed,
                 output="返回包含 text 字段的 JSON，给出本步骤结论和材料依据",
             )
-            output = invoke(
-                j,
-                channels,
-                [
-                    dict(type="text", text=json.dumps(prompt, ensure_ascii=False)),
-                    *content[1:],
-                ],
-                index,
-            )
+            if batch_author(snapshot):
+                prompt["output"] += " 仅返回简短蓝图，控制在1500字内，不展开题面、解析或复述原文。"
+            step_input = [dict(type="text", text=json.dumps(prompt, ensure_ascii=False)), *content[1:]]
+            if batch_author(snapshot):
+                label = "命题需求分析" if index == 0 else "命题蓝图"
+                output = author_call(j, channels, step_input, index, label)
+            else:
+                output = invoke(j, channels, step_input, index)
             if (
                 not isinstance(output.get("text"), str)
                 or not output["text"].strip()
@@ -943,13 +1088,17 @@ def run_once():
                     lease=int(time.time()) + 600,
                 )
             j["version"] += 1
-        if completed:
-            content[0]["text"] = json.dumps(
-                dict(snapshot, previous=completed), ensure_ascii=False
-            )
-        result = invoke(j, channels, content, "final")
-        if snapshot.get("authoring"):
-            result = review_candidates(j, channels, j["data"]["context"], result)
+        if batch_author(snapshot):
+            j["data"] = dict(j["data"], completed=completed)
+            result = author_batch(j, channels, snapshot, completed)
+        else:
+            if completed:
+                content[0]["text"] = json.dumps(
+                    dict(snapshot, previous=completed), ensure_ascii=False
+                )
+            result = invoke(j, channels, content, "final")
+            if snapshot.get("authoring"):
+                result = review_candidates(j, channels, j["data"]["context"], result)
         required = {
             "变式": "items",
             "诊断": "findings",
@@ -958,7 +1107,7 @@ def run_once():
             "生成答案": "answer",
             "助教": "text",
         }[j["feature"]]
-        if not result.get(required):
+        if not result.get("items" if snapshot.get("slots") else required):
             fail("模型结果缺少必要字段", 422)
         if not snapshot.get("authoring") and j["feature"] in ("变式", "助教", "生成答案"):
             targets = result[required] if required in ("answers", "items") else [result]
@@ -1011,6 +1160,8 @@ def run_once():
         error = e.detail
     except Exception as e:
         logging.warning("task %s failed: %s", jid, type(e).__name__)
+        if batch_author(j["data"]["context"]):
+            error = "命题处理异常（" + type(e).__name__ + "），请重试或检查 Worker 日志"
     with Session(engine) as db, db.begin():
         if one(
             db,

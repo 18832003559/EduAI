@@ -100,6 +100,18 @@ aside .account {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
+.homeTasks > .panel {
+  height: 644px;
+  overflow-y: auto;
+}
+.homeTasks > .panel > h3 {
+  position: sticky;
+  top: -19px;
+  margin: -19px -19px 0;
+  padding: 19px;
+  background: white;
+  z-index: 1;
+}
 .stats .panel strong {
   display: inline-block;
   margin-right: 5px;

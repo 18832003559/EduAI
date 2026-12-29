@@ -129,16 +129,40 @@ function Resources({ admin, me, page }: any) {
   );
   const close = () => open(null);
   const done = () => bump((x) => x + 1);
+  const [modal, holder] = Modal.useModal();
+  function deleteButton(x: any) {
+    if (!admin) return null;
+    return (
+      <button style={{color:"#b42318"}} onClick={() => {
+        const bound = entries.filter(r => r.kind === "技能" && kbIds(r.data.knowledge).includes(x.id));
+        if (!skill && bound.length) {
+          warn("知识库仍绑定以下技能，请先解除或迁移绑定：" + bound.map(r => r.name).join("、"));
+          return;
+        }
+        modal.confirm({
+          title: "删除" + x.kind,
+          content: <>确定删除「{x.name}」吗？删除后{x.public ? "所有使用者" : "你"}将无法再选择该{x.kind}，已生成的历史记录保留。</>,
+          okText: "确认删除",
+          okButtonProps: { danger: true },
+          cancelText: "取消",
+          async onOk() {
+            try {
+              await api("/resources/" + x.id + "/delete", {version:x.version});
+              done();
+            } catch (error) {
+              warn(error);
+            }
+          },
+        });
+      }}>删除</button>
+    );
+  }
   return (
     <>
+      {holder}
       <div className="pageTitle">
         <h1>{page}</h1>{" "}
         <div className="row">
-          {admin && !skill && (
-            <button onClick={() => open({ catalog: true })}>
-              维护教材目录
-            </button>
-          )}
           <button
             className="primary"
             onClick={() =>
@@ -244,6 +268,7 @@ function Resources({ admin, me, page }: any) {
                         技能试跑
                       </button>
                     )}
+                  {deleteButton(x)}
                 </div>
               </div>
             </section>
@@ -265,6 +290,7 @@ function Resources({ admin, me, page }: any) {
                     {x.enabled ? "已启用" : "未启用"}
                   </em>
                 </div>
+                <div className="row">
                 {me.id === x.owner && (
                   <button
                     onClick={async () =>
@@ -278,6 +304,8 @@ function Resources({ admin, me, page }: any) {
                     编辑与版本
                   </button>
                 )}
+                {deleteButton(x)}
+                </div>
               </div>
               <div className="line">
                 <small>
@@ -367,6 +395,7 @@ function Resources({ admin, me, page }: any) {
         edit && (
           <FormBox
             title={page + "配置"}
+            inlineErrors={!skill}
             initial={edit}
             fields={[
               ["name", "名称", "text", 1],
@@ -395,6 +424,7 @@ function Resources({ admin, me, page }: any) {
                     }
                   : {}),
               });
+              if (!skill && stage && stage !== b.stage) chooseStage(b.stage);
               done();
             }}
           >
@@ -814,7 +844,7 @@ function ModelEditor({ initial, close, saved }: any) {
         close();
       }
     } catch (err) {
-      report(err.message || "请求失败");
+      warn(err.message || "请求失败");
     } finally {
       wait("");
     }
@@ -1080,7 +1110,7 @@ function ResourceFiles({ skill, b, set }: any) {
   async function upload(e, mapping = false) {
     const f = e.target.files?.[0];
     if (!f) return;
-    e.target.value = "";
+    if (skill) e.target.value = "";
     wait(true);
     set((x) => ({ ...x, reading: true }));
     try {
@@ -1159,6 +1189,7 @@ function ResourceFiles({ skill, b, set }: any) {
         <>
           <label>
             知识模块映射（JSON，{b.stage}物理）
+            <small>请选「{b.stage}映射.json」，不要选择目录或编号文件。</small>
             <input
               type="file"
               accept=".json,application/json"
