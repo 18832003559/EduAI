@@ -1072,8 +1072,9 @@ function ResourceFiles({ skill, b, set }: any) {
   const [part, select] = useState("SKILL.md");
   const [loading, wait] = useState(false);
   const scoring = skill && b.feature === "阅卷评分";
+  const authoring = skill && b.text?.includes("name: eduai-physics-author-v04") && !!b.docs?.["workflow.json"];
   const special =
-    skill && (intakePackage(b) || (scoring && b.docs?.["workflow.json"]));
+    skill && (authoring || intakePackage(b) || (scoring && b.docs?.["workflow.json"]));
   const current = special && b.docs[part] !== undefined ? part : "SKILL.md";
   const diagnostic = skill && b.feature === "诊断";
   async function upload(e, mapping = false) {
@@ -1147,6 +1148,7 @@ function ResourceFiles({ skill, b, set }: any) {
           启用后自动用于普通 AI 阅卷和入学诊断。个人优先于公共，手动指定的普通阅卷技能优先。无需绑定知识库。同一老师的相同试卷复用细则，保存新版本后重新生成。
         </small>
       )}
+      {authoring && <small>绑定对应学段的物理 V2.0 后，助教与错题本共用此包。生活情景需要管理员分配命题插画渠道。</small>}
       {diagnostic && (
         <small>
           入学诊断请上传包含主 SKILL.md、workflow.json 和 01–10 子技能的
@@ -1185,13 +1187,14 @@ function ResourceFiles({ skill, b, set }: any) {
       )}
       {special ? (
         <label>
-          {scoring ? "编辑评分规则与案例" : "编辑诊断模块"}
+          {authoring ? "命题 V0.4 · 编辑模块（"+Object.keys(b.docs).length+" 个文件）" : scoring ? "编辑评分规则与案例" : "编辑诊断模块"}
           <select value={current} onChange={(e) => select(e.target.value)}>
             {[
               "SKILL.md",
               ...Object.keys(b.docs)
                 .filter(
                   (k) =>
+                    (authoring && k !== "SKILL.md" && k !== "workflow.json") ||
                     k.endsWith("/SKILL.md") ||
                     (scoring && k.startsWith("评分案例/")),
                 )
@@ -1203,7 +1206,7 @@ function ResourceFiles({ skill, b, set }: any) {
                   ? "主技能"
                   : k === "workflow.json"
                     ? "执行流程 · workflow.json"
-                    : b.docs[k].split("\n")[0].replace(/^#+\s*/, "") || k}
+                    : authoring ? k : b.docs[k].split("\n")[0].replace(/^#+\s*/, "") || k}
               </option>
             ))}
           </select>

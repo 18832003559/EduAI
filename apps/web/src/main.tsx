@@ -175,6 +175,7 @@ function Home({ students, go }: any) {
 function Assistant({ students }: any) {
   const [b, set] = useState<any>({}),
     [out, show] = useState(""),
+    [author, setAuthor] = useState<any>(),
     [wait, busy] = useState(false);
   return (
     <div className="panel">
@@ -194,6 +195,7 @@ function Assistant({ students }: any) {
               name: s.name + " · " + s.number,
             })),
           ],
+          ...(!b.student ? [["stage", "学段（默认初中）", ["初中", "高中"]]] : []),
           ["prompt", "提问", "area"],
         ]}
       />
@@ -208,7 +210,11 @@ function Assistant({ students }: any) {
         onClick={async () => {
           busy(true);
           try {
-            show((await task({ ...b, feature: "助教" })).text);
+            setAuthor(undefined);
+            show("");
+            const r = await task({ ...b, feature: "助教" });
+            if (r.authorVersion === "0.4") setAuthor({job:r.job,...JSON.parse(r.text)});
+            show(r.text);
           } catch (e) {
             warn(e);
           } finally {
@@ -218,7 +224,23 @@ function Assistant({ students }: any) {
       >
         {wait ? "思考中…" : "发送"}
       </button>
-      <Formula text={out} />
+      {author ? <>
+        <a href={"/api/v1/jobs/"+author.job+"/author-package"} download>下载原创候选、题图、净题和审核记录</a>
+        {author.questions.map(q => <article className="panel" key={q.questionId}>
+          <h3>{q.index}. {q.type} · {q.difficulty.name} · {q.points} 分</h3>
+          <Formula text={q.stemText} />
+          {q.images.map(url => <img key={url} src={url} style={{maxWidth:"100%",maxHeight:360}} alt="原创题图，待核对" />)}
+          {q.options.map(o => <Formula key={o.label} text={o.label+". "+o.text} />)}
+          <details><summary>答案、解析与审核依据</summary>
+            <Formula text={q.answerText} /><Formula text={q.analysisText} />
+            <p>{q.knowledgePoints.join(" · ")} ｜ {q.review.design}</p>
+            <p>{q.review.rubric?.join("；")}</p>
+            <p>独立解题　{q.review.blind}</p><p>{q.review.verification}</p>
+            <p>{q.review.similarity.join("、")}</p>
+          </details>
+        </article>)}
+        <details><summary>组卷网 JSON</summary><pre style={{whiteSpace:"pre-wrap"}}>{out}</pre></details>
+      </> : <Formula text={out} />}
     </div>
   );
 }

@@ -191,3 +191,23 @@ def verify_calculation(row):
             return f"平均速度验算：{inputs[0]} m ÷ {inputs[1]} s，折合 {expected} {check['unit']}，{status}"
     except (ValueError, DecimalException, KeyError, TypeError):
         return "未核验"
+
+
+def illustrate(model, description):
+    """Dedicated OpenAI-compatible image endpoint; accept inline bytes only."""
+    import base64
+    data = model["data"]
+    check_url(data["url"])
+    token = cipher().decrypt(model["key"].encode()).decode()
+    prompt = ("中国中学物理教材原创横幅插画，清晰线描淡彩，白边，人物自然互动，器材连接和方向准确。"
+              "不要文字、公式、答案、商标或水印。仅绘制以下虚构教学场景：" + description)
+    with httpx.Client(trust_env=False, timeout=data.get("timeout", 60)) as client:
+        reply=client.post(data["url"].rstrip("/")+"/images/generations",
+            headers={"Authorization":"Bearer "+token},
+            json=dict(model=model["name"], prompt=prompt, n=1, size="1536x1024"))
+        reply.raise_for_status()
+        body=reply.json()
+    encoded=body["data"][0]["b64_json"]
+    if not isinstance(encoded,str) or len(encoded)>22000000:
+        raise ValueError("插画响应过大")
+    return base64.b64decode(encoded,validate=True),body.get("usage") or {}

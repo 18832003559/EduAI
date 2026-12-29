@@ -760,15 +760,30 @@ function Report({ r }: any) {
     </div>
   );
 }
+const variantModes = {
+  基础巩固: "减少步骤，先检查基础概念或单一物理关系。",
+  同类变式: "保留模型和关键解法，改变条件组合或表达方式。",
+  逆向变式: "交换已知量和未知量，检查能否反向推理。",
+  情景迁移: "用新的生活场景考查同一物理关系。",
+  综合提升: "串联至少两个已学考点，设置递进问题。",
+};
 function Variants({ s, selection, close, go }: any) {
   const [b, set] = useState<any>({
       feature: "变式",
       student: s.id,
       mistakes: selection,
-      prompt: "每道错题出 5 道变式，保留原知识点，改变情境和数值。",
+      variantMode: "同类变式",
+      perMistake: "5",
+      prompt: "保留原题核心考点，针对已有错因设计，避免只换数字。",
     }),
     [items, show] = useState<any[]>([]),
+    [job, setJob] = useState(""),
     [busy, wait] = useState(false);
+  function update(next: any) {
+    set(next);
+    show([]);
+    setJob("");
+  }
   return (
     <Modal
       width={760}
@@ -777,20 +792,31 @@ function Variants({ s, selection, close, go }: any) {
       onCancel={close}
       footer={null}
     >
-      <Fields value={b} set={set} fields={[["prompt", "生成要求", "area"]]} />
-      <SkillPick
-        value={b.skill}
-        feature="变式"
-        stage={s.stage}
-        set={(skill) => set({ ...b, skill })}
-      />
+      <fieldset disabled={busy} style={{ border: 0, padding: 0, minWidth: 0 }}>
+        <Fields value={b} set={update} fields={[
+          ["variantMode", "变式模式", Object.keys(variantModes), true],
+          ["perMistake", "每道错题生成数量", ["1", "2", "3", "4", "5"], true],
+          ["prompt", "补充要求", "area"],
+        ]} />
+        <p>{variantModes[b.variantMode]} 预计生成 {selection.length * Number(b.perMistake)} 题。</p>
+        <label>命题技能
+          <SkillPick value={b.skill} feature="变式" stage={s.stage}
+            set={(skill) => update({ ...b, skill })} />
+        </label>
+        <small>选择已绑定本学段知识库的命题 V0.4，可逐题检索考点并独立盲解。修改设置会清空当前候选。</small>
+      </fieldset>
       <button
-        disabled={busy}
+        disabled={busy || !selection.length || !b.variantMode || !b.perMistake}
         onClick={async () => {
           wait(true);
+          show([]);
+          setJob("");
           try {
-            const r = await task(b);
-            show(r.items.map((x) => ({ ...x, mistake: String(x.mistake) })));
+            const r = await task({ ...b, perMistake: Number(b.perMistake) });
+            if (r.version === "0.4") setJob(r.job);
+            show(r.items.map((x, candidate) => ({ ...x, candidate, mistake: String(x.mistake) })));
+          } catch (e) {
+            warn(e);
           } finally {
             wait(false);
           }
@@ -800,12 +826,27 @@ function Variants({ s, selection, close, go }: any) {
       </button>
       {items.map((q, i) => (
         <div className="panel" key={i}>
-          <h3>原错题 #{q.mistake}</h3>
+          <h3>原错题 #{q.mistake} · {b.variantMode}</h3>
+          {job && <>
+            <p>{q.knowledgePoints.join(" · ")} ｜ {q.method} ｜ {q.ability}</p>
+            <p>{q.design}</p>
+            {q.images?.["1"] && <img alt="生成题图，请核对图文" style={{maxWidth:"100%",maxHeight:340}} src={base+"/files/"+q.images["1"]+"/download"} />}
+            {q.rubric && <details><summary>难度与评分依据</summary>
+              <p>{q.difficulty.name} · {q.difficultyReason}</p>
+              <p>{q.structure.join(" → ")}</p>
+              <p>{q.rubric.join("；")}</p></details>}
+            {q.similarity?.length > 0 && <p>相同模型线索，请核对题目差异：{q.similarity.join("、")}</p>}
+            <details>
+              <summary>{q.edited ? "已修改，请重新核验" : "查看生成时的盲解及验算"}</summary>
+              <p className="prose">{q.blindAnalysis}</p>
+              <p>{q.verification || "未执行专项数值验算"}</p>
+            </details>
+          </>}
           <Fields
             fields={[
               ["stem", "题干", "area"],
               ["options", "选项", "area"],
-              ["kind", "题型", kinds],
+              ["kind", "题型", [...kinds,"判断题","计算题","简答题","作图题","综合题"]],
               ["level", "难度", levels],
               ["chapter", "章节", chapterOptions(s.book, [q.chapter]), 1],
               ["points", "分值", "number"],
@@ -813,7 +854,7 @@ function Variants({ s, selection, close, go }: any) {
               ["analysis", "解析", "area"],
             ]}
             value={q}
-            set={(x) => show(items.map((v, j) => (i === j ? x : v)))}
+            set={(x) => show(items.map((v, j) => (i === j ? { ...x, edited: true } : v)))}
           />
           <button onClick={() => show(items.filter((_, j) => j !== i))}>
             移除本题
@@ -826,13 +867,15 @@ function Variants({ s, selection, close, go }: any) {
           disabled={busy}
           onClick={async () => {
             if (items.some((x) => !selection.includes(x.mistake)))
-              throw Error("原错题关联不一致");
+              return warn(Error("原错题关联不一致"));
             wait(true);
             try {
               const r = await api("/profiles/" + s.id + "/variant-drafts", {
-                items,
+                items, job,
               });
               go("题库管理", r.id);
+            } catch (e) {
+              warn(e);
             } finally {
               wait(false);
             }

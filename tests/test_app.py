@@ -408,6 +408,193 @@ class Flow(unittest.TestCase):
         call(self.a, f"/attempts/{pid}/correct", body, 409)
         self.assertEqual(len(call(self.a, "/students/" + self.sid)["mistakes"]), 0)
 
+    def test_authoring_duplicates(self):
+        from fastapi import HTTPException
+        from services.api import authoring
+
+        row = dict(stem="汽车中途停留3秒，求全程平均速度")
+        with self.assertRaises(HTTPException):
+            authoring.check_bank([row], ["汽车中途停留9秒，求全程平均速度"])
+        authoring.check_bank([row], ["骑行中休息后抵达，求平均速度"])
+        self.assertTrue(row["similarity"])
+
+    def test_authoring_v04(self):
+        import json
+        from services.api import authoring
+
+        os.environ["EDUAI_MASTER_KEY"] = gateway.Fernet.generate_key().decode()
+        call(
+            self.admin,
+            "/admin/models",
+            dict(
+                name="demo",
+                features="*",
+                url="https://api.openai.com/v1",
+                secret=secrets.token_hex(),
+                enabled=True,
+            ),
+        )
+        root = Path(__file__).resolve().parents[1]
+        kb = root / "knowledge/physics-v2"
+        kid = call(
+            self.a,
+            "/resources",
+            dict(
+                name="初中物理",
+                kind="知识库",
+                enabled=True,
+                stage="初中",
+                text=(kb / "初中物理.md").read_text(encoding="utf8"),
+                mappingText=(kb / "初中映射.json").read_text(encoding="utf8"),
+            ),
+        )["id"]
+        skill = call(
+            self.a,
+            "/resources",
+            dict(
+                name="命题 V0.4",
+                kind="技能",
+                feature="变式",
+                enabled=True,
+                knowledge={"初中": kid},
+                text=(root / "skills/eduai-v04/SKILL.md").read_text(encoding="utf8"),
+                docs=gateway.parse_package((root / "skills/eduai-v04/eduai-physics-v04.zip").read_bytes()),
+            ),
+        )["id"]
+        self.grade(self.paper(), [0, 0])
+        ids = [m["id"] for m in call(self.a, "/students/" + self.sid)["mistakes"]]
+        payload = dict(
+            feature="变式",
+            skill=skill,
+            student=self.sid,
+            mistakes=ids,
+            perMistake=1,
+            variantMode="同类变式",
+            prompt="速度",
+        )
+        for invalid in (
+            dict(variantMode="未知"),
+            dict(perMistake=0),
+            dict(mistakes=[]),
+            dict(mistakes=ids * 2),
+        ):
+            call(self.a, "/jobs", dict(payload, **invalid), 422)
+        call(self.b, "/jobs", payload, 404)
+        config=call(self.admin,"/admin/model-assignments")
+        call(self.admin,"/admin/model-assignments",dict(versions=config["versions"],
+             changes={"命题插画":{"primary":next(iter(config["versions"]))}}))
+        wrong = [True]
+        phases=[]
+
+        def mock(model, content):
+            ctx = json.loads(content[0]["text"])
+            items = []
+            if "authoring" in ctx:
+                self.assertNotIn("solverInstructions",ctx)
+                if "path" in ctx["skill"]:
+                    phases.append(ctx["skill"]["path"])
+                    return {"choices":[{"message":{"content":json.dumps({"text":"核对教学范围和题目结构"})}}]}
+                self.assertEqual(len(ctx["previous"]),2)
+                self.assertIn("05/SKILL.md",ctx["skill"]["modules"])
+                self.assertNotIn("solver/SKILL.md",ctx["skill"]["modules"])
+                self.assertEqual(ctx["knowledge"]["id"], kid)
+                for i, (key, src) in enumerate(ctx["authoring"]["sources"].items()):
+                    if key != "original":
+                        self.assertEqual(src["reference"], "教师专属答案")
+                        self.assertIn(ctx["variantMode"], authoring.MODES)
+                    items.append(
+                        dict(
+                            mistake=key,
+                            pointIds=list(src["candidates"])[:2],
+                            structure=["小车","路程和时间求速度","总量比值"],
+                            vector=[2,2,2,2,2,2],difficultyReason="需提取条件",
+                            rubric=["列式2分","代入和结果3分"],
+                            calculation=dict(model="全程平均速度",inputs=[6,3],value=2,unit="m/s"),
+                            figure=dict(kind="插画",prompt="两位同学测量车速") if ctx["authoring"]["scene"] else None,
+                            kind="应用题",
+                            level="中等",
+                            chapter="机械运动",
+                            points=5,
+                            stem=(
+                                "滑板滑行六米用时三秒，求平均速度。"
+                                if key == "original"
+                                else [
+                                    "小车经过校门，用时三秒行驶六米，求平均速度。",
+                                    "自行车匀速骑行十米耗时五秒，求速度。",
+                                ][i]
+                            ),
+                            answer="2 m/s",
+                            analysis="路程除以时间",
+                            method="比值法",
+                            ability="运算",
+                            design="速度关系",
+                        )
+                    )
+            else:
+                self.assertEqual(set(ctx), {"stage", "items", "output","rules"})
+                self.assertIn("eduai-independent-solver",ctx["rules"])
+                for i, q in enumerate(ctx["items"]):
+                    self.assertEqual(set(q), {"index", "stem", "kind", "options"})
+                    items.append(
+                        dict(
+                            index=i,
+                            status="solved",
+                            answer="0" if wrong else "2 m/s",
+                            analysis="独立计算",
+                        )
+                    )
+            return {
+                "choices": [{"message": {"content": json.dumps(dict(items=items))}}]
+            }
+
+        with patch.object(gateway,"illustrate",return_value=((root/"skills/eduai-v04/sample/images/cart.png").read_bytes(),{})), patch.object(gateway, "complete", side_effect=mock):
+            jid = call(self.a, "/jobs", dict(payload, skill=""))["id"]
+            run_once()
+            self.assertEqual(call(self.a, "/jobs/" + jid)["state"], "failed")
+            wrong.clear()
+            call(self.a, "/jobs/" + jid + "/retry", {})
+            run_once()
+            for mode in sorted(authoring.MODES, key=lambda m: m != "同类变式"):
+                if mode != "同类变式":
+                    jid = call(self.a, "/jobs", dict(payload, variantMode=mode))["id"]
+                    run_once()
+                job = call(self.a, "/jobs/" + jid)
+                self.assertEqual(job["state"], "succeeded", job.get("error"))
+                rows = job["result"]["items"]
+                self.assertEqual([q["mode"] for q in rows], [mode, mode])
+                self.assertEqual(rows[0]["difficulty"]["value"],.7)
+                if mode=="情景迁移":
+                    fid=rows[0]["images"]["1"]
+                    self.assertEqual(self.a.get("/api/v1/files/"+fid+"/download").status_code,200)
+                    self.assertNotEqual(self.b.get("/api/v1/files/"+fid+"/download").status_code,200)
+            self.assertEqual(phases,["01/SKILL.md","03/SKILL.md"]*5)
+            url = f"/profiles/{self.sid}/variant-drafts"
+            call(self.a, url, dict(job=jid, items=[dict(rows[0], candidate=1)]), 422)
+            draft = dict(job=jid, items=[dict(rows[0], candidate=0)])
+            call(self.a, url, draft, key="v04once")
+            call(self.a, url, draft, key="v04once")
+            saved = call(self.a, "/drafts")[0]["data"]["items"][0]
+            self.assertFalse(saved["public"])
+            self.assertEqual(saved["data"]["mistake"], ids[0])
+            self.assertEqual(
+                saved["data"]["authoring"]["pointIds"], rows[0]["pointIds"]
+            )
+            original = call(
+                self.a,
+                "/jobs",
+                dict(
+                    feature="助教", skill=skill, stage="初中", prompt="平均速度的计算"
+                ),
+            )["id"]
+            run_once()
+            result = call(self.a, "/jobs/" + original)
+            self.assertEqual(result["state"], "succeeded", result.get("error"))
+            doc = json.loads(result["result"]["text"])
+            self.assertEqual(doc["meta"]["questionCount"], 1)
+            from services.api.bank import preview
+
+            self.assertFalse(preview(doc["questions"][0])["issues"])
+
     def test_retest(self):
         self.grade(self.paper(), [0, 0])
         ms = call(self.a, "/students/" + self.sid)["mistakes"]

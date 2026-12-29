@@ -526,8 +526,8 @@ function varied(i,j){
  return v
 }
 function variants(){if(!chosen.length)return note('请先勾选至少一道错题')
- modal('变式复测 · '+E(stu().name),stack(field('每道错题生成数量',sel('howmany',['1','2','3','4','5'],'5','variantPreview()'))+mut('本地模拟，缺少模板时使用原题追问。确认后替换当前组卷草稿。')+'<div id=vlist></div>'+B('使用这些题目组卷','buildVariants()','main')));variantPreview()}
-function variantPreview(){$('vlist').innerHTML=chosen.map(i=>{let m=stu().mistakes[i];return box('<b>原题 · '+E(Q(m.q).s)+'</b>'+Array.from({length:+val('howmany')},(_,j)=>{let q=varied(m.q,j);return '<div class=compact>'+tag(q.fallback?'追问':'变式 '+(j+1),'green')+' '+E(q.s)+'</div>'}).join(''))}).join('')}
+ modal('变式复测 · '+E(stu().name),stack(field('变式模式',sel('vmode',['基础巩固','同类变式','逆向变式','情景迁移','综合提升'],'同类变式','variantPreview()'))+field('每道错题生成数量',sel('howmany',['1','2','3','4','5'],'5','variantPreview()'))+mut('本地模拟，缺少模板时使用原题追问。确认后替换当前组卷草稿。')+'<div id=vlist></div>'+B('使用这些题目组卷','buildVariants()','main')));variantPreview()}
+function variantPreview(){$('vlist').innerHTML=chosen.map(i=>{let m=stu().mistakes[i];return box('<b>原题 · '+E(Q(m.q).s)+'</b>'+Array.from({length:+val('howmany')},(_,j)=>{let q=varied(m.q,j);return '<div class=compact>'+tag(val('vmode')+' · '+(q.fallback?'追问':'变式 '+(j+1)),'green')+' '+E(q.s)+'</div>'}).join(''))}).join('')}
 function buildVariants(){S.target=si;S.title=stu().name+' · 错题复测卷';S.cart=sort(chosen.flatMap(i=>{let m=stu().mistakes[i];return Array.from({length:+val('howmany')},(_,j)=>{let q=varied(m.q,j);return {i:S.q.push(q)-1,p:scores[q.t],source:m.id}})}));go('bank',3)}
 
 

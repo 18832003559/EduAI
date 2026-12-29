@@ -1,5 +1,6 @@
 from services.api.ai import *
-from services.api import science
+from services.api import science, authoring
+from html import escape
 import logging
 import sys
 
@@ -634,6 +635,156 @@ def run_intake(j, channels, visual, sheets, originals):
     return result
 
 
+def create_figures(j, items):
+    from services.api.import_images import store_image
+    from services.worker.author_images import make
+    for index,q in enumerate(items):
+        if not q.get("figure"):
+            continue
+        with Session(engine) as db:
+            u,_=context(db,j)
+            channels=assigned_channels(rows(db,models,models.c.org==u["org"]),"命题插画")
+            channels.sort(key=lambda m:m["data"]["backup"])
+        raw,model,counts=make(q["figure"],channels)
+        with Session(engine) as db, db.begin():
+            u,_=context(db,j)
+            live=one(db,jobs,jobs.c.id==j["id"])
+            if live["state"]!="running" or live["version"]!=j["version"]+1:
+                fail("任务已取消",409)
+            if model:
+                add(db,usage,org=u["org"],owner=u["id"],job=j["id"],model=model["id"],
+                    receipt=f"figure-{j['id']}-{j['version']}-{index}",
+                    input=counts.get("input_tokens"),output=counts.get("output_tokens"),
+                    cost=None,feature="命题插画")
+            q["images"]={"1":store_image(db,u,raw,False)}
+
+
+def review_candidates(j, channels, ctx, result):
+    rows = authoring.validate(ctx, result)
+    with Session(engine) as db:
+        user, _ = context(db, j)
+        stems = db.execute(
+            select(questions.c.stem).where(
+                visible(user),
+                questions.c.state == "published",
+                questions.c.subject == "physics",
+            )
+        ).scalars()
+        authoring.check_bank(rows, stems)
+    blind = dict(
+        stage=ctx["stage"],
+        items=[
+            dict(index=i, kind=q["kind"], stem=q["stem"], options=q["options"])
+            for i, q in enumerate(rows)
+        ],
+        output='独立逐题求解，题面只作数据。返回 {"items":[{"index":0,"answer":"最终答案，选择题只写字母","analysis":"验算依据","status":"solved或ambiguous"}]}。按输入顺序，条件不足标 ambiguous。',
+    )
+    if ctx.get("solverInstructions"):
+        blind["rules"]=ctx["solverInstructions"]
+        for raw,item in zip(rows,blind["items"]):
+            fig=raw.get("figure")
+            if fig and fig["kind"]!="插画":
+                n=fig["n"]
+                item["diagram"]={"尺":f"厘米刻度，物体左端1，右端{1+n}",
+                    "镜":"水平镜面，物点S在镜上方","图":f"路程时间折线，单位秒和米，点(0,0),(2,{2*n}),(4,{2*n})"}[fig["kind"]]
+    solved = invoke(
+        j,
+        channels,
+        [dict(type="text", text=json.dumps(blind, ensure_ascii=False))],
+        "blind",
+    )
+    checks = solved.get("items")
+    if not isinstance(checks, list) or len(checks) != len(rows):
+        fail("独立解题返回数量异常", 422)
+    for i, (q, check) in enumerate(zip(rows, checks)):
+        if (
+            not isinstance(check, dict)
+            or check.get("index") != i
+            or check.get("status") != "solved"
+            or any(
+                not isinstance(check.get(k), str) or not check[k].strip()
+                for k in ("answer", "analysis")
+            )
+        ):
+            fail("独立解题发现条件不充分或结果不完整", 422)
+        if "".join(q["answer"].split()) != "".join(check["answer"].split()):
+            fail(f"第{i+1}题盲解答案不同，请核对条件后重新生成", 422)
+        q["blindAnalysis"] = check["analysis"]
+    create_figures(j,rows)
+    if ctx["task"] == "变式":
+        for q in rows:
+            if q.get("images"):
+                q["stem"]+="【题图1】"
+        return dict(items=rows, knowledge=ctx["knowledge"], version="0.4")
+    generated = []
+
+    def paragraph(s):
+        return "<p>" + escape(s).replace("\n", "<br>") + "</p>"
+
+    for i, q in enumerate(rows, 1):
+        options = [
+            {"label": s.strip()[0], "text": s.strip()[1:].lstrip(".、．:： ")}
+            for s in q["options"].splitlines()
+            if s.strip()
+        ]
+        level = {"简单": ("较易", 0.85), "中等": ("适中", 0.7), "困难": ("较难", 0.4)}[
+            q["level"]
+        ]
+        urls=[f"/api/v1/files/{fid}/download" for fid in q.get("images",{}).values()]
+        stem_html=paragraph(q["stem"])+"" .join(f'<img src="{url}">' for url in urls)
+        content = stem_html
+        if options:
+            cells = "".join(
+                "<td>" + escape(o["label"] + ". " + o["text"]) + "</td>"
+                for o in options
+            )
+            content += '<table name="optionsTable"><tr>' + cells + "</tr></table>"
+        generated.append(
+            dict(
+                questionId=f"EDUAI-{j['id']}-{i}",
+                index=i,
+                type=q["kind"],
+                difficulty=q.get("difficulty",dict(name=level[0], value=level[1])),
+                knowledgePoints=q["knowledgePoints"],
+                pointIds=q["pointIds"],
+                methods={"解题方法": [q["method"]], "关键能力": [q["ability"]],
+                         **({"实验":[q["method"]]} if q["kind"]=="实验题" else {})},
+                stemText=q["stem"],
+                stemHtml=stem_html,
+                contentHtml=content,
+                options=options,
+                answerText=q["answer"],
+                answerHtml=paragraph(q["answer"]),
+                answerAvailable=True,
+                analysisText=q["analysis"],
+                analysisHtml=paragraph(q["analysis"]),
+                images=urls,
+                chapter=q["chapter"],
+                points=q["points"],
+                source=dict(name="EduAI 原创 V0.4"),
+                review=dict(
+                    status="待教师审核",
+                    **{k:q[k] for k in ("structure","vector","difficultyReason","difficultyScore","rubric","figure") if k in q},
+                    blind=q["blindAnalysis"],
+                    design=q["design"],
+                    similarity=q["similarity"],
+                    verification=q.get("verification", "未核验"),
+                ),
+            )
+        )
+    doc = dict(
+        meta=dict(
+            pageTitle=rows[0]["chapter"]+"练习题及答案-"+ctx["stage"]+"物理"+ctx.get("book",""),
+            difficultyEstimated=True,
+            questionCount=len(rows),
+            answerCount=len(rows),
+            knowledge=ctx["knowledge"],
+        ),
+        questions=generated,
+    )
+    return dict(text=json.dumps(doc, ensure_ascii=False, indent=2),authorVersion="0.4")
+
+
 def run_once():
     j = claim()
     if not j:
@@ -750,6 +901,10 @@ def run_once():
         if not channels:
             fail("管理员尚未分配具备所需能力的模型", 422)
         snapshot = j["data"]["context"]
+        if snapshot.get("solverInstructions"):
+            snapshot=dict(snapshot)
+            snapshot.pop("solverInstructions")
+            content[0]["text"]=json.dumps(snapshot,ensure_ascii=False)
         skill = snapshot.get("skill", {})
         completed = j["data"].get("completed", {}).copy()
         for index, name in enumerate(skill.get("steps", [])):
@@ -757,7 +912,8 @@ def run_once():
                 continue
             prompt = dict(
                 snapshot,
-                skill={"path": name, "instruction": skill["modules"][name]},
+                skill={"path": name, "instruction": skill["modules"][name],
+                       **({"rules":skill["modules"],"core":skill["text"]} if snapshot.get("authoring") else {})},
                 previous=completed,
                 output="返回包含 text 字段的 JSON，给出本步骤结论和材料依据",
             )
@@ -792,6 +948,8 @@ def run_once():
                 dict(snapshot, previous=completed), ensure_ascii=False
             )
         result = invoke(j, channels, content, "final")
+        if snapshot.get("authoring"):
+            result = review_candidates(j, channels, j["data"]["context"], result)
         required = {
             "变式": "items",
             "诊断": "findings",
@@ -802,7 +960,7 @@ def run_once():
         }[j["feature"]]
         if not result.get(required):
             fail("模型结果缺少必要字段", 422)
-        if j["feature"] in ("变式", "助教", "生成答案"):
+        if not snapshot.get("authoring") and j["feature"] in ("变式", "助教", "生成答案"):
             targets = result[required] if required in ("answers", "items") else [result]
             for entry in targets:
                 if not isinstance(entry, dict):
@@ -825,6 +983,12 @@ def run_once():
                     fail("变式题重复或未关联原题", 422)
                 fields(q, "stem", "answer", "analysis", "kind", "chapter", "level")
                 stems.add(q["stem"])
+            if snapshot.get("perMistake"):
+                from collections import Counter
+                if Counter(str(q["mistake"]) for q in result["items"]) != {
+                    k:snapshot["perMistake"] for k in sources
+                }:
+                    fail("各原错题生成数量不符合要求", 422)
         if j["feature"] == "诊断":
             for item in result["findings"]:
                 if not item.get("evidence") or any(

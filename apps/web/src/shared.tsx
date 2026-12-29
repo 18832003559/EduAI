@@ -70,7 +70,7 @@ export function useData(path: string, version = 0) {
 }
 export async function task(body: any) {
   const j = await api("/jobs", body);
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < (['变式','助教'].includes(body.feature) ? 600 : 150); i++) {
     await new Promise((r) => setTimeout(r, 1200));
     const r = await api("/jobs/" + j.id);
     if (r.state === "succeeded") return { ...r.result, job: j.id };
@@ -362,7 +362,8 @@ export function SkillPick({ feature, value, set }: any) {
           s.enabled &&
           s.kind === "技能" &&
           !s.data?.admission &&
-          s.feature === feature,
+          (s.feature === feature ||
+            (s.data?.physicsAuthor && ["助教", "变式"].includes(feature))),
       )}
       placeholder={
         feature === "诊断"

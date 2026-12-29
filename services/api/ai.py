@@ -1,5 +1,5 @@
 from .exams import *
-from . import admission, science
+from . import admission, science, authoring
 from packages.ai_core import gateway
 import httpx
 from sqlalchemy.exc import IntegrityError
@@ -20,11 +20,14 @@ PROMPTS = {
 IMAGE_FEATURES = {"识题", "阅卷"}
 MIXED_FEATURES = {"诊断", "生成答案"}
 ROUTES = {feature: feature in IMAGE_FEATURES for feature in PROMPTS}
+ROUTES["命题插画"] = False
 ROUTES.update({feature + "（图片）": True for feature in MIXED_FEATURES})
 
 
 def assigned_channels(channels, route, images=False):
     explicit = any(route in m["data"].get("roles", {}) for m in channels)
+    if route=="命题插画" and not explicit:
+        return []
     result = []
     for m in channels:
         data = m["data"]
@@ -244,6 +247,14 @@ def save_resource(b: dict, ctx=Ctx):
         knowledge=knowledge or None,
         model=b.get("model"),
     )
+    if (v["kind"] == "技能" and isinstance(d["text"], str)
+            and authoring.MARKER in d["text"].splitlines()[:4]):
+        if b.get("feature") not in ("助教", "变式"):
+            fail("命题 V0.4 请选择变式或助教功能", 422)
+        if "EduAI 物理命题 V0.4" in d["text"] or d["docs"] and isinstance(d["docs"],dict) and "workflow.json" in d["docs"]:
+            authoring.check_package(d["docs"])
+            d["fullAuthor"] = True
+        d["physicsAuthor"] = True
     diagnostic = v["kind"] == "技能" and b.get("feature") == "诊断"
     if not isinstance(d["text"], str) or not isinstance(d["docs"], dict):
         fail("资源正文或文件内容不正确", 422)
@@ -399,9 +410,17 @@ def prepare(db, u, b, pinned=None):
         ]
         if not b.get("files") and not b.get("prompt"):
             fail("请上传作答", 422)
+    records = {}
     if feature == "变式":
         context["mistakes"] = {}
-        for mid in b["mistakes"]:
+        selected = b.get("mistakes")
+        if not isinstance(selected, list) or not selected:
+            fail("请先选择错题", 422)
+        if "variantMode" in b or "perMistake" in b:
+            authoring.variant_settings(b, context)
+        for mid in selected:
+            if not str(mid).isascii() or not str(mid).isdigit() or len(str(mid)) > 18:
+                fail("错题编号无效", 422)
             m = one(
                 db,
                 mistakes,
@@ -412,7 +431,11 @@ def prepare(db, u, b, pinned=None):
             )
             if not m:
                 fail()
-            context["mistakes"][str(mid)] = m["data"]["question"]["stem"]
+            key = str(m["id"])
+            if key in records:
+                fail("请勿重复选择错题", 422)
+            records[key] = m["data"]
+            context["mistakes"][key] = m["data"]["question"]["stem"]
     if trial and feature == "诊断":
         context["evidence"] = {"teacher": fields(b, "prompt")["prompt"]}
     elif feature == "诊断":
@@ -463,17 +486,24 @@ def prepare(db, u, b, pinned=None):
                 and r["kind"] == "技能"
                 and not r["data"].get("admission")
                 and r["feature"] == feature
+                and (not r["data"].get("physicsAuthor") or
+                     (feature == "变式" and admission.bound_knowledge(r["data"], stage)))
                 and r["owner"] == str(u["id"])
             ),
             None,
         )
+        if feature == "变式" and not preferred:
+            preferred = next((r for r in available if r["enabled"] and r["kind"] == "技能"
+                              and r["data"].get("physicsAuthor")
+                              and admission.bound_knowledge(r["data"], stage)), None)
         if preferred:
             b["skill"] = preferred["id"]
     if b.get("skill"):
         skill = lookup(b["skill"], "技能")
         if skill["data"].get("admission"):
             fail("请从学生档案的新建入学诊断使用此技能",422)
-        if skill["feature"] != feature:
+        shared = skill["data"].get("physicsAuthor") and feature in ("助教", "变式")
+        if skill["feature"] != feature and not shared:
             fail("技能不适用于当前任务", 422)
         context["skill"] = dict(
             id=skill["id"],
@@ -483,14 +513,20 @@ def prepare(db, u, b, pinned=None):
             modules=gateway.modules(skill["data"]["text"], skill["data"]["docs"]),
         )
         kb_id = admission.bound_knowledge(skill["data"], stage)
-        if kb_id:
+        if shared:
+            if feature == "变式":
+                authoring.variant_settings(b, context)
+            authoring.configure(context, lookup(kb_id, "知识库") if kb_id else None, records)
+            if skill["data"].get("fullAuthor"):
+                authoring.attach_modules(context,skill["data"]["docs"],u["org"])
+        elif kb_id:
             kb = lookup(kb_id, "知识库")
             context["knowledge"] = dict(
                 id=kb["id"],
                 version=kb["version"],
                 hits=gateway.snippets(
                     json.dumps(
-                        context.get("evidence", context["instructions"]),
+                        context.get("evidence", context.get("mistakes", context["instructions"])),
                         ensure_ascii=False,
                     ),
                     kb["data"]["text"],
@@ -583,6 +619,37 @@ def enqueue(b: dict, request: Request, ctx=Ctx):
         return {"id": str(jid)}
 
     return once(db, u, request, b, write)
+
+
+@router.get("/jobs/{jid}/author-package")
+def author_package(jid: int,ctx=Ctx):
+    from zipfile import ZipFile, ZIP_DEFLATED
+    from io import BytesIO
+    job=job_result(jid,ctx)
+    if job["state"]!="succeeded" or job["feature"]!="助教" or job["result"].get("authorVersion")!="0.4":
+        fail()
+    doc=json.loads(job["result"]["text"])
+    output=BytesIO()
+    review=[]
+    blind=[]
+    with ZipFile(output,"w",ZIP_DEFLATED) as package:
+        for q in doc["questions"]:
+            for index,url in enumerate(q["images"]):
+                match=re.fullmatch(r"/api/v1/files/([0-9]+)/download",url)
+                if not match:
+                    fail("题图来源异常",422)
+                _,path=asset(*ctx,match[1])
+                local=f"images/{match[1]}.jpg"
+                package.writestr(local,path.read_bytes())
+                q["images"][index]=local
+                for k in ("stemHtml","contentHtml"):
+                    q[k]=q[k].replace(f'src="{url}"',f'src="{local}"')
+            review.append(dict(questionId=q["questionId"],pointIds=q["pointIds"],**q.pop("review")))
+            blind.append({k:q[k] for k in ("questionId","type","stemText","images","options")})
+        for file,data in [("questions.json",doc),("review.json",dict(items=review)),("blind.json",blind)]:
+            package.writestr(file,json.dumps(data,ensure_ascii=False,indent=2))
+    return Response(output.getvalue(),media_type="application/zip",
+        headers={"Cache-Control":"private, no-store","Content-Disposition":f'attachment; filename="EduAI-{jid}.zip"'})
 
 
 @router.get("/jobs/{jid}")

@@ -599,7 +599,45 @@ def variants(sid: int, b: dict, request: Request, ctx=Ctx):
 
     def write():
         items = []
+        generated = None
+        used = set()
+        if b.get("job"):
+            if not re.fullmatch("[0-9]{1,18}", str(b["job"])):
+                fail("生成任务编号无效", 422)
+            j = one(
+                db,
+                jobs,
+                jobs.c.id == int(b["job"]),
+                jobs.c.org == u["org"],
+                jobs.c.owner == u["id"],
+                jobs.c.student == sid,
+                jobs.c.feature == "变式",
+                jobs.c.state == "succeeded",
+            )
+            if not j or not j["data"]["context"].get("authoring"):
+                fail()
+            generated = j["result"]["items"]
         for row in b["items"]:
+            if generated is not None:
+                index = row.get("candidate")
+                if (
+                    type(index) is not int
+                    or not 0 <= index < len(generated)
+                    or index in used
+                    or generated[index]["mistake"] != str(row["mistake"])
+                ):
+                    fail("请核对变式题来源", 422)
+                used.add(index)
+                original = generated[index]
+                if original.get("images"):
+                    if "【题图1】" not in row.get("stem",""):
+                        fail("请保留生成的题图位置",422)
+                    row=dict(row,images=original["images"])
+                row = dict(
+                    row,
+                    knowledgePoints=original["knowledgePoints"],
+                    method=original["method"],
+                )
             m = one(
                 db,
                 mistakes,
@@ -614,6 +652,17 @@ def variants(sid: int, b: dict, request: Request, ctx=Ctx):
                 db, u, dict(row, grade=s["grade"], book=s["book"], verified=True)
             )
             v["data"]["mistake"] = str(m["id"])
+            if generated is not None:
+                v["data"]["authoring"] = dict(
+                    job=str(j["id"]),
+                    candidate=index,
+                    knowledge=j["result"]["knowledge"],
+                    mode=original["mode"],
+                    pointIds=original["pointIds"],
+                    ability=original["ability"],
+                    design=original["design"],
+                    **{k:original[k] for k in ("structure","rubric","vector","difficultyReason","figure") if k in original},
+                )
             items.append(dict(id=saveq(db, u, v), points=row["points"]))
         result = draft(dict(items=items, student=str(sid), title="错题变式复测卷"), ctx)
         return {"id": result["id"]}

@@ -211,6 +211,18 @@ try {
     .filter({ visible: true })
     .first()
     .waitFor();
+  const variantsButton = page.getByRole("button", { name: /AI 变式组卷/ });
+  assert(await variantsButton.isDisabled());
+  await click("全选当前");
+  await variantsButton.click();
+  const variantsDialog = page.locator(".ant-modal:visible");
+  for (const mode of ["基础巩固","同类变式","逆向变式","情景迁移","综合提升"]) {
+    await variantsDialog.getByLabel("变式模式").selectOption(mode);
+    await variantsDialog.getByLabel("每道错题生成数量").selectOption("2");
+    await variantsDialog.getByText(/预计生成/).waitFor();
+  }
+  await variantsDialog.locator(".ant-modal-close").click();
+  await variantsDialog.waitFor({state:"hidden"});
   await click("重点巩固");
   await page.locator("article").waitFor();
   for (const name of [
