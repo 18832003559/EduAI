@@ -491,6 +491,13 @@ class Flow(unittest.TestCase):
         def mock(model, content):
             ctx = json.loads(content[0]["text"])
             items = []
+            if ctx.get("task") == "命题答案仲裁":
+                self.assertEqual(ctx["independent"]["answer"], "0")
+                self.assertEqual(ctx["proposed"]["answer"], "2 m/s")
+                decision = {"status":"unresolved"} if wrong else dict(
+                    status="resolved",answer="2 m/s",analysis="位移方向不影响路程，六米除以三秒得 2 m/s。",
+                    rubric=["正确计算平均速度得5分"])
+                return {"choices":[{"message":{"content":json.dumps(decision)}}]}
             if "authoring" in ctx:
                 self.assertNotIn("solverInstructions",ctx)
                 if "path" in ctx["skill"]:
@@ -549,7 +556,8 @@ class Flow(unittest.TestCase):
                         dict(
                             index=i,
                             status="solved",
-                            answer="0" if wrong and "小车经过校门" in q["stem"] else "2 m/s",
+                            answer=("0" if "小车经过校门" in q["stem"] else
+                                    "2 m/s" if "滑板滑行" in q["stem"] else "7.2 km/h"),
                             analysis="独立计算",
                         )
                     )
@@ -569,6 +577,10 @@ class Flow(unittest.TestCase):
             call(self.a, "/jobs/" + jid + "/retry", {})
             run_once()
             self.assertEqual(attempts, [1,1,1,2,1])
+            fixed = call(self.a, "/jobs/" + jid)["result"]["items"]
+            self.assertIn("仲裁",fixed[0]["verification"])
+            self.assertIn("六米除以三秒",fixed[0]["analysis"])
+            self.assertIn("等价",fixed[1]["verification"])
             for mode in sorted(authoring.MODES, key=lambda m: m != "同类变式"):
                 if mode != "同类变式":
                     jid = call(self.a, "/jobs", dict(payload, variantMode=mode))["id"]
@@ -679,8 +691,11 @@ class Flow(unittest.TestCase):
         visited = []
         def mock(model, content):
             c = json.loads(content[0]["text"])
-            if "skill" not in c:
-                obj = dict(items=[dict(index=0,status="solved",answer="10",analysis="换算")])
+            if c.get("task") == "命题答案仲裁":
+                self.assertIn("专项复算",c["reason"])
+                obj = dict(status="unresolved")
+            elif "skill" not in c:
+                obj = dict(items=[dict(index=0,status="solved",answer="36 km/h" if suffix=="己" else "10",analysis="换算")])
             elif c["skill"].get("path"):
                 obj = dict(text="命题蓝图")
             else:
@@ -702,6 +717,9 @@ class Flow(unittest.TestCase):
                     structure=[str(n),"单位","换算"],vector=[2]*6,difficultyReason="基础",rubric=["正确"])])
                 if suffix == "丁" and (n in (2,4) or (n==1 and visited.count(n)<3)):
                     obj["items"][0]["calculation"] = dict(model="密度",inputs=[10,2],value=99,unit="kg/m³")
+                if suffix == "己":
+                    obj["items"][0].update(stem="小车在5 s内行驶50 m，求平均速度。",answer="5 m/s",
+                                           calculation=dict(model="全程平均速度",inputs=[50,5],value=50,unit="m/s"))
                 if n == 1 and unexpected_figure and c["instructions"] == "以生活情景命题":
                     unexpected_figure.clear()
                     obj["items"][0]["figure"] = dict(kind="插画",prompt="测量长度")
@@ -768,6 +786,15 @@ class Flow(unittest.TestCase):
             self.assertCountEqual(visited,[2,4])
             result = call(self.a,"/jobs/"+jid)
             self.assertEqual([x["stem"][-1] for x in result["result"]["items"]],list("丁戊丁戊丁"))
+            suffix = "己"
+            visited.clear()
+            speed = dict(body, bankPlan=dict(plan,specs=[dict(plan["specs"][0],count=1)]))
+            jid = call(self.a,"/jobs",speed)["id"]
+            run_once()
+            corrected = call(self.a,"/jobs/"+jid)["result"]["items"][0]
+            self.assertEqual(visited,[1])
+            self.assertEqual(corrected["answer"],"10 m/s")
+            self.assertIn("10 m/s",corrected["analysis"])
 
     def test_optional_mistake(self):
         pid = self.paper()

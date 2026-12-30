@@ -598,7 +598,8 @@ export function AuthorPanel({ admin, current, done, work }: any) {
                     ["参考答案", q.answer],
                     ["解析", q.analysis],
                     ["命题意图", q.design],
-                    ["独立验算", !q.edited && q.blindAnalysis],
+                    ["独立解题记录", !q.edited && q.blindAnalysis],
+                    ["核验结果", !q.edited && q.verification],
                   ].map(
                     ([title, text]) =>
                       text && (
